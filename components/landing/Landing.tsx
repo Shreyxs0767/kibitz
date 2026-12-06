@@ -255,7 +255,7 @@ function Features() {
         <Tile className="md:col-span-2" delay={0.08} href="/play">
           <FeatureIcon icon={Robot} tone="green" size={50} />
           <h3 className="mt-5 font-serif text-[24px] font-medium">Play {BOTS.length} bots</h3>
-          <p className="mt-1.5 text-[15px] leading-relaxed text-muted">From {BOTS[0].rating} to {BOTS.at(-1)!.rating}, each with a personality. Review any game in one click.</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-muted">From {BOTS[0].rating}, who leaves pieces hanging, up to {BOTS.at(-1)!.rating}, who never does. Review any game in one click.</p>
           <div className="mt-5 flex -space-x-2">
             {BOTS.filter((_, i) => i % 2 === 0).map((b) => (
               <BotAvatar key={b.id} bot={b} size={38} round className="ring-2 ring-surface" />
@@ -282,14 +282,14 @@ function Features() {
           <FeatureIcon icon={ChalkboardTeacher} tone="violet" size={50} />
           <h3 className="mt-5 font-serif text-[24px] font-medium">A coach that talks</h3>
           <p className="mt-1.5 text-[15px] leading-relaxed text-muted">
-            Kibby explains each move in plain English: threats, tactics and what you missed.
+            Kibby talks you through each move out loud: the threat, the tactic, the thing you missed.
           </p>
         </Tile>
         <Tile className="md:col-span-2" delay={0.18}>
           <FeatureIcon icon={ShieldCheck} tone="teal" size={50} />
-          <h3 className="mt-5 font-serif text-[24px] font-medium">Private by design</h3>
+          <h3 className="mt-5 font-serif text-[24px] font-medium">No account needed</h3>
           <p className="mt-1.5 text-[15px] leading-relaxed text-muted">
-            The engine runs in your browser. Your games stay on your device.
+            The engine runs in your browser. Your games stay on this device unless you sign in to sync them.
           </p>
         </Tile>
       </div>
@@ -411,9 +411,9 @@ function FinalCta() {
         <div className="grid items-center gap-10 md:grid-cols-[1fr_auto]">
           <div>
             <h2 className="font-serif text-[40px] font-medium leading-[1.04] tracking-tight md:text-[60px]">
-              Your last game is
+              Find the move where
               <br />
-              waiting to be <em className="text-accent">understood.</em>
+              your last game <em className="text-accent">turned.</em>
             </h2>
             <div className="mt-9 flex flex-wrap gap-4">
               <Link href="/review" className="btn btn-gold h-[52px] px-7 text-[16px]">

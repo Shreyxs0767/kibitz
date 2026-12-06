@@ -28,7 +28,7 @@ export const THEMES: { group: ThemeGroup | null; id: string; name: string; blurb
   t("Tactics", "fork", "Forks", "Attack two things at once."),
   t("Tactics", "pin", "Pins", "Freeze a piece in place."),
   t("Tactics", "skewer", "Skewers", "Hit the big piece, take the one behind."),
-  t("Tactics", "discoveredAttack", "Discovered attacks", "Move one piece, unleash another."),
+  t("Tactics", "discoveredAttack", "Discovered attacks", "Move one piece and the one behind it attacks."),
   t("Tactics", "doubleCheck", "Double check", "Two checks at once: the king must run."),
   t("Tactics", "hangingPiece", "Hanging pieces", "Free material, if you see it."),
   t("Tactics", "sacrifice", "Sacrifices", "Give something to get more."),

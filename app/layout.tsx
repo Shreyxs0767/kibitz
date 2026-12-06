@@ -22,8 +22,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Kibitz — free chess game review",
-  description: "Free, unlimited chess game reviews powered by Stockfish 19, right in your browser.",
+  title: "Kibitz · Free chess game review",
+  description: "Free chess game reviews with no daily limit. Stockfish 19 runs in your browser, and a coach explains every move.",
 };
 
 export const viewport: Viewport = {
