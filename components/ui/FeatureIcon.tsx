@@ -12,6 +12,9 @@ export const TONES = {
 
 export type Tone = keyof typeof TONES;
 
+/** A tone's colour for a glyph on a plain surface: its light shade in dark mode, its deep shade in light mode. */
+export const ink = (light: string, dark: string) => `light-dark(${dark}, ${light})`;
+
 /** A glossy, app-icon style tile with a white glyph: the icon for each feature. */
 export function FeatureIcon({ icon: Glyph, tone = "gold", size = 46 }: { icon: Icon; tone?: Tone; size?: number }) {
   const [light, dark] = TONES[tone];

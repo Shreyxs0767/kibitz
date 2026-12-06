@@ -50,7 +50,7 @@ export function Summary({ review }: { review: Review }) {
               <p className="relative mt-0.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-faint">Accuracy</p>
               <div className="relative mt-2.5 w-full border-t border-line pt-2 text-center">
                 <p className="whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-[0.1em] text-faint">Played like</p>
-                <p className="font-serif text-[22px] font-medium leading-tight tabular-nums text-[#f1cd76]">{p.estimatedRating ?? "—"}</p>
+                <p className="font-serif text-[22px] font-medium leading-tight tabular-nums text-gold">{p.estimatedRating ?? "—"}</p>
               </div>
             </div>
           );

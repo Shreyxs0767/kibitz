@@ -558,7 +558,7 @@ export function ReviewScreen({
         aria-pressed={tilt}
         aria-label="3D board (T)"
         title="3D board (T)"
-        className={`pressable grid h-11 flex-1 place-items-center rounded-xl ${tilt ? "bg-[rgb(220_170_72/0.16)] text-[#f1cd76]" : "text-muted hover:bg-surface-3 hover:text-text"}`}
+        className={`pressable grid h-11 flex-1 place-items-center rounded-xl ${tilt ? "bg-[rgb(220_170_72/0.16)] text-gold" : "text-muted hover:bg-surface-3 hover:text-text"}`}
       >
         <Cube size={19} weight={tilt ? "fill" : "bold"} />
       </button>
@@ -588,7 +588,7 @@ export function ReviewScreen({
       <aside className="relative hidden self-stretch xl:block">
         <div className="glass absolute inset-0 flex flex-col rounded-[26px] p-4">
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-[#f1cd76]">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-gold">
               Game report
             </p>
             {nextKey !== null && (

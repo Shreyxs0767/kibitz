@@ -292,7 +292,7 @@ function Trainer({ mode }: { mode: string }) {
         <div className="flex flex-col gap-3.5 rounded-[26px] border border-line bg-surface p-4 shadow-[var(--shadow)] md:absolute md:inset-0">
           <div className="flex items-center justify-between">
             <div>
-              <Link href="/puzzles" className="text-[12px] font-semibold uppercase tracking-[0.1em] text-[#f1cd76] hover:underline">
+              <Link href="/puzzles" className="text-[12px] font-semibold uppercase tracking-[0.1em] text-gold hover:underline">
                 Puzzles
               </Link>
               <h1 className="font-serif text-[26px] font-medium leading-tight">{title}</h1>
@@ -350,10 +350,10 @@ function Trainer({ mode }: { mode: string }) {
           </div>
 
           <div className="flex items-center gap-2 text-[13px] text-muted">
-            <Fire size={16} weight="fill" className="text-[#f0a07a]" />
+            <Fire size={16} weight="fill" className="text-ember" />
             Streak <span className="font-mono font-semibold text-text">{stats.streak}</span>
             <span className="mx-1 h-3 w-px bg-line-strong" />
-            <Trophy size={15} weight="fill" className="text-[#f1cd76]" />
+            <Trophy size={15} weight="fill" className="text-gold" />
             Solved <span className="font-mono font-semibold text-text">{stats.puzzlesSolved}</span>
           </div>
 
@@ -492,7 +492,7 @@ function Dash({ seconds, smart = false }: { seconds: number; smart?: boolean }) 
       <div className="mx-auto w-full max-w-[980px] py-6">
         <div className="grid items-center gap-8 md:grid-cols-[1fr_1fr]">
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">{name}</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">{name}</p>
             <h1 className="mt-2 font-serif text-[44px] font-medium leading-[1.03] tracking-tight">
               {state === "over" ? (newBest ? "New personal best!" : "Time!") : `${minutes} minutes. Go.`}
             </h1>
@@ -518,7 +518,7 @@ function Dash({ seconds, smart = false }: { seconds: number; smart?: boolean }) 
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: "spring", bounce: 0.45, duration: 0.6 }}
-              className="relative mt-2 font-mono text-[88px] font-semibold leading-none tabular-nums text-[#f1cd76]"
+              className="relative mt-2 font-mono text-[88px] font-semibold leading-none tabular-nums text-gold"
             >
               {state === "over" ? score : best}
             </motion.p>
@@ -654,7 +654,7 @@ function SmartShuffle() {
       <div className="mx-auto w-full max-w-[980px] py-6">
         <div className="grid items-center gap-8 md:grid-cols-[1fr_1fr]">
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Smart Shuffle</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Smart Shuffle</p>
             <h1 className="mt-2 font-serif text-[44px] font-medium leading-[1.03] tracking-tight">
               {state === "over" ? (newBest ? "New personal best!" : "Out of lives.") : "Puzzles picked for you."}
             </h1>
@@ -693,7 +693,7 @@ function SmartShuffle() {
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: "spring", bounce: 0.45, duration: 0.6 }}
-              className="relative mt-2 font-mono text-[88px] font-semibold leading-none tabular-nums text-[#f1cd76]"
+              className="relative mt-2 font-mono text-[88px] font-semibold leading-none tabular-nums text-gold"
             >
               {state === "over" ? score : training.bestShuffle}
             </motion.p>
@@ -719,7 +719,7 @@ function SmartShuffle() {
       <aside className="glass flex flex-col gap-4 rounded-[26px] p-5">
         <div className="flex items-center justify-between">
           <div>
-            <Link href="/puzzles" className="text-[12px] font-semibold uppercase tracking-[0.1em] text-[#f1cd76] hover:underline">
+            <Link href="/puzzles" className="text-[12px] font-semibold uppercase tracking-[0.1em] text-gold hover:underline">
               Puzzles
             </Link>
             <h1 className="font-serif text-[26px] font-medium leading-tight">Smart Shuffle</h1>

@@ -110,7 +110,7 @@ function Setup({
   return (
     <div className="grid w-full items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
       <div className="min-w-0">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Play</p>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Play</p>
         <h1 className="mt-2 font-serif text-[40px] font-medium leading-[1.05] tracking-tight md:text-[48px]">Pick your opponent.</h1>
         <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-muted">
           Seventeen bots, from someone who just learned the rules to full engine strength, or pass the device to a friend. Every game opens in a free review.
@@ -202,7 +202,7 @@ function Setup({
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-2">
                               <span className="truncate text-[15px] font-semibold">{b.name}</span>
-                              <span className="shrink-0 rounded-full bg-[rgb(0_0_0/0.25)] px-2 py-0.5 font-mono text-[11.5px] tabular-nums text-[#f1cd76]">{b.rating}</span>
+                              <span className="shrink-0 rounded-full bg-[rgb(0_0_0/0.25)] px-2 py-0.5 font-mono text-[11.5px] tabular-nums text-gold">{b.rating}</span>
                               {on && <Check size={15} weight="bold" className="ml-auto shrink-0 text-accent" />}
                             </span>
                             <span className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-muted">{b.blurb}</span>
@@ -321,7 +321,7 @@ function Setup({
                       ))}
                     </span>
                   </span>
-                  <span className="absolute right-4 top-4 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 font-mono text-[12px] font-semibold text-[#f1cd76] backdrop-blur">
+                  <span className="absolute right-4 top-4 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 font-mono text-[12px] font-semibold text-gold backdrop-blur">
                     {bot.rating}
                   </span>
                 </div>
@@ -727,8 +727,8 @@ function Game({
             {pairs.map(([w, b], i) => (
               <div key={i} className="grid grid-cols-[2.25rem_1fr_1fr] items-center rounded-lg px-1.5 py-1 odd:bg-surface-2">
                 <span className="text-faint">{i + 1}.</span>
-                <span className={i * 2 === game.history.length - 1 ? "font-semibold text-[#f1cd76]" : ""}>{w}</span>
-                <span className={i * 2 + 1 === game.history.length - 1 ? "font-semibold text-[#f1cd76]" : ""}>{b ?? ""}</span>
+                <span className={i * 2 === game.history.length - 1 ? "font-semibold text-gold" : ""}>{w}</span>
+                <span className={i * 2 + 1 === game.history.length - 1 ? "font-semibold text-gold" : ""}>{b ?? ""}</span>
               </div>
             ))}
             <div ref={listEnd} />
@@ -790,7 +790,7 @@ function Tool({
       title={label}
       className={`pressable flex h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold disabled:pointer-events-none disabled:opacity-35 ${
         active
-          ? "bg-[rgb(220_170_72/0.16)] text-[#f1cd76]"
+          ? "bg-[rgb(220_170_72/0.16)] text-gold"
           : danger
             ? "bg-surface-2 text-muted hover:bg-[rgb(232_92_74/0.12)] hover:text-[var(--l-blunder)]"
             : "bg-surface-2 text-muted hover:bg-surface-3 hover:text-text"

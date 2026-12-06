@@ -126,12 +126,12 @@ function MoveComment({ move, compact }: { move: ReviewMove; compact: boolean }) 
         {rest && !/checkmate/.test(headline) ? rest : move.explanation}
       </p>
       {lesson && (
-        <p className={`mt-3 flex gap-2.5 rounded-xl border-l-2 border-[#f1cd76] bg-[#f1cd76]/[0.07] py-2.5 pl-3 pr-3 leading-relaxed text-text/90 ${compact ? "text-[13px]" : "text-[13.5px]"}`}>
+        <p className={`mt-3 flex gap-2.5 rounded-xl border-l-2 border-gold bg-[#f1cd76]/[0.07] py-2.5 pl-3 pr-3 leading-relaxed text-text/90 ${compact ? "text-[13px]" : "text-[13.5px]"}`}>
           <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#f1cd76]/[0.16]">
-            <Lightbulb size={14} weight="fill" className="text-[#f1cd76]" />
+            <Lightbulb size={14} weight="fill" className="text-gold" />
           </span>
           <span>
-            <span className="font-semibold text-[#f1cd76]">Lesson. </span>
+            <span className="font-semibold text-gold">Lesson. </span>
             {lesson}
           </span>
         </p>

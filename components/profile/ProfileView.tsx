@@ -62,7 +62,7 @@ export function ProfileView() {
           </div>
           <AvatarPicker open={picking} onClose={closePicker} />
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Your profile</p>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Your profile</p>
             <label className="group mt-1 flex items-center gap-2">
               <span className="sr-only">Display name</span>
               <input
@@ -84,10 +84,10 @@ export function ProfileView() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile i={1} icon={<Brain size={18} weight="fill" />} tone="#f1cd76" label="Puzzle rating" value={stats.puzzleRating} />
+        <Tile i={1} icon={<Brain size={18} weight="fill" />} tone="var(--gold)" label="Puzzle rating" value={stats.puzzleRating} />
         <Tile i={2} icon={<Trophy size={18} weight="fill" />} tone="var(--l-best)" label="Puzzles solved" value={stats.puzzlesSolved} sub={`${stats.puzzlesFailed} missed`} />
-        <Tile i={3} icon={<Fire size={18} weight="fill" />} tone="#f0a07a" label="Current streak" value={stats.streak} />
-        <Tile i={4} icon={<Lightning size={18} weight="fill" />} tone="#f1cd76" label="Best dash" value={stats.bestDash} />
+        <Tile i={3} icon={<Fire size={18} weight="fill" />} tone="var(--ember)" label="Current streak" value={stats.streak} />
+        <Tile i={4} icon={<Lightning size={18} weight="fill" />} tone="var(--gold)" label="Best dash" value={stats.bestDash} />
         <Tile i={5} icon={<CheckCircle size={18} weight="fill" />} tone="var(--l-great)" label="Games reviewed" value={stats.reviews} />
         <Tile i={6} icon={<Robot size={18} weight="fill" />} tone="var(--l-book)" label="Bot games" value={played} sub={`${stats.bot.won}W · ${stats.bot.drawn}D · ${stats.bot.lost}L`} />
         <Tile i={7} icon={<ShieldCheck size={18} weight="fill" />} tone="var(--l-blunder)" label="Mistakes fixed" value={fixed} sub={`of ${mistakes.length} saved`} className="col-span-2" />
@@ -284,14 +284,14 @@ function VoiceSection() {
               }}
               aria-pressed={active}
               className={`pressable flex items-center justify-between rounded-2xl border p-4 text-left disabled:opacity-50 ${
-                active ? "border-[#f1cd76]/60 bg-[#f1cd76]/[0.07]" : "border-line bg-surface-2/60 hover:border-line-strong"
+                active ? "border-gold/60 bg-[#f1cd76]/[0.07]" : "border-line bg-surface-2/60 hover:border-line-strong"
               }`}
             >
               <span>
                 <span className="block text-[15px] font-semibold">{v.name}</span>
                 <span className="block text-[13px] text-muted">{v.blurb}</span>
               </span>
-              <span className="text-[12.5px] font-semibold text-[#f1cd76]">{active ? (voice.talking ? "Speaking…" : "Selected") : "Listen"}</span>
+              <span className="text-[12.5px] font-semibold text-gold">{active ? (voice.talking ? "Speaking…" : "Selected") : "Listen"}</span>
             </button>
           );
         })}
@@ -377,7 +377,7 @@ function CloudSection() {
               className="space-y-3"
             >
               <p className="flex gap-2 rounded-2xl bg-surface-2 p-4 text-[14px] leading-relaxed">
-                <EnvelopeSimple size={20} weight="duotone" className="mt-0.5 shrink-0 text-[#f1cd76]" />
+                <EnvelopeSimple size={20} weight="duotone" className="mt-0.5 shrink-0 text-gold" />
                 <span>
                   We emailed <strong>{sentTo}</strong>. Tap the link in it, or type the code from the email here.
                 </span>
@@ -390,7 +390,7 @@ function CloudSection() {
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    className="h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-2 px-4 font-mono text-[20px] tracking-[0.3em] outline-none focus:border-[#f1cd76]"
+                    className="h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-2 px-4 font-mono text-[20px] tracking-[0.3em] outline-none focus:border-gold"
                   />
                   <button type="submit" disabled={busy || code.length < 6} className="btn btn-gold h-12 px-5 text-[14px] disabled:opacity-50">
                     {busy ? "Checking…" : "Sign in"}
@@ -424,7 +424,7 @@ function CloudSection() {
                     onChange={(e) => setEmail(e.target.value)}
                     autoComplete="email"
                     placeholder="you@example.com"
-                    className="h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-2 px-4 text-[15px] outline-none focus:border-[#f1cd76]"
+                    className="h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-2 px-4 text-[15px] outline-none focus:border-gold"
                   />
                   <button type="submit" disabled={busy} className="btn btn-gold h-12 px-5 text-[14px] disabled:opacity-50">
                     {busy ? "Sending…" : "Email me a link"}

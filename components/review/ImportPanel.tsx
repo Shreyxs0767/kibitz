@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { BotAvatar } from "@/components/play/BotAvatar";
 import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
-import { TONES, type Tone } from "@/components/ui/FeatureIcon";
+import { ink, TONES, type Tone } from "@/components/ui/FeatureIcon";
 import { BOTS } from "@/lib/engine/bots";
 import type { Color } from "@/lib/analysis/types";
 import { chessComPager, type GamePager } from "@/lib/import/chesscom";
@@ -263,7 +263,7 @@ export function ImportPanel({
                   style={
                     on
                       ? { background: `linear-gradient(155deg, ${light}, ${dark} 80%)`, boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.5), 0 8px 16px -8px ${dark}` }
-                      : { background: "var(--surface-3)", color: light }
+                      : { background: "var(--surface-3)", color: ink(light, dark) }
                   }
                 >
                   <Icon size={19} weight="fill" className={on ? "text-white drop-shadow-[0_1px_1px_rgb(0_0_0/0.3)]" : ""} />
@@ -383,7 +383,7 @@ export function ImportPanel({
               onClick={() => fileInput.current?.click()}
               className="pressable group flex w-full items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-surface-2/50 px-3.5 py-3 text-left hover:border-[rgb(241_205_118/0.5)] hover:bg-surface-2"
             >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-3 text-[#f1cd76] transition-transform duration-300 group-hover:-translate-y-0.5">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-3 text-gold transition-transform duration-300 group-hover:-translate-y-0.5">
                 <FileArrowUp size={20} weight="duotone" />
               </span>
               <span className="min-w-0">

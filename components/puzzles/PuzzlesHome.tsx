@@ -41,7 +41,7 @@ import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
 import { KnightGlyph } from "@/components/shell/PawnIcon";
-import { FeatureIcon, TONES, type Tone } from "@/components/ui/FeatureIcon";
+import { FeatureIcon, ink, TONES, type Tone } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { useMistakes, useStats, useTraining } from "@/lib/profile";
 import { fetchDaily, THEME_GROUPS, THEMES, themeName, weakestThemes, type Puzzle, type ThemeGroup } from "@/lib/puzzles/lichess";
@@ -129,17 +129,17 @@ export function PuzzlesHome() {
       {/* Header */}
       <motion.div {...rise(0)} className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Puzzles</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Puzzles</p>
           <h1 className="mt-2 font-serif text-[42px] font-medium leading-[1.04] tracking-tight md:text-[52px]">
-            Train the <em className="text-[#f1cd76]">eye</em>.
+            Train the <em className="text-gold">eye</em>.
           </h1>
           <p className="mt-3 max-w-[50ch] text-[15px] leading-relaxed text-muted">
             Thousands of real-game puzzles by theme, a daily challenge, timed dashes, and a shuffle built from the mistakes in your own games.
           </p>
         </div>
         <div className="flex gap-2">
-          <Stat icon={<Brain size={16} weight="fill" />} label="Rating" value={stats.puzzleRating} tone="#f1cd76" />
-          <Stat icon={<Fire size={16} weight="fill" />} label="Streak" value={stats.streak} tone="#f0a07a" />
+          <Stat icon={<Brain size={16} weight="fill" />} label="Rating" value={stats.puzzleRating} tone="var(--gold)" />
+          <Stat icon={<Fire size={16} weight="fill" />} label="Streak" value={stats.streak} tone="var(--ember)" />
           <Stat icon={<Trophy size={16} weight="fill" />} label="Solved" value={stats.puzzlesSolved} tone="var(--l-best)" />
         </div>
       </motion.div>
@@ -151,7 +151,7 @@ export function PuzzlesHome() {
             <div className="flex-1">
               <div className="flex items-center gap-2">
                 <FeatureIcon icon={Shuffle} tone="violet" />
-                <span className="rounded-full bg-[rgb(241_205_118/0.14)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#f1cd76]">Made for you</span>
+                <span className="rounded-full bg-[rgb(241_205_118/0.14)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-gold">Made for you</span>
               </div>
               <h2 className="mt-4 font-serif text-[30px] font-medium leading-tight">Smart Shuffle</h2>
               <p className="mt-1 max-w-[40ch] text-[14px] leading-relaxed text-muted">
@@ -166,7 +166,7 @@ export function PuzzlesHome() {
                 </span>
                 {weak[0] && <span className="rounded-full bg-surface-2 px-2.5 py-1 text-muted">Working on {themeName(weak[0])}</span>}
               </div>
-              <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#f1cd76]">
+              <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-gold">
                 Start a run <ArrowRight size={15} weight="bold" />
               </span>
             </div>
@@ -200,7 +200,7 @@ export function PuzzlesHome() {
             <h2 className="mt-4 font-serif text-[24px] font-medium">Smart Dash</h2>
             <p className="mt-1 text-[14px] leading-relaxed text-muted">Two minutes on your weak spots. See how fast you solved each one at the end.</p>
             <span className="mt-auto pt-4 text-[13px] text-muted">
-              Best <span className="font-mono text-[34px] font-semibold leading-none text-[#f1cd76]">{training.bestSmartDash}</span>
+              Best <span className="font-mono text-[34px] font-semibold leading-none text-gold">{training.bestSmartDash}</span>
             </span>
           </SpotlightCard>
         </motion.div>
@@ -216,7 +216,7 @@ export function PuzzlesHome() {
               <p className="mt-1 text-[14px] text-muted">
                 {daily?.rating ? `Rated ${daily.rating} · ${new Date().toLocaleDateString(undefined, { weekday: "long" })}` : "A fresh one every day."}
               </p>
-              <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#f1cd76]">
+              <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-gold">
                 Solve today&apos;s <ArrowRight size={15} weight="bold" />
               </span>
             </div>
@@ -250,7 +250,7 @@ export function PuzzlesHome() {
             <h2 className="mt-4 font-serif text-[24px] font-medium">Puzzle Dash</h2>
             <p className="mt-1 text-[14px] leading-relaxed text-muted">Three minutes, as many as you can. Misses cost time.</p>
             <span className="mt-auto pt-4 text-[13px] text-muted">
-              Best <span className="font-mono text-[34px] font-semibold leading-none text-[#f1cd76]">{stats.bestDash}</span>
+              Best <span className="font-mono text-[34px] font-semibold leading-none text-gold">{stats.bestDash}</span>
             </span>
           </SpotlightCard>
         </motion.div>
@@ -315,7 +315,7 @@ export function PuzzlesHome() {
                         <span
                           className="grid h-10 w-10 place-items-center rounded-xl transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]"
                           style={{
-                            color: light,
+                            color: ink(light, dark),
                             background: `linear-gradient(155deg, color-mix(in srgb, ${light} 18%, var(--surface-2)), color-mix(in srgb, ${dark} 22%, var(--surface-2)))`,
                             boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px color-mix(in srgb, ${light} 16%, transparent)`,
                           }}

@@ -21,7 +21,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { BotAvatar } from "@/components/play/BotAvatar";
-import { TONES, type Tone } from "@/components/ui/FeatureIcon";
+import { ink, TONES, type Tone } from "@/components/ui/FeatureIcon";
 import { BOTS, type Bot } from "@/lib/engine/bots";
 import { GLOSSARY } from "@/lib/learn/glossary";
 import { THEMES } from "@/lib/puzzles/lichess";
@@ -132,7 +132,7 @@ export function QuickSearch() {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[60] flex items-start justify-center bg-black/50 px-4 pt-[12vh] backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-start justify-center bg-black/50 light:bg-[rgb(60_45_25/0.2)] px-4 pt-[12vh] backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -151,7 +151,7 @@ export function QuickSearch() {
           >
             <span aria-hidden className="absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[rgb(241_205_118/0.5)] to-transparent" />
             <label className="flex h-16 items-center gap-3 border-b border-line px-5">
-              <MagnifyingGlass size={20} weight="bold" className="shrink-0 text-[#f1cd76]" />
+              <MagnifyingGlass size={20} weight="bold" className="shrink-0 text-gold" />
               <input
                 autoFocus
                 value={query}
@@ -197,7 +197,7 @@ export function QuickSearch() {
                       <span className="block truncate text-[14.5px] font-medium">{item.label}</span>
                       <span className="block truncate text-[12.5px] text-muted">{item.hint}</span>
                     </span>
-                    {i === index && <ArrowRight size={15} weight="bold" className="relative z-[1] shrink-0 text-[#f1cd76]" />}
+                    {i === index && <ArrowRight size={15} weight="bold" className="relative z-[1] shrink-0 text-gold" />}
                   </button>
                 </div>
               ))}
@@ -241,7 +241,7 @@ function Tile({ item, on }: { item: Item; on: boolean }) {
       style={
         on
           ? { background: `linear-gradient(155deg, ${light}, ${dark} 80%)`, boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.5), 0 8px 16px -8px ${dark}` }
-          : { background: "var(--surface-2)", color: light }
+          : { background: "var(--surface-2)", color: ink(light, dark) }
       }
     >
       <Icon size={18} weight="fill" className={on ? "text-white drop-shadow-[0_1px_1px_rgb(0_0_0/0.3)]" : ""} />

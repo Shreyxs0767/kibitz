@@ -105,7 +105,7 @@ export function AvatarPicker({ open, onClose }: { open: boolean; onClose: () => 
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/50 px-4 py-[8vh] backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/50 light:bg-[rgb(60_45_25/0.2)] px-4 py-[8vh] backdrop-blur-sm"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -128,7 +128,7 @@ export function AvatarPicker({ open, onClose }: { open: boolean; onClose: () => 
             <div className="relative flex items-start justify-between gap-4">
               <div>
                 <h2 className="font-serif text-[26px] font-medium leading-tight">
-                  Pick your <em className="text-[#f1cd76]">avatar</em>
+                  Pick your <em className="text-gold">avatar</em>
                 </h2>
                 <p className="mt-1 text-[13.5px] text-muted">A piece, a board or a player. You can change it any time.</p>
               </div>
@@ -204,7 +204,7 @@ function Choice({ label, on, onClick, children }: { label: string; on: boolean; 
       aria-pressed={on}
       title={label}
       className={`relative grid aspect-square place-items-center rounded-full transition-transform duration-150 ease-out hover:scale-[1.06] active:scale-[0.96] ${
-        on ? "ring-2 ring-[#f1cd76] ring-offset-2 ring-offset-[var(--surface)]" : ""
+        on ? "ring-2 ring-gold ring-offset-2 ring-offset-[var(--surface)]" : ""
       }`}
     >
       {children}

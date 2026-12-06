@@ -107,11 +107,11 @@ export function ReviewApp() {
   return (
     <div className="grid w-full items-center gap-12 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16 lg:py-8">
       <div className="min-w-0">
-        <p className="rise-in inline-flex items-center gap-1.5 rounded-full bg-[rgb(241_205_118/0.12)] px-3 py-1 text-[12px] font-semibold text-[#f1cd76] shadow-[inset_0_0_0_1px_rgb(241_205_118/0.22)]">
+        <p className="rise-in inline-flex items-center gap-1.5 rounded-full bg-[rgb(241_205_118/0.12)] px-3 py-1 text-[12px] font-semibold text-gold shadow-[inset_0_0_0_1px_rgb(241_205_118/0.22)]">
           <Unlimited size={15} weight="bold" /> Unlimited · No daily cap
         </p>
         <h1 className="rise-in mt-4 max-w-[16ch] font-serif text-4xl font-medium leading-[1.05] tracking-tight md:text-[56px]" style={{ animationDelay: "60ms" }}>
-          Free Game <em className="text-[#f1cd76]">Review</em>
+          Free Game <em className="text-gold">Review</em>
         </h1>
         <p className="rise-in mt-4 max-w-[52ch] text-[16px] leading-relaxed text-muted" style={{ animationDelay: "120ms" }}>
           Bring a game from Chess.com, Lichess or a PGN. Stockfish 19 checks every move right here on your
@@ -174,9 +174,9 @@ export function ReviewApp() {
               <FeatureIcon icon={Crown} tone="gold" size={40} />
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] text-faint">No game handy?</span>
-                <span className="block text-[14px] font-semibold text-[#f1cd76]">Try a famous game: Morphy&apos;s Opera Game, 1858</span>
+                <span className="block text-[14px] font-semibold text-gold">Try a famous game: Morphy&apos;s Opera Game, 1858</span>
               </span>
-              <ArrowRight size={16} weight="bold" className="shrink-0 text-[#f1cd76] transition-transform duration-200 group-hover:translate-x-1" />
+              <ArrowRight size={16} weight="bold" className="shrink-0 text-gold transition-transform duration-200 group-hover:translate-x-1" />
             </button>
           </ImportPanel>
           </div>
@@ -187,7 +187,7 @@ export function ReviewApp() {
         {/* A warm pool of light under the board */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[12%] -z-10 h-[80%] rounded-full bg-[radial-gradient(closest-side,rgb(241_205_118/0.16),transparent)] blur-2xl" />
         <p className="mb-4 ml-auto flex w-fit items-center gap-2 rounded-full border border-line bg-glass px-3 py-1.5 text-[12px] font-semibold text-muted backdrop-blur-xl">
-          <Cpu size={15} weight="duotone" className="text-[#f1cd76]" /> Stockfish 19 · runs on your device
+          <Cpu size={15} weight="duotone" className="text-gold" /> Stockfish 19 · runs on your device
         </p>
         <div className="[perspective:1600px]">
           <div className="transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] [transform:rotateY(-12deg)_rotateX(7deg)] hover:[transform:none] motion-reduce:[transform:none]">

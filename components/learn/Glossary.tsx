@@ -20,9 +20,9 @@ export function Glossary() {
   return (
     <div className="mx-auto w-full max-w-[960px] space-y-6 pb-10">
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Glossary</p>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Glossary</p>
         <h1 className="mt-2 font-serif text-[42px] font-medium leading-[1.04] tracking-tight md:text-[52px]">
-          Chess words, <em className="text-[#f1cd76]">explained</em>.
+          Chess words, <em className="text-gold">explained</em>.
         </h1>
         <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-muted">
           {GLOSSARY.length} terms in plain English. Tap Practise to train any tactic with real puzzles.
@@ -51,7 +51,7 @@ export function Glossary() {
 
       {letters.map((l) => (
         <section key={l} id={`letter-${l}`} className="scroll-mt-32">
-          <h2 className="mb-3 font-serif text-[28px] font-medium text-[#f1cd76]">{l}</h2>
+          <h2 className="mb-3 font-serif text-[28px] font-medium text-gold">{l}</h2>
           <div className="grid gap-3 md:grid-cols-2">
             {shown
               .filter((t) => t.term[0].toUpperCase() === l)
@@ -72,7 +72,7 @@ export function Glossary() {
                   </div>
                   <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{t.text}</p>
                   {t.theme && (
-                    <Link href={`/puzzles/${t.theme}`} className="mt-3 inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-[#f1cd76]">
+                    <Link href={`/puzzles/${t.theme}`} className="mt-3 inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-gold">
                       Practise <ArrowRight size={14} weight="bold" />
                     </Link>
                   )}

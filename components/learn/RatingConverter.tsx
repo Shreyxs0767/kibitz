@@ -15,9 +15,9 @@ export function RatingConverter() {
   return (
     <div className="mx-auto w-full max-w-[960px] space-y-6 pb-10">
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Rating converter</p>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Rating converter</p>
         <h1 className="mt-2 font-serif text-[42px] font-medium leading-[1.04] tracking-tight md:text-[52px]">
-          What&apos;s my rating <em className="text-[#f1cd76]">over there</em>?
+          What&apos;s my rating <em className="text-gold">over there</em>?
         </h1>
         <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-muted">
           Every site has its own scale. Enter a rating and see roughly where the same strength lands elsewhere.
@@ -54,7 +54,7 @@ export function RatingConverter() {
               inputMode="numeric"
               value={text}
               onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 4))}
-              className="mt-2 h-16 w-full rounded-2xl border border-line-strong bg-surface-2 px-4 font-mono text-[34px] font-semibold tabular-nums outline-none focus:border-[#f1cd76]"
+              className="mt-2 h-16 w-full rounded-2xl border border-line-strong bg-surface-2 px-4 font-mono text-[34px] font-semibold tabular-nums outline-none focus:border-gold"
             />
             {!valid && <span className="mt-1.5 block text-[12.5px] text-[var(--l-mistake)]">Enter a rating between 100 and 3500.</span>}
           </label>
@@ -103,10 +103,10 @@ export function RatingConverter() {
       </div>
 
       <p className="flex gap-2 rounded-2xl bg-surface-2 p-4 text-[13.5px] leading-relaxed text-muted">
-        <Info size={18} weight="duotone" className="mt-0.5 shrink-0 text-[#f1cd76]" />
+        <Info size={18} weight="duotone" className="mt-0.5 shrink-0 text-gold" />
         <span>
           Based on the{" "}
-          <a href={SOURCE.url} target="_blank" rel="noreferrer" className="font-semibold text-text underline decoration-line-strong underline-offset-2 hover:decoration-[#f1cd76]">
+          <a href={SOURCE.url} target="_blank" rel="noreferrer" className="font-semibold text-text underline decoration-line-strong underline-offset-2 hover:decoration-gold">
             {SOURCE.name}
           </a>
           : {SOURCE.note} These are averages: half of real players land inside the ± range, the rest further away. FIDE ratings start at 1400, so

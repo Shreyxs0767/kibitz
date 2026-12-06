@@ -28,7 +28,7 @@ export function Coach({ mood = "happy", size = 56, talking = false }: { mood?: M
   return (
     <span
       aria-hidden
-      className="relative block shrink-0 overflow-hidden rounded-full shadow-[0_12px_26px_-12px_rgb(0_0_0/0.85),inset_0_1px_0_rgb(255_255_255/0.4)] ring-2 ring-[#f1cd76]/70"
+      className="relative block shrink-0 overflow-hidden rounded-full shadow-[0_12px_26px_-12px_rgb(0_0_0/0.85),inset_0_1px_0_rgb(255_255_255/0.4)] ring-2 ring-gold/70"
       style={{ width: size, height: size, background: "radial-gradient(120% 90% at 30% 15%, #fde9b4, #3f9459 70%, #1d5a35)" }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- tiny local SVGs, swapped instantly */}

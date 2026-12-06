@@ -4,6 +4,9 @@
 @custom-variant light (&:where(.light, .light *));
 
 :root {
+  /* Gold for highlighted words and numbers; deepens to amber in light mode so it stays readable */
+  --gold: #f1cd76;
+  --ember: #f0a07a;
   /* Surfaces: charcoal with a hint of felt green, never pure black */
   --bg: #0b0e0c;
   --surface: #121713;
@@ -81,6 +84,19 @@
   --board-frame: linear-gradient(160deg, #cfc6b4, #a99c84);
   --eval-black: #3b3a35;
   --sidebar: #f7f2ea;
+  --gold: #8f6312;
+  --ember: #c2552a;
+  /* Label colours a shade deeper so text in them reads on cream */
+  --l-brilliant: #0f9aa8;
+  --l-great: #3a6fd4;
+  --l-best: #2e9459;
+  --l-excellent: #3f9a52;
+  --l-good: #6b8770;
+  --l-book: #9a7350;
+  --l-inaccuracy: #b98a12;
+  --l-mistake: #d06a1c;
+  --l-miss: #cf4068;
+  --l-blunder: #c9333c;
   color-scheme: light;
 }
 
@@ -103,6 +119,8 @@
   --color-primary-ink: var(--primary-ink);
   --color-primary-soft: var(--primary-soft);
   --color-sidebar: var(--sidebar);
+  --color-gold: var(--gold);
+  --color-ember: var(--ember);
   --font-serif: var(--font-fraunces);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
@@ -220,6 +238,13 @@ body {
   box-shadow:
     inset 0 1px 0 #fff,
     0 24px 48px -28px rgb(80 60 20 / 0.3);
+}
+/* Pop-ups sit over a dimmed page, so they need to be almost solid to stay crisp */
+.light .glass[role="dialog"] {
+  background: rgb(255 253 249 / 0.96);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 40px 80px -30px rgb(80 60 20 / 0.45);
 }
 
 /* Spotlight: a soft glow and lit border that follow the cursor (see SpotlightCard) */

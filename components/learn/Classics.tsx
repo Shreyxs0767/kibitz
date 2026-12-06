@@ -32,9 +32,9 @@ export function Classics() {
   return (
     <div className="w-full space-y-8 pb-10">
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Classic games</p>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Classic games</p>
         <h1 className="mt-2 font-serif text-[42px] font-medium leading-[1.04] tracking-tight md:text-[52px]">
-          Games that <em className="text-[#f1cd76]">changed</em> chess.
+          Games that <em className="text-gold">changed</em> chess.
         </h1>
         <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-muted">
           Replay the masterpieces with the engine at your side: every sacrifice, every brilliant move, explained.
@@ -58,7 +58,7 @@ export function Classics() {
                   </div>
                 </div>
                 <div className="mt-5 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-faint">
-                  <span className="font-mono text-[#f1cd76]">{c.year}</span>
+                  <span className="font-mono text-gold">{c.year}</span>
                   <span className="truncate">{c.event}</span>
                 </div>
                 <h2 className="mt-1.5 font-serif text-[23px] font-medium leading-tight">{c.title}</h2>
@@ -74,7 +74,7 @@ export function Classics() {
                   <button
                     onClick={() => review(c)}
                     aria-label={`Review ${c.title}`}
-                    className="inline-flex items-center gap-1 font-semibold text-[#f1cd76] after:absolute after:inset-0 after:rounded-[26px]"
+                    className="inline-flex items-center gap-1 font-semibold text-gold after:absolute after:inset-0 after:rounded-[26px]"
                   >
                     Review <ArrowRight size={14} weight="bold" />
                   </button>

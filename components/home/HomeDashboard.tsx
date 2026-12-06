@@ -11,7 +11,7 @@ import { DemoBoard } from "@/components/review/DemoBoard";
 import { OUTCOME, when } from "@/components/review/GameList";
 import { labelColor, LabelBadge } from "@/components/review/LabelBadge";
 import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
-import { FeatureIcon, TONES } from "@/components/ui/FeatureIcon";
+import { FeatureIcon, ink, TONES } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { BotAvatar } from "@/components/play/BotAvatar";
 import { BOTS, LEVELS } from "@/lib/engine/bots";
@@ -390,7 +390,7 @@ function GameCard({
           {o && (
             <span
               className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] backdrop-blur"
-              style={{ background: `color-mix(in srgb, ${o.color} 22%, rgb(0 0 0 / 0.5))`, color: o.color }}
+              style={{ background: `color-mix(in srgb, ${o.color} 22%, light-dark(rgb(255 255 255 / 0.85), rgb(0 0 0 / 0.5)))`, color: o.color }}
             >
               {o.label}
             </span>
@@ -443,7 +443,7 @@ function DailyPuzzleCard() {
       <div className="relative flex items-start justify-between">
         <FeatureIcon icon={CalendarStar} tone="gold" />
         {puzzle && (
-          <span className="rounded-full bg-[rgb(241_205_118/0.12)] px-2.5 py-1 font-mono text-[12px] font-semibold text-[#f1cd76] shadow-[inset_0_0_0_1px_rgb(241_205_118/0.22)]">
+          <span className="rounded-full bg-[rgb(241_205_118/0.12)] px-2.5 py-1 font-mono text-[12px] font-semibold text-gold shadow-[inset_0_0_0_1px_rgb(241_205_118/0.22)]">
             Rated {puzzle.rating}
           </span>
         )}
@@ -491,7 +491,7 @@ function BotCard({ bot }: { bot: (typeof BOTS)[number] }) {
         <span className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white backdrop-blur">
           <Robot size={13} weight="fill" /> Play a bot
         </span>
-        <span className="absolute right-4 top-4 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 font-mono text-[12px] font-semibold text-[#f1cd76] backdrop-blur">
+        <span className="absolute right-4 top-4 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 font-mono text-[12px] font-semibold text-gold backdrop-blur">
           ≈{bot.rating}
         </span>
       </div>
@@ -548,7 +548,7 @@ function RatingRow({ site, label, rating, best = false }: { site: keyof typeof S
   return (
     <div className="relative overflow-hidden rounded-2xl bg-surface-2 py-2.5 pl-2.5 pr-4 shadow-[inset_0_1px_0_var(--highlight)]">
       <div className="flex items-center gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ color: light, background: `color-mix(in srgb, ${dark} 22%, var(--surface-3))` }}>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ color: ink(light, dark), background: `color-mix(in srgb, ${dark} 22%, var(--surface-3))` }}>
           <Icon size={19} weight="fill" />
         </span>
         <div className="min-w-0 flex-1">
@@ -556,13 +556,13 @@ function RatingRow({ site, label, rating, best = false }: { site: keyof typeof S
           <p className="flex items-center gap-1.5 text-[14px] font-semibold">
             {label}
             {best && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-[rgb(241_205_118/0.14)] px-1.5 py-px text-[10px] font-bold uppercase tracking-[0.06em] text-[#f1cd76]">
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-[rgb(241_205_118/0.14)] px-1.5 py-px text-[10px] font-bold uppercase tracking-[0.06em] text-gold">
                 <Crown size={10} weight="fill" /> Best
               </span>
             )}
           </p>
         </div>
-        <p className="font-serif text-[26px] font-medium leading-none tabular-nums" style={{ color: site === "Kibitz" ? "#f1cd76" : undefined }}>
+        <p className="font-serif text-[26px] font-medium leading-none tabular-nums" style={{ color: site === "Kibitz" ? "var(--gold)" : undefined }}>
           {rating}
         </p>
       </div>
@@ -577,7 +577,7 @@ function MiniStat({ icon, label, value }: { icon: React.ReactNode; label: string
   return (
     <div className="rounded-2xl border border-line px-3 py-2.5">
       <p className="flex items-center gap-1.5 font-mono text-[19px] font-semibold tabular-nums">
-        <span className="text-[#f1cd76]">{icon}</span>
+        <span className="text-gold">{icon}</span>
         {value}
       </p>
       <p className="mt-0.5 truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] text-faint">{label}</p>

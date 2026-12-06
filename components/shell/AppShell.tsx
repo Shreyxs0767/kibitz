@@ -9,7 +9,7 @@ import { Wordmark } from "@/components/Logo";
 import { SoundToggle } from "@/components/SoundToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AvatarArt, AvatarPicker, AVATARS } from "@/components/profile/AvatarPicker";
-import { TONES } from "@/components/ui/FeatureIcon";
+import { ink, TONES } from "@/components/ui/FeatureIcon";
 import { startCloudSync } from "@/lib/cloud";
 import { useProfile, useStats } from "@/lib/profile";
 import { play, warmSounds } from "@/lib/sound";
@@ -183,7 +183,7 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
                           boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -3px 6px rgb(0 0 0 / 0.2), 0 8px 18px -8px ${dark}`,
                           color: "#fff",
                         }
-                      : { background: "var(--surface-2)", boxShadow: "inset 0 0 0 1px var(--line)", color: light }
+                      : { background: "var(--surface-2)", boxShadow: "inset 0 0 0 1px var(--line)", color: ink(light, dark) }
                   }
                 >
                   {active && <span className="absolute inset-x-[8%] top-[5%] h-[45%] rounded-[9px] bg-gradient-to-b from-white/40 to-white/0" />}
@@ -255,7 +255,7 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
           <AvatarButton name={name} size={40} onClick={openPicker} className="absolute left-[14px] top-[14px]" />
           <div className="relative mt-1 flex items-center justify-between border-t border-line px-2 pt-1">
             <span className="flex items-center gap-1 text-[12px] text-muted" title="Puzzles solved in a row">
-              <Fire size={14} weight="fill" className={stats.streak ? "text-[#f0a07a]" : "text-faint"} />
+              <Fire size={14} weight="fill" className={stats.streak ? "text-ember" : "text-faint"} />
               <span className="font-mono font-semibold text-text">{stats.streak}</span> streak
             </span>
             <span className="flex">

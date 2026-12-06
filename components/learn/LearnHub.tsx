@@ -34,9 +34,9 @@ export function LearnHub() {
   return (
     <div className="w-full space-y-8 pb-10">
       <motion.div {...rise(0)}>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Learn</p>
+        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Learn</p>
         <h1 className="mt-2 font-serif text-[42px] font-medium leading-[1.04] tracking-tight md:text-[52px]">
-          Study like the <em className="text-[#f1cd76]">masters</em>.
+          Study like the <em className="text-gold">masters</em>.
         </h1>
         <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-muted">
           See what grandmasters play in any position, replay the most famous games ever, look up any chess word, and find out what your rating means elsewhere.
@@ -57,7 +57,7 @@ export function LearnHub() {
                 {ITALIAN_MOVES.map((m, i) => (
                   <li
                     key={m}
-                    className={`rounded-lg px-2 py-1 ${i === ITALIAN_MOVES.length - 1 ? "bg-[rgb(241_205_118/0.16)] font-semibold text-[#f1cd76] shadow-[inset_0_0_0_1px_rgb(241_205_118/0.3)]" : "bg-surface-2 text-muted"}`}
+                    className={`rounded-lg px-2 py-1 ${i === ITALIAN_MOVES.length - 1 ? "bg-[rgb(241_205_118/0.16)] font-semibold text-gold shadow-[inset_0_0_0_1px_rgb(241_205_118/0.3)]" : "bg-surface-2 text-muted"}`}
                   >
                     {m}
                   </li>
@@ -126,7 +126,7 @@ export function LearnHub() {
                         transition={{ delay: 0.4 + i * 0.12, duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
                       />
                     </span>
-                    <span className={`w-[52px] shrink-0 text-right font-mono text-[14px] font-semibold tabular-nums ${i ? "text-[#f1cd76]" : ""}`}>
+                    <span className={`w-[52px] shrink-0 text-right font-mono text-[14px] font-semibold tabular-nums ${i ? "text-gold" : ""}`}>
                       {i ? "≈" : ""}
                       {value}
                     </span>
@@ -155,12 +155,12 @@ export function LearnHub() {
                   className="-ml-3 w-[150px] rounded-2xl border border-line bg-surface-2 px-3.5 py-2.5 shadow-[inset_0_1px_0_var(--highlight),0_14px_24px_-14px_rgb(0_0_0/0.8)] transition-transform duration-500 ease-[cubic-bezier(0.23,1,0.32,1)] first:ml-0 [transform:rotate(var(--r))_translateY(var(--y))] group-hover:[transform:rotate(0deg)_translateY(0)]"
                   style={{ "--r": `${(i - 1) * 4}deg`, "--y": `${i === 1 ? -4 : 2}px`, zIndex: i === 1 ? 1 : 0 } as React.CSSProperties}
                 >
-                  <span className="block font-serif text-[17px] font-medium text-[#f1cd76]">{g.term}</span>
+                  <span className="block font-serif text-[17px] font-medium text-gold">{g.term}</span>
                   <span className="mt-0.5 line-clamp-2 text-[11.5px] leading-snug text-muted">{g.text}</span>
                 </span>
               ))}
             </div>
-            <ArrowRight size={18} weight="bold" className="text-[#f1cd76] transition-transform duration-200 group-hover:translate-x-1" />
+            <ArrowRight size={18} weight="bold" className="text-gold transition-transform duration-200 group-hover:translate-x-1" />
           </SpotlightCard>
         </motion.div>
       </div>
@@ -171,7 +171,7 @@ export function LearnHub() {
 
 function Go({ children }: { children: ReactNode }) {
   return (
-    <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-[#f1cd76]">
+    <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-gold">
       {children} <ArrowRight size={15} weight="bold" />
     </span>
   );

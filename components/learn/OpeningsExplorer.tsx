@@ -63,7 +63,7 @@ export function OpeningsExplorer() {
     <div className="w-full space-y-5 pb-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Openings explorer</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Openings explorer</p>
           <AnimatePresence mode="wait" initial={false}>
             <motion.h1
               key={name?.name ?? "start"}
@@ -136,7 +136,7 @@ export function OpeningsExplorer() {
           <div className="rounded-[26px] border border-line bg-surface p-4 shadow-[var(--shadow)]">
             <div className="flex items-baseline justify-between px-1">
               <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
-                <BookOpen size={17} weight="duotone" className="text-[#f1cd76]" /> Master moves
+                <BookOpen size={17} weight="duotone" className="text-gold" /> Master moves
               </h2>
               <span className="text-[12.5px] text-faint">{result ? `${games.toLocaleString()} games` : " "}</span>
             </div>
@@ -178,7 +178,7 @@ export function OpeningsExplorer() {
           {result && result.topGames.length > 0 && (
             <div className="rounded-[26px] border border-line bg-surface p-4 shadow-[var(--shadow)]">
               <h2 className="flex items-center gap-1.5 px-1 text-[15px] font-semibold">
-                <Trophy size={17} weight="duotone" className="text-[#f1cd76]" /> Top games
+                <Trophy size={17} weight="duotone" className="text-gold" /> Top games
               </h2>
               <p className="px-1 text-[12.5px] text-faint">Tap one to review it move by move.</p>
               <div className="mt-2 space-y-0.5">
@@ -247,7 +247,7 @@ function Icon({ label, onClick, disabled, active, children }: { label: string; o
       aria-label={label}
       title={label}
       className={`pressable grid h-10 w-10 shrink-0 place-items-center rounded-xl disabled:pointer-events-none disabled:opacity-35 ${
-        active ? "bg-[rgb(241_205_118/0.16)] text-[#f1cd76]" : "bg-surface-2 text-muted hover:text-text"
+        active ? "bg-[rgb(241_205_118/0.16)] text-gold" : "bg-surface-2 text-muted hover:text-text"
       }`}
     >
       {children}
