@@ -24,6 +24,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Kibitz · Free chess game review",
   description: "Free chess game reviews with no daily limit. Stockfish 19 runs in your browser, and a coach explains every move.",
+  // Proves to Google Search Console that this site is ours (the code is public by design).
+  verification: { google: "y0PiUtEneyMcVGzg94wqpuDjvoYQAyAz9oVeMYmgPNo" },
 };
 
 export const viewport: Viewport = {
