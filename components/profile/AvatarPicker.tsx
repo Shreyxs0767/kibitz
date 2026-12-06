@@ -140,7 +140,7 @@ export function AvatarPicker({ open, onClose }: { open: boolean; onClose: () => 
             {GROUPS.map((group) => (
               <section key={group} className="relative mt-5">
                 <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">{group}</p>
-                <div className="grid grid-cols-6 gap-2.5">
+                <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6">
                   {Object.entries(AVATARS)
                     .filter(([, a]) => a.group === group)
                     .map(([id, a]) => (

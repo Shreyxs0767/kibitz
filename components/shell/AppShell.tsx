@@ -271,6 +271,9 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
 
 function MobileTopBar() {
   const profile = useProfile();
+  const pathname = usePathname();
+  const [picking, setPicking] = useState(false);
+  const closePicker = useCallback(() => setPicking(false), []);
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-glass px-4 backdrop-blur-xl md:hidden">
       <Link href="/" className="pressable rounded-lg" aria-label="Kibitz home page">
@@ -282,10 +285,24 @@ function MobileTopBar() {
         </button>
         <SoundToggle />
         <ThemeToggle />
-        <Link href="/profile" aria-label="Your profile" className="pressable ml-1 rounded-full">
-          <Avatar name={profile.displayName || profile.chesscom || profile.lichess || "Guest"} size={30} photo={profile.photo} avatar={profile.avatar} />
+        <Link
+          href="/profile"
+          aria-label="Your profile"
+          className={`pressable grid h-9 w-9 place-items-center rounded-full hover:text-text ${isActive(pathname, "/profile") ? "bg-surface-2 text-text" : "text-muted"}`}
+        >
+          <UserCircle size={19} weight="bold" />
         </Link>
+        <AvatarButton
+          name={profile.displayName || profile.chesscom || profile.lichess || "Guest"}
+          size={28}
+          onClick={() => {
+            play("click");
+            setPicking(true);
+          }}
+          className="relative ml-1"
+        />
       </div>
+      <AvatarPicker open={picking} onClose={closePicker} />
     </header>
   );
 }
