@@ -1,14 +1,14 @@
 "use client";
 
-import { CaretRight, Fire, MagnifyingGlass, PuzzlePiece } from "@phosphor-icons/react";
+import { CaretRight, Fire, MagnifyingGlass, PencilSimple, PuzzlePiece } from "@phosphor-icons/react";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Wordmark } from "@/components/Logo";
 import { SoundToggle } from "@/components/SoundToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { AvatarArt, AVATARS } from "@/components/profile/AvatarPicker";
+import { AvatarArt, AvatarPicker, AVATARS } from "@/components/profile/AvatarPicker";
 import { TONES } from "@/components/ui/FeatureIcon";
 import { startCloudSync } from "@/lib/cloud";
 import { useProfile, useStats } from "@/lib/profile";
@@ -80,6 +80,8 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
   const profile = useProfile();
   const stats = useStats();
   const name = profile.displayName || profile.chesscom || profile.lichess || "Guest";
+  const [picking, setPicking] = useState(false);
+  const closePicker = useCallback(() => setPicking(false), []);
 
   return (
     <aside
@@ -208,15 +210,13 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
       {!rail && (
         <div className="relative mt-auto hidden overflow-hidden rounded-[22px] border border-line p-1.5 xl:block" style={{ background: "linear-gradient(160deg, rgb(220 170 72 / 0.09), transparent 55%), var(--surface)" }}>
           <div className="pointer-events-none absolute -left-8 -top-10 h-28 w-28 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.18),transparent_70%)]" />
+          {/* The avatar sits on top of the link (not inside it) so clicking it opens the picker */}
           <Link
             href="/profile"
             onClick={() => play("click")}
-            className={`pressable group relative flex items-center gap-3 rounded-2xl p-2 hover:bg-surface-2 ${isActive(pathname, "/profile") ? "bg-surface-2" : ""}`}
+            className={`pressable group relative flex min-h-[60px] items-center gap-3 rounded-2xl py-2 pl-16 pr-2 hover:bg-surface-2 ${isActive(pathname, "/profile") ? "bg-surface-2" : ""}`}
             aria-label="Your profile"
           >
-            <GoldRing>
-              <Avatar name={name} photo={profile.photo} avatar={profile.avatar} size={40} />
-            </GoldRing>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-serif text-[17px] font-medium leading-tight">{name}</span>
               <span className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[12px] text-muted" title="Your puzzle rating">
@@ -226,6 +226,24 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
             </span>
             <CaretRight size={14} weight="bold" className="shrink-0 text-faint transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-text" />
           </Link>
+          <button
+            type="button"
+            onClick={() => {
+              play("click");
+              setPicking(true);
+            }}
+            className="pressable group/avatar absolute left-[14px] top-[14px] rounded-full focus-visible:ring-2 focus-visible:ring-accent"
+            aria-label="Change profile picture"
+            title="Change profile picture"
+          >
+            <GoldRing>
+              <Avatar name={name} photo={profile.photo} avatar={profile.avatar} size={40} />
+            </GoldRing>
+            <span className="absolute -bottom-1 -right-1 grid h-[18px] w-[18px] scale-90 place-items-center rounded-full bg-[#f1cd76] text-[#1b1406] opacity-0 shadow-[0_2px_6px_rgb(0_0_0/0.45)] ring-2 ring-[var(--surface)] transition-[opacity,transform] duration-150 group-hover/avatar:scale-100 group-hover/avatar:opacity-100 group-focus-visible/avatar:scale-100 group-focus-visible/avatar:opacity-100">
+              <PencilSimple size={10} weight="bold" />
+            </span>
+          </button>
+          <AvatarPicker open={picking} onClose={closePicker} />
           <div className="relative mt-1 flex items-center justify-between border-t border-line px-2 pt-1">
             <span className="flex items-center gap-1 text-[12px] text-muted" title="Puzzles solved in a row">
               <Fire size={14} weight="fill" className={stats.streak ? "text-[#f0a07a]" : "text-faint"} />
