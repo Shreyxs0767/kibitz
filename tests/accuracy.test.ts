@@ -19,6 +19,17 @@ describe("accuracy", () => {
     expect(r.w!).toBeGreaterThan(r.b!);
     expect(r.w!).toBeLessThanOrEqual(100);
   });
+  it("doesn't let one blunder sink an otherwise clean game", () => {
+    // 20 moves each: Black plays well except one inaccuracy and one blunder at move 10
+    const moves = Array.from({ length: 40 }, (_, i) => ({
+      color: (i % 2 ? "b" : "w") as "w" | "b",
+      accuracy: i === 19 ? 5 : i === 9 ? 70 : 92,
+    }));
+    const wp = Array.from({ length: 41 }, (_, i) => (i < 20 ? 52 : 90));
+    const r = gameAccuracy(moves, wp);
+    expect(r.b!).toBeGreaterThan(75);
+    expect(r.b!).toBeLessThan(r.w!);
+  });
   it("estimates higher ratings for higher accuracy", () => {
     expect(estimateRating(90)).toBeGreaterThan(estimateRating(70));
     expect(estimateRating(70)).toBe(1350);

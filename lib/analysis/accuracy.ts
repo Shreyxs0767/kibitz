@@ -15,10 +15,14 @@ function stdev(xs: number[]): number {
   return Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / xs.length);
 }
 
+/** Move accuracies below this count as this in the harmonic mean, so one blunder can't sink a whole game. */
+const HARMONIC_FLOOR = 25;
+/** Largest weight a move in a sharp moment gets (Lichess uses 12, which lets one swing dominate). */
+const MAX_WEIGHT = 4;
+
 function harmonicMean(xs: number[]): number {
   if (xs.length === 0) return 0;
-  // avoid division by zero: treat 0 as a tiny accuracy
-  return xs.length / xs.reduce((a, x) => a + 1 / Math.max(x, 0.1), 0);
+  return xs.length / xs.reduce((a, x) => a + 1 / Math.max(x, HARMONIC_FLOOR), 0);
 }
 
 export interface AccuracyMove {
@@ -27,8 +31,10 @@ export interface AccuracyMove {
 }
 
 /**
- * Whole-game accuracy for each player, the way Lichess does it: the average of
- * a volatility-weighted mean and a harmonic mean of the move accuracies.
+ * Whole-game accuracy for each player, based on Lichess's method: the average of
+ * a volatility-weighted mean and a harmonic mean of the move accuracies. Softened
+ * (floor + weight cap) so a single blunder in a clean game reads like Chess.com's
+ * ~80, not ~57.
  *
  * @param whiteWinPercents White's win % for every position, starting with the
  *   position before the first move (length = moves.length + 1).
@@ -44,7 +50,7 @@ export function gameAccuracy(
     const end = Math.max(windowSize, i + 2);
     const start = end - windowSize;
     const w = whiteWinPercents.slice(start, Math.min(end, whiteWinPercents.length));
-    return Math.max(0.5, Math.min(12, w.length > 1 ? stdev(w) : 0.5));
+    return Math.max(0.5, Math.min(MAX_WEIGHT, w.length > 1 ? stdev(w) : 0.5));
   });
 
   const result: Record<Color, number | null> = { w: null, b: null };

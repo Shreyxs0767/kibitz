@@ -1,4 +1,5 @@
 import { Chess, type Square } from "chess.js";
+import type { PieceType } from "@/lib/board/pieces";
 import type { Color } from "./types";
 
 export const PIECE_VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 } as const;
@@ -13,6 +14,23 @@ export function materialBalance(chess: Chess, color: Color): number {
     }
   }
   return total;
+}
+
+const START_COUNT: Record<Exclude<PieceType, "k">, number> = { q: 1, r: 2, b: 2, n: 2, p: 8 };
+const CAPTURE_ORDER = ["q", "r", "b", "n", "p"] as const;
+
+/** What each side has captured (from the pieces still on the board) and who is ahead in points. */
+export function materialOf(pieces: { type: PieceType; color: Color }[]) {
+  const points = { w: 0, b: 0 };
+  const left = { w: { q: 0, r: 0, b: 0, n: 0, p: 0, k: 0 }, b: { q: 0, r: 0, b: 0, n: 0, p: 0, k: 0 } };
+  for (const p of pieces) {
+    points[p.color] += PIECE_VALUE[p.type];
+    left[p.color][p.type]++;
+  }
+  // Pieces of the other colour missing from the board (a promoted pawn can push a count past the start, hence the max)
+  const taken = (victim: Color) => CAPTURE_ORDER.flatMap((t) => Array<PieceType>(Math.max(0, START_COUNT[t] - left[victim][t])).fill(t));
+  const diff = points.w - points.b;
+  return { captured: { w: taken("b"), b: taken("w") }, lead: { w: Math.max(0, diff), b: Math.max(0, -diff) } };
 }
 
 export function playUci(chess: Chess, uci: string) {

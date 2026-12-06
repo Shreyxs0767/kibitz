@@ -4,7 +4,9 @@ import { existsSync } from "node:fs";
 import { botAvatar, BOTS, chooseMove, LEVELS, strengthFor } from "@/lib/engine/bots";
 import { fetchChessComPlayer, fetchLichessPlayer } from "@/lib/import/players";
 import { newPuzzleRating } from "@/lib/profile";
-import { answerSan, fromLichess, isCorrect, mainTheme, weakestThemes } from "@/lib/puzzles/lichess";
+import { answerSan, difficultyFor, fromLichess, isCorrect, mainTheme, weakestThemes } from "@/lib/puzzles/lichess";
+import { materialOf } from "@/lib/analysis/material";
+import { lineToSan, practiceTheme } from "@/lib/analysis/explain";
 import { moveSound } from "@/lib/sound";
 import type { EngineLine } from "@/lib/analysis/types";
 
@@ -170,5 +172,33 @@ describe("Smart Shuffle helpers", () => {
     };
     expect(answerSan(p)).toBe("e5");
     expect(mainTheme(p)).toBe("fork");
+  });
+});
+
+describe("requested fixes", () => {
+  it("asks Lichess for puzzles near your puzzle rating", () => {
+    expect(difficultyFor(800)).toBe("easiest");
+    expect(difficultyFor(1500)).toBe("normal");
+    expect(difficultyFor(1700)).toBe("harder");
+    expect(difficultyFor(2100)).toBe("hardest");
+  });
+  it("counts captured pieces and who is ahead", () => {
+    // White has taken a knight, Black a pawn: White is +2
+    const pieces = [
+      ...Array.from({ length: 8 }, () => ({ type: "p" as const, color: "w" as const })).slice(1),
+      ...Array.from({ length: 8 }, () => ({ type: "p" as const, color: "b" as const })),
+      { type: "n" as const, color: "w" as const },
+      { type: "n" as const, color: "w" as const },
+      { type: "n" as const, color: "b" as const },
+    ];
+    const m = materialOf(pieces);
+    expect(m.captured.w).toContain("n");
+    expect(m.captured.b).toEqual(expect.arrayContaining(["p"]));
+    expect(m.lead).toEqual({ w: 2, b: 0 });
+  });
+  it("writes engine lines as moves and picks a practice theme", () => {
+    expect(lineToSan("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", ["e2e4", "e7e5", "g1f3"])).toEqual(["e4", "e5", "Nf3"]);
+    expect(practiceTheme({ label: "blunder", phase: "middlegame", explanation: "Nf6 is a blunder. It loses your queen." })).toBe("hangingPiece");
+    expect(practiceTheme({ label: "mistake", phase: "endgame", explanation: "Kd2 is a mistake. It makes your position worse." })).toBe("endgame");
   });
 });

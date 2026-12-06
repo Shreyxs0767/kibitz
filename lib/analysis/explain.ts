@@ -19,6 +19,20 @@ export function uciToSan(fen: string, uci: string): string | null {
   }
 }
 
+/** The first `max` moves of an engine line, in SAN (e.g. ["Nf3", "Nc6", "Bb5"]). */
+export function lineToSan(fen: string, ucis: string[], max = 4): string[] {
+  const chess = new Chess(fen);
+  const out: string[] = [];
+  for (const u of ucis.slice(0, max)) {
+    try {
+      out.push(playUci(chess, u).san);
+    } catch {
+      break;
+    }
+  }
+  return out;
+}
+
 /**
  * Plays a line and reports the material swing for `perspective` once the
  * captures have settled (we stop at the first quiet move after the reply),
@@ -152,6 +166,16 @@ export function explainMove(i: ExplainInput): string {
     return `${san} is ${name}. Your opponent now has the upper hand.${best}`;
   if (i.winBest < 35) return `${san} is ${name}. It makes a difficult position even harder.${best}`;
   return `${san} is ${name}. It makes your position worse.${best}`;
+}
+
+/** The Lichess puzzle theme that trains the skill this mistake was missing. */
+export function practiceTheme(m: { label: Label; phase: Phase; explanation: string }): string {
+  const e = m.explanation;
+  if (/mate/.test(e)) return "mate";
+  if (/loses (your|a pawn|material)|would have won/.test(e)) return "hangingPiece";
+  if (m.label === "miss" || /throws away your advantage/.test(e)) return "advantage";
+  if (/upper hand|difficult position/.test(e)) return "defensiveMove";
+  return m.phase;
 }
 
 /**

@@ -108,6 +108,8 @@ export function useChessGame(initialFen = START_FEN) {
     ucis,
     startFen,
     pieces: frames[frames.length - 1],
+    /** The board after each ply (index 0 = start), for browsing earlier moves. */
+    frames,
     lastMove: last ? { from: last.from, to: last.to } : null,
     check: checkedKing(fen),
     turn: chess.turn() as Color,

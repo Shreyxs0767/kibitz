@@ -4,6 +4,10 @@ import {
   ArrowCounterClockwise,
   ArrowRight,
   ArrowsDownUp,
+  CaretDoubleLeft,
+  CaretDoubleRight,
+  CaretLeft,
+  CaretRight,
   Check,
   Cube,
   Flag,
@@ -17,7 +21,9 @@ import { Board } from "@/components/board/Board";
 import { MiniBoard } from "@/components/board/MiniBoard";
 import { PawnPairIcon } from "@/components/shell/PawnIcon";
 import { START_FEN, useChessGame } from "@/hooks/useChessGame";
+import { materialOf } from "@/lib/analysis/material";
 import type { Color } from "@/lib/analysis/types";
+import { checkedKing, type PieceType } from "@/lib/board/pieces";
 import { StockfishEngine } from "@/lib/engine/engine";
 import { BOTS, chooseMove, LEVELS, type Bot } from "@/lib/engine/bots";
 import { BotAvatar } from "./BotAvatar";
@@ -523,8 +529,37 @@ function Game({
 
   useEffect(() => () => engine.current?.stop(), []);
 
+  // Browsing earlier moves: `view` is the ply on the board (null = the live position)
+  const plies = game.history.length;
+  const [view, setView] = useState<number | null>(null);
+  const [seenPlies, setSeenPlies] = useState(plies);
+  if (seenPlies !== plies) {
+    // a move was made or taken back: jump back to the live position
+    setSeenPlies(plies);
+    setView(null);
+  }
+  const shown = view ?? plies;
+  const live = shown === plies;
+  const goTo = (ply: number) => setView(Math.max(0, Math.min(plies, ply)) === plies ? null : Math.max(0, ply));
+  const shownMove = shown > 0 ? game.history[shown - 1] : null;
+  const shownPieces = game.frames[shown] ?? game.pieces;
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      const to = { ArrowLeft: shown - 1, ArrowRight: shown + 1, Home: 0, End: plies }[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      goTo(to);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const material = useMemo(() => materialOf(shownPieces), [shownPieces]);
+
   const flipped = (vsBot ? user === "b" : false) !== flip;
-  const canInput = !result && !botTurn;
+  const canInput = !result && !botTurn && live;
   const input = canInput ? game.inputFor(vsBot ? [user] : ["w", "b"]) : null;
 
   const names = (vsBot ? { [user]: myName(), [botColor]: bot.name } : { w: players.w.trim() || "White", b: players.b.trim() || "Black" }) as Record<Color, string>;
@@ -597,7 +632,7 @@ function Game({
           {names[c]}
           {vsBot && c === botColor && <span className="ml-1.5 font-mono text-[12px] font-normal text-muted">({bot.rating})</span>}
         </p>
-        <p className="text-[12px] leading-tight text-faint">{c === "w" ? "White" : "Black"}</p>
+        <Captured pieces={material.captured[c]} color={c === "w" ? "b" : "w"} lead={material.lead[c]} fallback={c === "w" ? "White" : "Black"} />
       </div>
       <AnimatePresence>
         {((vsBot && c === botColor && botTurn) || (!result && !vsBot && game.turn === c)) && (
@@ -653,12 +688,12 @@ function Game({
             style={{ background: "var(--board-frame)" }}
           >
             <Board
-              pieces={game.pieces}
+              pieces={shownPieces}
               flipped={flipped}
-              lastMove={game.lastMove}
-              check={game.check}
+              lastMove={shownMove ? { from: shownMove.from, to: shownMove.to } : null}
+              check={live ? game.check : checkedKing(shownMove?.after ?? START_FEN)}
               input={input}
-              promotion={game.promo ? { square: game.promo.to, color: game.turn, onPick: (p) => game.promote(p), onCancel: game.cancelPromo } : null}
+              promotion={live && game.promo ? { square: game.promo.to, color: game.turn, onPick: (p) => game.promote(p), onCancel: game.cancelPromo } : null}
             />
           </div>
         </div>
@@ -727,12 +762,39 @@ function Game({
             {pairs.map(([w, b], i) => (
               <div key={i} className="grid grid-cols-[2.25rem_1fr_1fr] items-center rounded-lg px-1.5 py-1 odd:bg-surface-2">
                 <span className="text-faint">{i + 1}.</span>
-                <span className={i * 2 === game.history.length - 1 ? "font-semibold text-gold" : ""}>{w}</span>
-                <span className={i * 2 + 1 === game.history.length - 1 ? "font-semibold text-gold" : ""}>{b ?? ""}</span>
+                <MoveButton san={w} active={shown === i * 2 + 1} onClick={() => goTo(i * 2 + 1)} />
+                {b && <MoveButton san={b} active={shown === i * 2 + 2} onClick={() => goTo(i * 2 + 2)} />}
               </div>
             ))}
             <div ref={listEnd} />
           </div>
+
+          <div className="grid grid-cols-4 gap-1.5" aria-label="Browse moves">
+            {(
+              [
+                ["First move", 0, CaretDoubleLeft],
+                ["Previous move", shown - 1, CaretLeft],
+                ["Next move", shown + 1, CaretRight],
+                ["Latest move", plies, CaretDoubleRight],
+              ] as const
+            ).map(([label, to, Icon]) => (
+              <button
+                key={label}
+                onClick={() => goTo(to)}
+                disabled={to < 0 || to > plies || to === shown}
+                aria-label={label}
+                title={label}
+                className="pressable grid h-10 place-items-center rounded-xl bg-surface-2 text-muted hover:bg-surface-3 hover:text-text disabled:pointer-events-none disabled:opacity-35"
+              >
+                <Icon size={17} weight="bold" />
+              </button>
+            ))}
+          </div>
+          {!live && (
+            <button onClick={() => goTo(plies)} className="-mt-1 text-[12.5px] font-medium text-gold hover:underline">
+              Viewing move {Math.ceil(shown / 2) || 0}. Back to the game
+            </button>
+          )}
 
           <div className="grid grid-cols-4 gap-1.5">
             <Tool label="Take back" onClick={takeback} disabled={!!result || game.history.length < (vsBot && user === "b" ? 2 : 1)}>
@@ -764,6 +826,28 @@ function Game({
         </div>
       </aside>
     </div>
+  );
+}
+
+/** The little row of captured pieces under a player's name, plus "+3" when they're ahead. */
+function Captured({ pieces, color, lead, fallback }: { pieces: PieceType[]; color: Color; lead: number; fallback: string }) {
+  if (pieces.length === 0 && lead === 0) return <p className="text-[12px] leading-tight text-faint">{fallback}</p>;
+  return (
+    <p className="flex h-4 items-center text-[12px] leading-tight text-muted" aria-label={`Captured: ${pieces.join(" ") || "none"}${lead ? `, ahead by ${lead}` : ""}`}>
+      {pieces.map((t, i) => (
+        // eslint-disable-next-line @next/next/no-img-element -- tiny static SVGs, same as the board
+        <img key={i} src={`/pieces/cburnett/${color}${t.toUpperCase()}.svg`} alt="" className={`h-4 w-4 ${i > 0 && pieces[i - 1] === t ? "-ml-2" : ""}`} />
+      ))}
+      {lead > 0 && <span className="ml-1 font-mono font-semibold">+{lead}</span>}
+    </p>
+  );
+}
+
+function MoveButton({ san, active, onClick }: { san: string; active: boolean; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className={`justify-self-start rounded-md px-1.5 py-0.5 text-left hover:bg-surface-3 ${active ? "bg-[rgb(220_170_72/0.14)] font-semibold text-gold" : ""}`}>
+      {san}
+    </button>
   );
 }
 

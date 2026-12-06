@@ -3,7 +3,7 @@ import type { OpeningBook } from "@/lib/openings/book";
 import type { GameRecord, GameMove } from "@/lib/game/parse";
 import { estimateRating, gameAccuracy } from "./accuracy";
 import { classifyMove } from "./classify";
-import { explainMove, uciToSan } from "./explain";
+import { explainMove, lineToSan, uciToSan } from "./explain";
 import { isSacrifice } from "./material";
 import { movePhases } from "./phases";
 import {
@@ -28,7 +28,12 @@ export interface ReviewMove extends GameMove {
   /** Evaluation of the position after the move (White's view); null if game over. */
   evalAfter: Score | null;
   phase: Phase;
+  /** Bad moves only: how the opponent punishes it, and the line you should have played (SAN, from this move on). */
+  replyLine?: string[];
+  bestLine?: string[];
 }
+
+const BAD: Label[] = ["inaccuracy", "mistake", "miss", "blunder"];
 
 export interface PlayerSummary {
   name: string;
@@ -123,6 +128,10 @@ export function buildReview(
       bestSan,
       evalAfter: after?.lines[0]?.score ?? null,
       phase: phases[i],
+      ...(BAD.includes(c.label) && {
+        replyLine: after?.lines[0] ? lineToSan(m.fenAfter, after.lines[0].pv) : [],
+        bestLine: before.lines[0] ? lineToSan(m.fenBefore, before.lines[0].pv) : [],
+      }),
       explanation: explainMove({
         san: m.san,
         uci: m.uci,

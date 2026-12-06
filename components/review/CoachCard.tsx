@@ -1,7 +1,9 @@
 "use client";
 
-import { Lightbulb, SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
-import { coachLesson } from "@/lib/analysis/explain";
+import { ArrowRight, Lightbulb, SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
+import Link from "next/link";
+import { coachLesson, practiceTheme } from "@/lib/analysis/explain";
+import { THEMES } from "@/lib/puzzles/lichess";
 import type { ReviewMove } from "@/lib/analysis/review";
 import { LABEL_NAMES } from "@/lib/analysis/types";
 import { formatScore } from "@/lib/analysis/winPercent";
@@ -90,6 +92,45 @@ function Overview({ summary, compact }: { summary: string; compact: boolean }) {
   );
 }
 
+/** "14…Nf6 15.Bxf6 gxf6" — a line with move numbers, starting at `ply`. */
+function numbered(sans: string[], ply: number) {
+  return sans
+    .map((san, k) => {
+      const p = ply + k;
+      if (p % 2 === 0) return `${p / 2 + 1}.${san}`;
+      return k === 0 ? `${Math.floor(p / 2) + 1}…${san}` : san;
+    })
+    .join(" ");
+}
+
+/** For a bad move: what it cost, how the opponent punishes it, the better line, and puzzles to practise the skill. */
+function WhyBox({ move, compact }: { move: ReviewMove; compact: boolean }) {
+  const theme = THEMES.find((t) => t.id === practiceTheme(move));
+  const rows: [string, string][] = [
+    ["Your winning chances", `${Math.round(move.winBest)}% → ${Math.round(move.winPlayed)}%`],
+  ];
+  if (move.replyLine?.length) rows.push([move.label === "miss" ? "What happened instead" : "How it's punished", numbered([move.san, ...move.replyLine], move.ply)]);
+  if (move.bestLine?.length) rows.push(["Better was", numbered(move.bestLine, move.ply)]);
+  return (
+    <div className={`mt-3 rounded-xl bg-surface-2/70 p-3 ${compact ? "text-[12.5px]" : "text-[13px]"}`}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Why it&rsquo;s {move.label === "inaccuracy" ? "an" : "a"} {LABEL_NAMES[move.label].toLowerCase()}</p>
+      <dl className="mt-2 space-y-2">
+        {rows.map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-[12px] text-muted">{k}</dt>
+            <dd className="font-mono text-text">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {theme && (
+        <Link href={`/puzzles/${theme.id}`} className="mt-2.5 inline-flex items-center gap-1.5 font-semibold text-gold hover:underline">
+          Practise this: {theme.name} puzzles <ArrowRight size={13} weight="bold" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
 function MoveComment({ move, compact }: { move: ReviewMove; compact: boolean }) {
   const [headline, rest] = splitExplanation(move.explanation);
   const color = labelColor(move.label);
@@ -125,6 +166,7 @@ function MoveComment({ move, compact }: { move: ReviewMove; compact: boolean }) 
       <p className={`mt-2 leading-relaxed text-muted ${compact ? "text-[13.5px]" : "text-[14.5px]"}`}>
         {rest && !/checkmate/.test(headline) ? rest : move.explanation}
       </p>
+      {move.bestLine && <WhyBox move={move} compact={compact} />}
       {lesson && (
         <p className={`mt-3 flex gap-2.5 rounded-xl border-l-2 border-gold bg-[#f1cd76]/[0.07] py-2.5 pl-3 pr-3 leading-relaxed text-text/90 ${compact ? "text-[13px]" : "text-[13.5px]"}`}>
           <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#f1cd76]/[0.16]">

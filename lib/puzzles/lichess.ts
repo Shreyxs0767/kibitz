@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import { getOk } from "@/lib/import/types";
-import { mistakesStore, trainingStore, type SavedMistake } from "@/lib/profile";
+import { mistakesStore, statsStore, trainingStore, type SavedMistake } from "@/lib/profile";
 
 /** A puzzle ready to play: show `fenBefore`, play `setup`, then the user plays solution[0], [2]… */
 export interface Puzzle {
@@ -146,9 +146,24 @@ export async function fetchDaily(signal?: AbortSignal): Promise<Puzzle> {
   return fromLichess(await res.json());
 }
 
-/** A batch of puzzles on one theme ("mix" for anything). */
+/**
+ * Lichess picks difficulty relative to a 1500 rating when nobody is signed in, so we ask for the
+ * level nearest our own rating. Measured averages: easiest ~870, easier ~1215, normal ~1500,
+ * harder ~1650, hardest ~1990. shortcut: nothing above ~2100 exists anonymously; a Lichess login would be needed.
+ */
+export function difficultyFor(rating: number): string {
+  if (rating < 1040) return "easiest";
+  if (rating < 1360) return "easier";
+  if (rating < 1575) return "normal";
+  if (rating < 1820) return "harder";
+  return "hardest";
+}
+
+/** A batch of puzzles on one theme ("mix" for anything), pitched at your puzzle rating. */
 export async function fetchBatch(angle: string, nb = 15, signal?: AbortSignal): Promise<Puzzle[]> {
-  const res = await getOk(`${LICHESS}/batch/${encodeURIComponent(angle)}?nb=${nb}`, "Lichess", "That puzzle theme doesn't exist.", {
+  const difficulty = difficultyFor(statsStore.get().puzzleRating);
+  const url = `${LICHESS}/batch/${encodeURIComponent(angle)}?nb=${nb}&difficulty=${difficulty}`;
+  const res = await getOk(url, "Lichess", "That puzzle theme doesn't exist.", {
     signal,
   });
   const data = (await res.json()) as { puzzles: LichessPuzzle[] };
