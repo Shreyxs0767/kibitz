@@ -18,6 +18,8 @@ export interface Profile {
   displayName?: string;
   /** Profile picture as a small JPEG data URL (see setPhoto). */
   photo?: string;
+  /** Picked avatar id from AVATARS (components/profile/AvatarPicker); a photo wins over it. */
+  avatar?: string;
 }
 
 export interface SavedMistake {

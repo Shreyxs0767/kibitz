@@ -2,13 +2,14 @@
 
 import { Brain, Camera, CheckCircle, CloudCheck, CloudSlash, CloudArrowUp, EnvelopeSimple, Fire, HardDrives, SignOut, Lightning, LinkSimple, PencilSimple, Robot, ShieldCheck, Trash, Trophy } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Connect } from "@/components/home/Onboarding";
+import { AvatarPicker } from "@/components/profile/AvatarPicker";
 import { Avatar } from "@/components/shell/AppShell";
 import { cloudEnabled, sendSignInEmail, signOut, useCloud, verifyCode } from "@/lib/cloud";
 import { BotAvatar } from "@/components/play/BotAvatar";
 import { BOTS } from "@/lib/engine/bots";
-import { botGamesStore, mistakesStore, profileStore, setPhoto, statsStore, useMistakes, useProfile, useStats, type Profile } from "@/lib/profile";
+import { botGamesStore, mistakesStore, profileStore, statsStore, useMistakes, useProfile, useStats, type Profile } from "@/lib/profile";
 import { play } from "@/lib/sound";
 import { setVoiceName, setVoiceOn, speak, useVoice, VOICES } from "@/lib/speech";
 
@@ -20,7 +21,8 @@ export function ProfileView() {
   const [linking, setLinking] = useState(false);
   const [draft, setDraft] = useState<Partial<Profile>>({});
   const [confirmReset, setConfirmReset] = useState(false);
-  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [picking, setPicking] = useState(false);
+  const closePicker = useCallback(() => setPicking(false), []);
   const name = profile.displayName || profile.chesscom || profile.lichess || "Guest";
   const played = stats.bot.won + stats.bot.lost + stats.bot.drawn;
   const fixed = mistakes.filter((m) => m.solved).length;
@@ -39,31 +41,26 @@ export function ProfileView() {
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.22),transparent_70%)]" />
         <div className="relative flex flex-wrap items-center gap-5">
           <div className="drift flex shrink-0 flex-col items-center gap-1.5">
-            <label className="group relative cursor-pointer rounded-full focus-within:ring-2 focus-within:ring-accent" title="Change profile picture">
-              <Avatar name={name} size={84} photo={profile.photo} />
-              <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
+            <button
+              type="button"
+              onClick={() => setPicking(true)}
+              className="group relative rounded-full focus-visible:ring-2 focus-visible:ring-accent"
+              title="Change profile picture"
+              aria-label="Change profile picture"
+            >
+              <Avatar name={name} size={84} photo={profile.photo} avatar={profile.avatar} />
+              <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
                 <Camera size={24} weight="fill" />
               </span>
-              <input
-                type="file"
-                accept="image/*"
-                aria-label="Upload a profile picture"
-                className="sr-only"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  e.target.value = "";
-                  if (!file) return;
-                  setPhotoError(null);
-                  setPhoto(file).then(() => play("sparkle"), (err: Error) => setPhotoError(err.message));
-                }}
-              />
-            </label>
-            {profile.photo && (
-              <button onClick={() => profileStore.set((p) => ({ ...p, photo: undefined }))} className="text-[12px] text-faint hover:text-text">
-                Remove photo
-              </button>
-            )}
+              <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full bg-[#f1cd76] text-[#1b1406] shadow-[0_2px_8px_rgb(0_0_0/0.45)] ring-2 ring-[var(--surface)]">
+                <PencilSimple size={13} weight="bold" />
+              </span>
+            </button>
+            <button type="button" onClick={() => setPicking(true)} className="text-[12px] text-faint hover:text-text">
+              Change avatar
+            </button>
           </div>
+          <AvatarPicker open={picking} onClose={closePicker} />
           <div className="min-w-0 flex-1">
             <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Your profile</p>
             <label className="group mt-1 flex items-center gap-2">
@@ -81,11 +78,6 @@ export function ProfileView() {
             <p className="mt-1 flex items-center gap-1.5 text-[13.5px] text-muted">
               <HardDrives size={15} /> Saved on this device only. No account, no password.
             </p>
-            {photoError && (
-              <p role="alert" className="mt-1 text-[13px] text-[var(--l-blunder)]">
-                {photoError}
-              </p>
-            )}
           </div>
         </div>
       </motion.section>

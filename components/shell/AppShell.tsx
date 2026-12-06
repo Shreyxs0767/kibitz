@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { Wordmark } from "@/components/Logo";
 import { SoundToggle } from "@/components/SoundToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { AvatarArt, AVATARS } from "@/components/profile/AvatarPicker";
 import { TONES } from "@/components/ui/FeatureIcon";
 import { startCloudSync } from "@/lib/cloud";
 import { useProfile, useStats } from "@/lib/profile";
@@ -43,7 +44,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 /** Round avatar with initials on a gold-to-green gradient. */
-export function Avatar({ name, size = 36, photo }: { name?: string; size?: number; photo?: string }) {
+export function Avatar({ name, size = 36, photo, avatar }: { name?: string; size?: number; photo?: string; avatar?: string }) {
+  if (avatar && !photo && AVATARS[avatar]) return <AvatarArt id={avatar} size={size} />;
   const initials = (name || "You").slice(0, 2).toUpperCase();
   if (photo)
     return (
@@ -197,7 +199,7 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
           aria-label="Your profile"
         >
           <GoldRing>
-            <Avatar name={name} photo={profile.photo} size={34} />
+            <Avatar name={name} photo={profile.photo} avatar={profile.avatar} size={34} />
           </GoldRing>
         </Link>
       </div>
@@ -213,7 +215,7 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
             aria-label="Your profile"
           >
             <GoldRing>
-              <Avatar name={name} photo={profile.photo} size={40} />
+              <Avatar name={name} photo={profile.photo} avatar={profile.avatar} size={40} />
             </GoldRing>
             <span className="min-w-0 flex-1">
               <span className="block truncate font-serif text-[17px] font-medium leading-tight">{name}</span>
@@ -254,7 +256,7 @@ function MobileTopBar() {
         <SoundToggle />
         <ThemeToggle />
         <Link href="/profile" aria-label="Your profile" className="pressable ml-1 rounded-full">
-          <Avatar name={profile.displayName || profile.chesscom || profile.lichess || "Guest"} size={30} photo={profile.photo} />
+          <Avatar name={profile.displayName || profile.chesscom || profile.lichess || "Guest"} size={30} photo={profile.photo} avatar={profile.avatar} />
         </Link>
       </div>
     </header>
