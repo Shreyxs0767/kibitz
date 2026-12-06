@@ -82,3 +82,20 @@ describe("mergeData", () => {
     expect(merged.stats.bot).toEqual({ won: 0, lost: 0, drawn: 0 });
   });
 });
+
+describe("avatar sync", () => {
+  it("brings the avatar picked on another device", () => {
+    const merged = mergeData(data(), { profile: { onboarded: true, avatar: "w-knight" } });
+    expect(merged.profile.avatar).toBe("w-knight");
+  });
+
+  it("keeps this device's avatar when the account has none yet", () => {
+    const merged = mergeData(data({ profile: { onboarded: true, avatar: "board-wood" } }), { profile: { onboarded: true } });
+    expect(merged.profile.avatar).toBe("board-wood");
+  });
+
+  it("survives the trip through the database as JSON", () => {
+    const sent = JSON.parse(JSON.stringify(data({ profile: { onboarded: true, avatar: "player-teal" } }).profile));
+    expect(mergeData(data(), { profile: sent }).profile.avatar).toBe("player-teal");
+  });
+});
