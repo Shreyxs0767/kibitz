@@ -16,6 +16,8 @@ export interface Profile {
   chesscom?: string;
   lichess?: string;
   displayName?: string;
+  /** Profile picture as a small JPEG data URL (see setPhoto). */
+  photo?: string;
 }
 
 export interface SavedMistake {
@@ -149,6 +151,20 @@ export function saveMistakes(items: SavedMistake[]) {
     const fresh = items.filter((m) => !seen.has(m.fen));
     return [...fresh, ...prev].slice(0, 300);
   });
+}
+
+/** Crops a picture to a centred square, shrinks it to 160 px and saves it as the profile photo. */
+export async function setPhoto(file: File) {
+  if (!file.type.startsWith("image/")) throw new Error("That file isn't a picture. Try a JPG or PNG.");
+  if (file.size > 15 * 1024 * 1024) throw new Error("That picture is over 15 MB. Try a smaller one.");
+  const img = await createImageBitmap(file);
+  const side = Math.min(img.width, img.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 160;
+  canvas.getContext("2d")!.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 160, 160);
+  img.close();
+  const photo = canvas.toDataURL("image/jpeg", 0.85);
+  profileStore.set((p) => ({ ...p, photo }));
 }
 
 /** Elo-style change to the puzzle rating after one puzzle. */

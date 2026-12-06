@@ -1,4 +1,4 @@
-import { BookOpen, House, Horse, MagnifyingGlass, PuzzlePiece, type Icon } from "@phosphor-icons/react";
+import { BookOpen, Checkerboard, House, MagnifyingGlass, PuzzlePiece, type Icon } from "@phosphor-icons/react";
 
 export interface NavItem {
   href: string;
@@ -9,7 +9,7 @@ export interface NavItem {
 export const NAV: NavItem[] = [
   { href: "/home", label: "Home", icon: House },
   { href: "/review", label: "Review", icon: MagnifyingGlass },
-  { href: "/play", label: "Play", icon: Horse },
+  { href: "/play", label: "Play", icon: Checkerboard },
   { href: "/puzzles", label: "Puzzles", icon: PuzzlePiece },
   { href: "/learn", label: "Learn", icon: BookOpen },
 ];

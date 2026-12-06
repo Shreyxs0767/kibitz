@@ -42,8 +42,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 /** Round avatar with initials on a gold-to-green gradient. */
-export function Avatar({ name, size = 36 }: { name?: string; size?: number }) {
+export function Avatar({ name, size = 36, photo }: { name?: string; size?: number; photo?: string }) {
   const initials = (name || "You").slice(0, 2).toUpperCase();
+  if (photo)
+    return (
+      // eslint-disable-next-line @next/next/no-img-element -- a small data URL from the user's own profile
+      <img src={photo} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover ring-2 ring-[rgb(255_255_255/0.08)]" style={{ width: size, height: size }} />
+    );
   return (
     <span
       className="grid shrink-0 place-items-center rounded-full font-semibold text-[#1b1406] ring-2 ring-[rgb(255_255_255/0.08)]"
@@ -164,7 +169,7 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
           }`}
           aria-label="Your profile"
         >
-          <Avatar name={name} />
+          <Avatar name={name} photo={profile.photo} />
           <span className={`min-w-0 ${rail ? "hidden" : "hidden xl:block"}`}>
             <span className="block truncate text-[14px] font-semibold">{name}</span>
             <span className="block text-[12px] text-muted">Puzzle rating {stats.puzzleRating}</span>
@@ -189,7 +194,7 @@ function MobileTopBar() {
         <SoundToggle />
         <ThemeToggle />
         <Link href="/profile" aria-label="Your profile" className="pressable ml-1 rounded-full">
-          <Avatar name={profile.displayName || profile.chesscom || profile.lichess || "Guest"} size={30} />
+          <Avatar name={profile.displayName || profile.chesscom || profile.lichess || "Guest"} size={30} photo={profile.photo} />
         </Link>
       </div>
     </header>
