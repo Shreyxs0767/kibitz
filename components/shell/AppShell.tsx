@@ -1,6 +1,6 @@
 "use client";
 
-import { CaretRight, Fire, MagnifyingGlass, PencilSimple, PuzzlePiece } from "@phosphor-icons/react";
+import { CaretRight, Fire, MagnifyingGlass, PencilSimple, PuzzlePiece, UserCircle } from "@phosphor-icons/react";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -67,6 +67,27 @@ export function Avatar({ name, size = 36, photo, avatar }: { name?: string; size
   );
 }
 
+/** Your avatar in its gold ring; clicking it opens the avatar picker. A pencil shows on hover. */
+function AvatarButton({ name, size, onClick, className = "" }: { name: string; size: number; onClick: () => void; className?: string }) {
+  const profile = useProfile();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`pressable group/avatar rounded-full focus-visible:ring-2 focus-visible:ring-accent ${className}`}
+      aria-label="Change profile picture"
+      title="Change profile picture"
+    >
+      <GoldRing>
+        <Avatar name={name} photo={profile.photo} avatar={profile.avatar} size={size} />
+      </GoldRing>
+      <span className="absolute -bottom-1 -right-1 grid h-[18px] w-[18px] scale-90 place-items-center rounded-full bg-[#f1cd76] text-[#1b1406] opacity-0 shadow-[0_2px_6px_rgb(0_0_0/0.45)] ring-2 ring-[var(--surface)] transition-[opacity,transform] duration-150 group-hover/avatar:scale-100 group-hover/avatar:opacity-100 group-focus-visible/avatar:scale-100 group-focus-visible/avatar:opacity-100">
+        <PencilSimple size={10} weight="bold" />
+      </span>
+    </button>
+  );
+}
+
 /** A thin gold ring around the avatar, like a frame around a piece. */
 function GoldRing({ children }: { children: React.ReactNode }) {
   return <span className="grid shrink-0 rounded-full p-[2px]" style={{ background: "conic-gradient(from 210deg, #f3d488, #c9922f, #6b4a12, #f3d488)" }}>{children}</span>;
@@ -82,6 +103,10 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
   const name = profile.displayName || profile.chesscom || profile.lichess || "Guest";
   const [picking, setPicking] = useState(false);
   const closePicker = useCallback(() => setPicking(false), []);
+  const openPicker = () => {
+    play("click");
+    setPicking(true);
+  };
 
   return (
     <aside
@@ -193,18 +218,19 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
         <div className="flex flex-col items-center gap-1">
           <SoundToggle />
           <ThemeToggle />
+          <Link
+            href="/profile"
+            onClick={() => play("click")}
+            className={`pressable grid h-9 w-9 place-items-center rounded-full hover:bg-surface-2 hover:text-text ${isActive(pathname, "/profile") ? "bg-surface-2 text-text" : "text-muted"}`}
+            aria-label="Your profile"
+            title="Your profile"
+          >
+            <UserCircle size={19} weight="bold" />
+          </Link>
         </div>
-        <Link
-          href="/profile"
-          onClick={() => play("click")}
-          className={`pressable flex justify-center rounded-2xl p-1.5 hover:bg-surface-2 ${isActive(pathname, "/profile") ? "bg-surface-2" : ""}`}
-          aria-label="Your profile"
-        >
-          <GoldRing>
-            <Avatar name={name} photo={profile.photo} avatar={profile.avatar} size={34} />
-          </GoldRing>
-        </Link>
+        <AvatarButton name={name} size={34} onClick={openPicker} className="relative self-center" />
       </div>
+      <AvatarPicker open={picking} onClose={closePicker} />
 
       {/* Wide sidebar: a small player card with your numbers and the toggles */}
       {!rail && (
@@ -226,24 +252,7 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
             </span>
             <CaretRight size={14} weight="bold" className="shrink-0 text-faint transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-text" />
           </Link>
-          <button
-            type="button"
-            onClick={() => {
-              play("click");
-              setPicking(true);
-            }}
-            className="pressable group/avatar absolute left-[14px] top-[14px] rounded-full focus-visible:ring-2 focus-visible:ring-accent"
-            aria-label="Change profile picture"
-            title="Change profile picture"
-          >
-            <GoldRing>
-              <Avatar name={name} photo={profile.photo} avatar={profile.avatar} size={40} />
-            </GoldRing>
-            <span className="absolute -bottom-1 -right-1 grid h-[18px] w-[18px] scale-90 place-items-center rounded-full bg-[#f1cd76] text-[#1b1406] opacity-0 shadow-[0_2px_6px_rgb(0_0_0/0.45)] ring-2 ring-[var(--surface)] transition-[opacity,transform] duration-150 group-hover/avatar:scale-100 group-hover/avatar:opacity-100 group-focus-visible/avatar:scale-100 group-focus-visible/avatar:opacity-100">
-              <PencilSimple size={10} weight="bold" />
-            </span>
-          </button>
-          <AvatarPicker open={picking} onClose={closePicker} />
+          <AvatarButton name={name} size={40} onClick={openPicker} className="absolute left-[14px] top-[14px]" />
           <div className="relative mt-1 flex items-center justify-between border-t border-line px-2 pt-1">
             <span className="flex items-center gap-1 text-[12px] text-muted" title="Puzzles solved in a row">
               <Fire size={14} weight="fill" className={stats.streak ? "text-[#f0a07a]" : "text-faint"} />
