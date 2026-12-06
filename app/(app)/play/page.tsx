@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/shell/ComingSoon";
+import { Suspense } from "react";
+import { PlayApp } from "@/components/play/PlayApp";
 
 export const metadata: Metadata = { title: "Play · Kibitz" };
 
-export default function PlayPage() {
+// ?bot= is request data, so it streams in; the static picker shows meanwhile
+async function WithBot({ searchParams }: { searchParams: PageProps<"/play">["searchParams"] }) {
+  const { bot } = await searchParams;
+  return <PlayApp initialBot={typeof bot === "string" ? bot : undefined} />;
+}
+
+export default function PlayPage({ searchParams }: PageProps<"/play">) {
   return (
-    <ComingSoon
-      eyebrow="Coming soon"
-      title="Play the computer, then review it."
-      body="Pick a Stockfish level from beginner to master, play a full game right here, and open the review with one click when it ends."
-    />
+    <Suspense fallback={<PlayApp />}>
+      <WithBot searchParams={searchParams} />
+    </Suspense>
   );
 }
