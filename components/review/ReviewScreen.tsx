@@ -3,8 +3,12 @@
 import {
   ArrowClockwise,
   ArrowRight,
+  BookOpen,
+  ChartBar,
+  Cpu,
   Cube,
   Lightbulb,
+  ListNumbers,
   Lightning,
   Target,
 } from "@phosphor-icons/react";
@@ -554,7 +558,7 @@ export function ReviewScreen({
         aria-pressed={tilt}
         aria-label="3D board (T)"
         title="3D board (T)"
-        className={`pressable grid h-11 flex-1 place-items-center rounded-xl ${tilt ? "bg-[rgb(220_170_72/0.16)] text-[#f1cd76]" : "text-text hover:bg-surface-3"}`}
+        className={`pressable grid h-11 flex-1 place-items-center rounded-xl ${tilt ? "bg-[rgb(220_170_72/0.16)] text-[#f1cd76]" : "text-muted hover:bg-surface-3 hover:text-text"}`}
       >
         <Cube size={19} weight={tilt ? "fill" : "bold"} />
       </button>
@@ -564,11 +568,14 @@ export function ReviewScreen({
   const report = (
     <div className="space-y-3">
       {review.opening && (
-        <p className="flex items-center gap-2 text-[13px] text-muted">
-          <span className="rounded-md bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-faint">
-            {review.opening.eco}
+        <p className="flex min-w-0 items-center gap-2 rounded-2xl border border-line bg-surface-2 py-1.5 pl-1.5 pr-3 text-[13px] shadow-[inset_0_1px_0_var(--highlight)]">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[rgb(180_140_102/0.18)] text-[var(--l-book)]">
+            <BookOpen size={16} weight="fill" />
           </span>
-          {review.opening.name}
+          <span className="min-w-0">
+            <span className="block font-mono text-[10.5px] font-semibold tracking-[0.08em] text-faint">{review.opening.eco}</span>
+            <span className="block truncate font-semibold leading-tight">{review.opening.name}</span>
+          </span>
         </p>
       )}
       <Summary review={review} />
@@ -651,21 +658,21 @@ export function ReviewScreen({
           )}
 
           <LayoutGroup>
-            <div className="flex rounded-xl bg-surface-2 p-1" role="tablist">
+            <div className="flex rounded-2xl bg-surface-2 p-1 shadow-[inset_0_2px_6px_rgb(0_0_0/0.22)]" role="tablist">
               {TABS.map((t) => (
                 <button
                   key={t.id}
                   role="tab"
                   aria-selected={tab === t.id}
                   onClick={() => setTab(t.id)}
-                  className={`relative flex-1 rounded-lg py-1.5 text-[13px] font-semibold transition-colors duration-150 ${t.wide === false ? "xl:hidden" : ""} ${
+                  className={`relative flex-1 rounded-xl py-2 text-[13px] font-semibold transition-colors duration-150 ${t.wide === false ? "xl:hidden" : ""} ${
                     tab === t.id ? "text-text" : "text-muted hover:text-text"
                   }`}
                 >
                   {tab === t.id && (
                     <motion.span
                       layoutId="tab-pill"
-                      className="absolute inset-0 rounded-lg bg-surface-3 shadow-[inset_0_1px_0_var(--highlight),0_2px_6px_-2px_rgb(0_0_0/0.4)]"
+                      className="absolute inset-0 rounded-xl bg-surface-3 shadow-[inset_0_1px_0_var(--highlight),0_0_0_1px_rgb(241_205_118/0.25),0_4px_10px_-4px_rgb(0_0_0/0.5)]"
                       transition={{
                         type: "spring",
                         duration: 0.32,
@@ -673,7 +680,10 @@ export function ReviewScreen({
                       }}
                     />
                   )}
-                  <span className="relative">{t.label}</span>
+                  <span className="relative inline-flex items-center justify-center gap-1.5">
+                    {t.id === "moves" ? <ListNumbers size={15} weight="bold" /> : t.id === "engine" ? <Cpu size={15} weight="bold" /> : <ChartBar size={15} weight="bold" />}
+                    {t.label}
+                  </span>
                 </button>
               ))}
             </div>

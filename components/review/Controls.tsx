@@ -19,7 +19,7 @@ function Btn({
       disabled={disabled}
       aria-label={label}
       title={label}
-      className="pressable grid h-11 flex-1 place-items-center rounded-xl text-text hover:bg-surface-3 disabled:pointer-events-none disabled:opacity-30"
+      className="pressable grid h-11 flex-1 place-items-center rounded-xl text-muted hover:bg-surface-3 hover:text-text disabled:pointer-events-none disabled:opacity-25"
     >
       {children}
     </button>
@@ -46,7 +46,7 @@ export function Controls({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-1 rounded-2xl border border-line bg-surface-2 p-1 shadow-[inset_0_1px_0_var(--highlight)]">
+    <div className="flex items-center gap-1 rounded-[20px] border border-line bg-surface-2 p-1.5 shadow-[inset_0_1px_0_var(--highlight),0_12px_28px_-16px_rgb(0_0_0/0.8)]">
       <Btn label="First move (Home)" onClick={() => onGo(0)} disabled={ply === 0}>
         <CaretDoubleLeft size={18} weight="bold" />
       </Btn>
@@ -57,7 +57,7 @@ export function Controls({
         onClick={onPlay}
         aria-label={playing ? "Pause (Space)" : "Play (Space)"}
         title={playing ? "Pause (Space)" : "Play (Space)"}
-        className="pressable grid h-11 w-14 shrink-0 place-items-center rounded-xl bg-primary text-primary-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_6px_16px_-6px_var(--primary)] hover:bg-primary-hover"
+        className="btn btn-gold h-11 w-14 shrink-0"
       >
         {playing ? <Pause size={20} weight="fill" /> : <Play size={20} weight="fill" />}
       </button>

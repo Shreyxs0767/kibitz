@@ -57,9 +57,9 @@ export function CoachCard({
         )}
       </div>
       <div
-        className="relative min-w-0 flex-1 rounded-2xl px-4 py-3"
+        className="relative min-w-0 flex-1 rounded-[20px] px-4 py-3.5 shadow-[inset_0_1px_0_var(--highlight),0_16px_32px_-20px_rgb(0_0_0/0.8)]"
         style={{
-          background: `color-mix(in srgb, ${tint} 11%, var(--surface-2))`,
+          background: `radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, ${tint} 16%, transparent), transparent), color-mix(in srgb, ${tint} 9%, var(--surface-2))`,
           border: `1px solid color-mix(in srgb, ${tint} 28%, transparent)`,
           transition: "background-color 200ms ease, border-color 200ms ease",
         }}
@@ -69,7 +69,7 @@ export function CoachCard({
           aria-hidden
           className="absolute -left-[6px] top-5 h-3 w-3 rotate-45"
           style={{
-            background: `color-mix(in srgb, ${tint} 11%, var(--surface-2))`,
+            background: `color-mix(in srgb, ${tint} 9%, var(--surface-2))`,
             borderLeft: `1px solid color-mix(in srgb, ${tint} 28%, transparent)`,
             borderBottom: `1px solid color-mix(in srgb, ${tint} 28%, transparent)`,
           }}
@@ -103,19 +103,20 @@ function MoveComment({ move, compact }: { move: ReviewMove; compact: boolean }) 
           <p className="text-[11px] font-semibold uppercase leading-none tracking-[0.08em]" style={{ color }}>
             {LABEL_NAMES[move.label]}
           </p>
-          <p className={`mt-1 truncate font-semibold leading-tight tracking-tight ${compact ? "text-[16px]" : "text-[18px]"}`}>
-            <span className="font-mono text-[0.8em] font-medium text-faint">{moveNumber(move)}</span>
+          <p className={`mt-1 truncate font-serif font-medium leading-tight ${compact ? "text-[19px]" : "text-[22px]"}`}>
+            <span className="font-mono text-[0.65em] font-medium text-faint">{moveNumber(move)}</span>
             {move.san}
           </p>
         </div>
         {move.evalAfter && (
           <span
-            className="rounded-lg px-2 py-1 font-mono text-[12px] font-semibold tabular-nums"
+            className="rounded-xl px-2 py-1 font-mono text-[12px] font-semibold tabular-nums shadow-[0_4px_10px_-4px_rgb(0_0_0/0.5)]"
             style={
               (move.evalAfter.type === "mate" ? move.evalAfter.value > 0 : move.evalAfter.value >= 0)
                 ? { background: "var(--eval-white)", color: "#22262c" }
                 : { background: "var(--eval-black)", color: "#eef0f2" }
             }
+            title="Evaluation after this move (+ is good for White)"
           >
             {formatScore(move.evalAfter)}
           </span>
@@ -125,8 +126,10 @@ function MoveComment({ move, compact }: { move: ReviewMove; compact: boolean }) 
         {rest && !/checkmate/.test(headline) ? rest : move.explanation}
       </p>
       {lesson && (
-        <p className={`mt-2.5 flex gap-2 rounded-xl bg-[#f1cd76]/[0.08] px-3 py-2 leading-relaxed text-text/90 ${compact ? "text-[13px]" : "text-[13.5px]"}`}>
-          <Lightbulb size={16} weight="fill" className="mt-0.5 shrink-0 text-[#f1cd76]" />
+        <p className={`mt-3 flex gap-2.5 rounded-xl border-l-2 border-[#f1cd76] bg-[#f1cd76]/[0.07] py-2.5 pl-3 pr-3 leading-relaxed text-text/90 ${compact ? "text-[13px]" : "text-[13.5px]"}`}>
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#f1cd76]/[0.16]">
+            <Lightbulb size={14} weight="fill" className="text-[#f1cd76]" />
+          </span>
           <span>
             <span className="font-semibold text-[#f1cd76]">Lesson. </span>
             {lesson}

@@ -63,7 +63,7 @@ export function EvalGraph({
   return (
     <div
       ref={ref}
-      className="relative w-full cursor-crosshair touch-none overflow-hidden rounded-2xl border border-line"
+      className="relative w-full cursor-crosshair touch-none overflow-hidden rounded-[18px] border border-line shadow-[inset_0_1px_0_var(--highlight),0_12px_24px_-16px_rgb(0_0_0/0.8)]"
       style={{ height, background: "linear-gradient(180deg, var(--eval-black), color-mix(in srgb, var(--eval-black) 80%, #000))" }}
       onPointerDown={(e) => {
         (e.target as Element).setPointerCapture?.(e.pointerId);
@@ -84,8 +84,8 @@ export function EvalGraph({
       <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
         <defs>
           <linearGradient id="kb-graph-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#ffffff" stopOpacity="0.98" />
-            <stop offset="1" stopColor="#cfd6de" stopOpacity="0.92" />
+            <stop offset="0" stopColor="#f6f4ee" stopOpacity="0.96" />
+            <stop offset="1" stopColor="#c9cdc4" stopOpacity="0.88" />
           </linearGradient>
         </defs>
         <path d={area} fill="url(#kb-graph-fill)" />
@@ -96,11 +96,11 @@ export function EvalGraph({
 
       {/* Current move */}
       <div
-        className="absolute inset-y-0 w-[2px] -translate-x-1/2 bg-accent"
+        className="absolute inset-y-0 w-[2px] -translate-x-1/2 bg-accent shadow-[0_0_8px_var(--accent)]"
         style={{ left: `${xAt(ply)}%`, transition: "left 160ms var(--ease-out)" }}
       />
       <div
-        className="absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-accent"
+        className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-accent shadow-[0_0_0_4px_rgb(220_170_72/0.25)]"
         style={{ left: `${xAt(ply)}%`, top: `${yAt(whiteWin[ply])}%`, transition: "left 160ms var(--ease-out), top 160ms var(--ease-out)" }}
       />
       {hover !== null && hover !== ply && (
@@ -112,12 +112,12 @@ export function EvalGraph({
         DOT_LABELS.includes(label) ? (
           <span
             key={i}
-            className="absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full"
+            className="pointer-events-none absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full"
             style={{
               left: `${xAt(i + 1)}%`,
               top: `${yAt(whiteWin[i + 1])}%`,
               background: labelColor(label),
-              boxShadow: `0 0 0 2px var(--surface), 0 0 10px ${labelColor(label)}`,
+              boxShadow: `0 0 0 2px var(--surface), 0 0 8px ${labelColor(label)}`,
             }}
           />
         ) : null,
