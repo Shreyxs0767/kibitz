@@ -22,6 +22,7 @@ import { colorOf, outcomeFor, type GameSummary } from "@/lib/import/types";
 import { profileStore, useMistakes, useProfile, useStats } from "@/lib/profile";
 import { play } from "@/lib/sound";
 import { Onboarding } from "./Onboarding";
+import { WhyFree } from "./WhyFree";
 
 const ease = [0.23, 1, 0.32, 1] as const;
 const rise = (i: number) => ({
@@ -63,6 +64,11 @@ export function HomeDashboard() {
   const linked = !!(profile.chesscom || profile.lichess);
   const name = profile.displayName || profile.chesscom || profile.lichess;
   const showSetup = mounted && (!profile.onboarded || reopen);
+
+  // A sign-in link that fell back to the home page: finish signing in on Profile
+  useEffect(() => {
+    if (/access_token|error_description/.test(location.hash)) location.replace(`/profile${location.hash}`);
+  }, []);
 
   // Recent games and ratings from the linked accounts (public data)
   useEffect(() => {
@@ -276,6 +282,8 @@ export function HomeDashboard() {
           </SpotlightCard>
         </motion.div>
       </div>
+
+      <WhyFree />
     </div>
   );
 }
