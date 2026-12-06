@@ -1,32 +1,97 @@
 "use client";
 
-import { ArrowRight, Brain, MagnifyingGlass, CalendarStar, Crown, Fire, Heart, Lightning, PuzzlePiece, Shuffle, Sword, Target, Timer, Trophy } from "@phosphor-icons/react";
+import {
+  ArrowBendUpRight,
+  ArrowFatUp,
+  ArrowRight,
+  ArrowsSplit,
+  BookOpen,
+  Brain,
+  Broom,
+  CalendarStar,
+  CastleTurret,
+  Clock,
+  Crosshair,
+  Crown,
+  Eye,
+  Fire,
+  Footprints,
+  Heart,
+  Horse,
+  Hourglass,
+  Lightning,
+  LockSimple,
+  MagnifyingGlass,
+  Magnet,
+  Medal,
+  Prohibit,
+  PushPin,
+  PuzzlePiece,
+  Rocket,
+  Scales,
+  Shield,
+  ShieldSlash,
+  Shuffle,
+  Sword,
+  Target,
+  Timer,
+  Trophy,
+  type Icon,
+} from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
-import { FeatureIcon } from "@/components/ui/FeatureIcon";
+import { FeatureIcon, TONES, type Tone } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { useMistakes, useStats, useTraining } from "@/lib/profile";
 import { fetchDaily, THEME_GROUPS, THEMES, themeName, weakestThemes, type Puzzle, type ThemeGroup } from "@/lib/puzzles/lichess";
 
-const ICONS: Record<string, ReactNode> = {
-  mateIn1: <Crown size={20} weight="duotone" />,
-  mateIn2: <Crown size={20} weight="duotone" />,
-  backRankMate: <Crown size={20} weight="duotone" />,
-  fork: <Sword size={20} weight="duotone" />,
-  pin: <Target size={20} weight="duotone" />,
-  skewer: <Target size={20} weight="duotone" />,
-  sacrifice: <Fire size={20} weight="duotone" />,
-  mix: <Shuffle size={20} weight="duotone" />,
+// A glyph for each theme that has an obvious one; the rest use their group's
+const ICONS: Record<string, Icon> = {
+  fork: ArrowsSplit,
+  pin: PushPin,
+  skewer: Crosshair,
+  discoveredAttack: Eye,
+  discoveredCheck: Eye,
+  doubleCheck: Lightning,
+  hangingPiece: Target,
+  sacrifice: Fire,
+  deflection: ArrowBendUpRight,
+  attraction: Magnet,
+  capturingDefender: ShieldSlash,
+  trappedPiece: LockSimple,
+  clearance: Broom,
+  interference: Prohibit,
+  intermezzo: Hourglass,
+  xRayAttack: Eye,
+  smotheredMate: Horse,
+  quietMove: Footprints,
+  defensiveMove: Shield,
+  zugzwang: Scales,
+  equality: Scales,
+  promotion: ArrowFatUp,
+  underPromotion: Horse,
+  advancedPawn: Rocket,
+  castling: CastleTurret,
+  knightEndgame: Horse,
+  opening: BookOpen,
+  oneMove: Lightning,
+  short: Clock,
+  long: Clock,
+  veryLong: Clock,
+  master: Medal,
+  masterVsMaster: Medal,
+  superGM: Medal,
+  mix: Shuffle,
 };
 
-const GROUP_ICONS: Record<ThemeGroup, ReactNode> = {
-  Tactics: <Sword size={20} weight="duotone" />,
-  Checkmates: <Crown size={20} weight="duotone" />,
-  Strategy: <Brain size={20} weight="duotone" />,
-  "Pawns and special moves": <PuzzlePiece size={20} weight="duotone" />,
-  Endgames: <Trophy size={20} weight="duotone" />,
-  "Phase and length": <Target size={20} weight="duotone" />,
+const GROUPS: Record<ThemeGroup, { icon: Icon; tone: Tone }> = {
+  Tactics: { icon: Sword, tone: "red" },
+  Checkmates: { icon: Crown, tone: "gold" },
+  Strategy: { icon: Brain, tone: "blue" },
+  "Pawns and special moves": { icon: PuzzlePiece, tone: "green" },
+  Endgames: { icon: Trophy, tone: "teal" },
+  "Phase and length": { icon: Target, tone: "orange" },
 };
 
 const rise = (i: number) => ({
@@ -223,21 +288,57 @@ export function PuzzlesHome() {
         {THEME_GROUPS.map((g) => {
           const list = shown.filter((t) => t.group === g);
           if (!list.length) return null;
+          const { icon: GroupIcon, tone } = GROUPS[g];
+          const [light, dark] = TONES[tone];
           return (
-            <div key={g} className="mt-6">
-              <h3 className="mb-3 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-[#f1cd76]">
-                {GROUP_ICONS[g]} {g} <span className="font-mono text-faint">{list.length}</span>
+            <div key={g} className="mt-8">
+              <h3 className="mb-4 flex items-center gap-3">
+                <FeatureIcon icon={GroupIcon} tone={tone} size={34} />
+                <span className="font-serif text-[22px] font-medium">{g}</span>
+                <span className="rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[12px] text-muted">{list.length}</span>
+                <span aria-hidden className="h-px flex-1" style={{ background: `linear-gradient(90deg, color-mix(in srgb, ${light} 30%, transparent), transparent)` }} />
               </h3>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                {list.map((t) => (
-                  <SpotlightCard key={t.id} href={`/puzzles/${t.id}`} className="group flex h-full flex-col p-4">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-surface-2 text-[#f1cd76] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]">
-                      {ICONS[t.id] ?? GROUP_ICONS[g]}
-                    </span>
-                    <p className="mt-3 text-[15px] font-semibold">{t.name}</p>
-                    <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{t.blurb}</p>
-                  </SpotlightCard>
-                ))}
+                {list.map((t) => {
+                  const Glyph = ICONS[t.id] ?? GroupIcon;
+                  const record = training.themes[t.id];
+                  const solved = record ? record.tried - record.missed : 0;
+                  return (
+                    <SpotlightCard key={t.id} href={`/puzzles/${t.id}`} tilt className="group flex h-full flex-col p-4">
+                      {/* The group's colour glows in from the corner on hover */}
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute -left-8 -top-8 h-28 w-28 rounded-full opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                        style={{ background: `radial-gradient(closest-side, color-mix(in srgb, ${dark} 40%, transparent), transparent)` }}
+                      />
+                      <span className="relative flex items-start justify-between">
+                        <span
+                          className="grid h-10 w-10 place-items-center rounded-xl transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]"
+                          style={{
+                            color: light,
+                            background: `linear-gradient(155deg, color-mix(in srgb, ${light} 18%, var(--surface-2)), color-mix(in srgb, ${dark} 22%, var(--surface-2)))`,
+                            boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px color-mix(in srgb, ${light} 16%, transparent)`,
+                          }}
+                        >
+                          <Glyph size={20} weight="duotone" />
+                        </span>
+                        <ArrowRight size={15} weight="bold" className="mt-1 -translate-x-1 text-faint opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100" />
+                      </span>
+                      <p className="relative mt-3 text-[15px] font-semibold">{t.name}</p>
+                      <p className="relative mt-0.5 text-[12.5px] leading-snug text-muted">{t.blurb}</p>
+                      {record && record.tried > 0 && (
+                        <span className="relative mt-auto flex items-center gap-2 pt-3 text-[11px] text-faint">
+                          <span className="h-1 flex-1 overflow-hidden rounded-full bg-surface-2">
+                            <span className="block h-full rounded-full" style={{ width: `${(solved / record.tried) * 100}%`, background: light }} />
+                          </span>
+                          <span className="font-mono tabular-nums">
+                            {solved}/{record.tried}
+                          </span>
+                        </span>
+                      )}
+                    </SpotlightCard>
+                  );
+                })}
               </div>
             </div>
           );
