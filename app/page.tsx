@@ -1,6 +1,10 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { Landing } from "@/components/landing/Landing";
 
-// The 3D landing page comes in redesign step 2. Until then, / opens the Home dashboard.
+export const metadata: Metadata = {
+  title: "Kibitz — every chess move, explained. Free forever.",
+};
+
 export default function Home() {
-  redirect("/home");
+  return <Landing />;
 }

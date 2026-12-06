@@ -1,0 +1,452 @@
+"use client";
+
+import { ArrowRight, Fire, Lightning, LinkSimple, MagnifyingGlass, PuzzlePiece, Robot, Trophy } from "@phosphor-icons/react";
+import { Chess } from "chess.js";
+import { AnimatePresence, motion } from "motion/react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { MiniBoard } from "@/components/board/MiniBoard";
+import { DemoBoard } from "@/components/review/DemoBoard";
+import { OUTCOME, when } from "@/components/review/GameList";
+import { LabelBadge } from "@/components/review/LabelBadge";
+import { SpotlightCard } from "@/components/ui/SpotlightCard";
+import { BOTS } from "@/lib/engine/bots";
+import { queueReview } from "@/lib/handoff";
+import { fetchChessComGames } from "@/lib/import/chesscom";
+import { fetchLichessGames } from "@/lib/import/lichess";
+import { fetchChessComPlayer, fetchLichessPlayer, type PlayerCard } from "@/lib/import/players";
+import { colorOf, outcomeFor, type GameSummary } from "@/lib/import/types";
+import { profileStore, useMistakes, useProfile, useStats } from "@/lib/profile";
+import { play } from "@/lib/sound";
+import { Onboarding } from "./Onboarding";
+
+const ease = [0.23, 1, 0.32, 1] as const;
+const rise = (i: number) => ({
+  initial: { opacity: 0, y: 18, filter: "blur(4px)" },
+  animate: { opacity: 1, y: 0, filter: "blur(0px)" },
+  transition: { duration: 0.6, delay: 0.05 + i * 0.06, ease },
+});
+
+const noop = () => () => {};
+const useMounted = () => useSyncExternalStore(noop, () => true, () => false);
+
+function finalFen(pgn: string) {
+  try {
+    const c = new Chess();
+    c.loadPgn(pgn);
+    const last = c.history({ verbose: true }).at(-1);
+    return { fen: c.fen(), last: last ? { from: last.from, to: last.to } : null };
+  } catch {
+    return null;
+  }
+}
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? "Up late" : h < 12 ? "Good morning" : h < 18 ? "Good afternoon" : "Good evening";
+}
+
+export function HomeDashboard() {
+  const mounted = useMounted();
+  const profile = useProfile();
+  const stats = useStats();
+  const mistakes = useMistakes();
+  const router = useRouter();
+  const [reopen, setReopen] = useState(false);
+  const [games, setGames] = useState<GameSummary[] | null>(null);
+  const [cards, setCards] = useState<PlayerCard[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const linked = !!(profile.chesscom || profile.lichess);
+  const name = profile.displayName || profile.chesscom || profile.lichess;
+  const showSetup = mounted && (!profile.onboarded || reopen);
+
+  // Recent games and ratings from the linked accounts (public data)
+  useEffect(() => {
+    if (!profile.chesscom && !profile.lichess) return;
+    const ctrl = new AbortController();
+    const jobs: Promise<GameSummary[]>[] = [];
+    const cardJobs: Promise<PlayerCard>[] = [];
+    if (profile.chesscom) {
+      jobs.push(fetchChessComGames(profile.chesscom, { signal: ctrl.signal, want: 12, maxMonths: 2 }));
+      cardJobs.push(fetchChessComPlayer(profile.chesscom, { signal: ctrl.signal }));
+    }
+    if (profile.lichess) {
+      jobs.push(fetchLichessGames(profile.lichess, { signal: ctrl.signal, want: 12 }));
+      cardJobs.push(fetchLichessPlayer(profile.lichess, { signal: ctrl.signal }));
+    }
+    Promise.allSettled(jobs).then((res) => {
+      if (ctrl.signal.aborted) return;
+      const ok = res.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+      const failed = res.find((r) => r.status === "rejected") as PromiseRejectedResult | undefined;
+      setGames(ok.sort((a, b) => (b.playedAt ?? 0) - (a.playedAt ?? 0)).slice(0, 12));
+      setError(ok.length === 0 && failed ? (failed.reason as Error).message : null);
+    });
+    Promise.allSettled(cardJobs).then((res) => {
+      if (!ctrl.signal.aborted) setCards(res.flatMap((r) => (r.status === "fulfilled" ? [r.value] : [])));
+    });
+    return () => ctrl.abort();
+  }, [profile.chesscom, profile.lichess]);
+
+  const sideIn = (g: GameSummary) =>
+    colorOf(g, g.source === "chesscom" ? profile.chesscom : g.source === "lichess" ? profile.lichess : undefined);
+
+  const analyze = (g: GameSummary) => {
+    play("click");
+    queueReview(g.pgn, sideIn(g));
+    router.push("/review");
+  };
+
+  const best = Math.max(0, ...cards.flatMap((c) => c.ratings.map((r) => r.rating)));
+  const level = best || { new: 400, casual: 900, club: 1600, online: 1000 }[profile.experience ?? "online"];
+  const bot = BOTS.reduce((a, b) => (Math.abs(b.rating - level) < Math.abs(a.rating - level) ? b : a));
+  const open = mistakes.filter((m) => !m.solved);
+
+  return (
+    <div className="mx-auto w-full max-w-[1240px] space-y-7 py-2 md:py-4">
+      <AnimatePresence>
+        {showSetup && (
+          <Onboarding
+            onClose={() => {
+              profileStore.set((p) => ({ ...p, onboarded: true }));
+              setReopen(false);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Greeting */}
+      <motion.header {...rise(0)} className="flex flex-wrap items-end justify-between gap-5">
+        <div>
+          <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-accent" suppressHydrationWarning>
+            {mounted ? new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" }) : " "}
+          </p>
+          <h1 className="mt-2 font-serif text-[40px] font-medium leading-[1.02] tracking-tight md:text-[54px]" suppressHydrationWarning>
+            {mounted ? greeting() : "Welcome"}
+            {mounted && name ? (
+              <>
+                , <em className="text-accent">{name}</em>.
+              </>
+            ) : (
+              "."
+            )}
+          </h1>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <StatPill icon={<MagnifyingGlass size={15} weight="bold" />} label="Reviews" value={stats.reviews} />
+          <StatPill icon={<PuzzlePiece size={15} weight="bold" />} label="Puzzle rating" value={stats.puzzleRating} />
+          <StatPill icon={<Fire size={15} weight="fill" />} label="Streak" value={stats.streak} hot={stats.streak > 2} />
+        </div>
+      </motion.header>
+
+      {/* Featured game + ratings */}
+      <div className="grid gap-5 lg:grid-cols-[1.55fr_1fr]">
+        <motion.div {...rise(1)}>
+          {linked && games?.[0] ? (
+            <FeaturedGame game={games[0]} side={sideIn(games[0])} onAnalyze={analyze} />
+          ) : (
+            <SpotlightCard tilt className="h-full p-6 md:p-8">
+              <div className="flex h-full flex-col gap-8 sm:flex-row">
+                <div className="flex flex-1 flex-col">
+                  <span className="inline-flex self-start rounded-full bg-accent-soft px-3 py-1 text-[12px] font-semibold text-accent">Start here</span>
+                  <h2 className="mt-5 font-serif text-[34px] font-medium leading-[1.05] tracking-tight">
+                    {linked ? "Loading your latest game…" : "Review your first game."}
+                  </h2>
+                  <p className="mt-3 max-w-[38ch] text-[15px] leading-relaxed text-muted">
+                    Link Chess.com or Lichess and your recent games show up here, ready to review in one click.
+                  </p>
+                  <div className="mt-auto flex flex-wrap gap-3 pt-7">
+                    {!linked && (
+                      <button onClick={() => setReopen(true)} className="btn btn-gold h-12 px-5 text-[15px]">
+                        <LinkSimple size={18} weight="bold" /> Link an account
+                      </button>
+                    )}
+                    <Link href="/review" className="btn btn-ghost h-12 px-5 text-[15px]">
+                      Paste a PGN
+                    </Link>
+                  </div>
+                </div>
+                <div className="pointer-events-none mx-auto w-full max-w-[280px] shrink-0">
+                  <DemoBoard />
+                </div>
+              </div>
+            </SpotlightCard>
+          )}
+        </motion.div>
+
+        <motion.div {...rise(2)}>
+          <SpotlightCard className="h-full p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Your ratings</h2>
+              <button onClick={() => setReopen(true)} className="text-[13px] font-semibold text-accent hover:underline">
+                {linked ? "Change" : "Link"}
+              </button>
+            </div>
+            <div className="mt-4 space-y-2.5">
+              <RatingRow site="Kibitz" label="Puzzles" rating={stats.puzzleRating} accent />
+              {cards.flatMap((c) =>
+                c.ratings.slice(0, 3).map((r) => (
+                  <RatingRow key={`${c.site}${r.label}`} site={c.site === "chesscom" ? "Chess.com" : "Lichess"} label={r.label} rating={r.rating} />
+                )),
+              )}
+              {linked && cards.length === 0 && [0, 1, 2].map((i) => <div key={i} className="skeleton h-[52px] rounded-2xl" />)}
+              {!linked && (
+                <p className="rounded-2xl border border-dashed border-line-strong p-4 text-[14px] leading-relaxed text-muted">
+                  Link Chess.com or Lichess to see your ratings here.
+                </p>
+              )}
+            </div>
+            <div className="mt-5 grid grid-cols-3 gap-2 border-t border-line pt-5 text-center">
+              <MiniStat label="Bot wins" value={stats.bot.won} />
+              <MiniStat label="Solved" value={stats.puzzlesSolved} />
+              <MiniStat label="Best dash" value={stats.bestDash} />
+            </div>
+          </SpotlightCard>
+        </motion.div>
+      </div>
+
+      {/* Recent games */}
+      {linked && (
+        <motion.section {...rise(3)}>
+          <div className="mb-4 flex items-end justify-between">
+            <h2 className="font-serif text-[28px] font-medium tracking-tight">Recent games</h2>
+            <Link href="/review" className="text-[14px] font-semibold text-muted hover:text-text">
+              More in Review →
+            </Link>
+          </div>
+          {error && (
+            <p role="alert" className="rounded-2xl border border-line bg-surface p-4 text-[14px] text-[var(--l-mistake)]">
+              {error}
+            </p>
+          )}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {games === null
+              ? Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton aspect-[4/5] rounded-[26px]" />)
+              : games.slice(1, 9).map((g, i) => <GameCard key={g.id} game={g} side={sideIn(g)} index={i} onAnalyze={analyze} />)}
+          </div>
+        </motion.section>
+      )}
+
+      {/* Training row */}
+      <div className="grid gap-5 md:grid-cols-3">
+        <motion.div {...rise(4)}>
+          <DailyPuzzleCard />
+        </motion.div>
+        <motion.div {...rise(5)}>
+          <SpotlightCard href="/puzzles/mistakes" tilt className="flex h-full flex-col p-6">
+            <IconChip icon={<Lightning size={20} weight="duotone" />} />
+            <h3 className="mt-4 font-serif text-[24px] font-medium">Your mistakes</h3>
+            <p className="mt-1 text-[14px] leading-relaxed text-muted">
+              {open.length
+                ? `${open.length} position${open.length === 1 ? "" : "s"} from your reviews, waiting to be solved.`
+                : "Review a game and its mistakes turn into puzzles here."}
+            </p>
+            <div className="mt-4 space-y-2">
+              {open.slice(0, 3).map((m) => (
+                <div key={m.id} className="flex items-center gap-2.5 rounded-xl bg-surface-2 px-3 py-2 text-[13px]">
+                  <LabelBadge label={m.label} size={18} />
+                  <span className="font-mono font-semibold">{m.played}</span>
+                  <span className="truncate text-faint">{m.game}</span>
+                </div>
+              ))}
+            </div>
+            <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-semibold text-accent">
+              Train them <ArrowRight size={15} weight="bold" />
+            </span>
+          </SpotlightCard>
+        </motion.div>
+        <motion.div {...rise(6)}>
+          <SpotlightCard href={`/play?bot=${bot.id}`} tilt className="flex h-full flex-col p-6">
+            <IconChip icon={<Robot size={20} weight="duotone" />} />
+            <h3 className="mt-4 font-serif text-[24px] font-medium">Play a bot</h3>
+            <p className="mt-1 text-[14px] leading-relaxed text-muted">A good match for you right now:</p>
+            <div className="mt-4 flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
+              <span
+                className="grid h-12 w-12 place-items-center rounded-2xl text-[18px] font-bold text-white shadow-lg"
+                style={{ background: `linear-gradient(140deg, ${bot.colors[0]}, ${bot.colors[1]})` }}
+              >
+                {bot.name[0]}
+              </span>
+              <div className="min-w-0">
+                <p className="font-semibold">{bot.name}</p>
+                <p className="text-[13px] text-muted">About {bot.rating}</p>
+              </div>
+            </div>
+            <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-semibold text-accent">
+              Challenge {bot.name.split(" ")[0]} <ArrowRight size={15} weight="bold" />
+            </span>
+          </SpotlightCard>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+function FeaturedGame({ game, side, onAnalyze }: { game: GameSummary; side: "w" | "b" | null; onAnalyze: (g: GameSummary) => void }) {
+  const end = useMemo(() => finalFen(game.pgn), [game.pgn]);
+  const outcome = side ? outcomeFor(game.result, side) : null;
+  const o = outcome ? OUTCOME[outcome] : null;
+  const opp = side === "b" ? game.white : game.black;
+  return (
+    <SpotlightCard tilt className="h-full p-6 md:p-8">
+      <div className="flex h-full flex-col gap-8 sm:flex-row sm:items-center">
+        <div className="flex flex-1 flex-col self-stretch">
+          <span className="inline-flex items-center gap-2 self-start rounded-full bg-surface-2 px-3 py-1 text-[12px] font-semibold text-muted">
+            Latest game · {when(game.playedAt)}
+          </span>
+          <h2 className="mt-5 font-serif text-[34px] font-medium leading-[1.05] tracking-tight">
+            {o ? (
+              <span style={{ color: o.color }}>{o.label}</span>
+            ) : (
+              game.result
+            )}{" "}
+            vs {opp.name}
+            {opp.rating ? <span className="text-muted"> ({opp.rating})</span> : null}
+          </h2>
+          <p className="mt-2 text-[15px] text-muted">
+            {[game.speed && game.speed[0].toUpperCase() + game.speed.slice(1), game.opening].filter(Boolean).join(" · ")}
+          </p>
+          <p className="mt-4 max-w-[40ch] text-[15px] leading-relaxed text-muted">
+            Where did it turn? Kibby will find the key moments and turn your mistakes into puzzles.
+          </p>
+          <div className="mt-auto flex flex-wrap gap-3 pt-7">
+            <button onClick={() => onAnalyze(game)} className="btn btn-gold h-12 px-6 text-[15px]">
+              Analyze this game <ArrowRight size={18} weight="bold" />
+            </button>
+          </div>
+        </div>
+        {end && (
+          <div className="board-3d-stage mx-auto w-full max-w-[280px] shrink-0 px-3 sm:w-[44%]">
+            <div className="board-3d">
+              <MiniBoard fen={end.fen} flipped={side === "b"} lastMove={end.last} />
+            </div>
+          </div>
+        )}
+      </div>
+    </SpotlightCard>
+  );
+}
+
+function GameCard({
+  game,
+  side,
+  index,
+  onAnalyze,
+}: {
+  game: GameSummary;
+  side: "w" | "b" | null;
+  index: number;
+  onAnalyze: (g: GameSummary) => void;
+}) {
+  const end = useMemo(() => finalFen(game.pgn), [game.pgn]);
+  const outcome = side ? outcomeFor(game.result, side) : null;
+  const o = outcome ? OUTCOME[outcome] : null;
+  const opp = side === "b" ? game.white : game.black;
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: index * 0.05, ease }}
+    >
+      <SpotlightCard tilt className="group flex h-full flex-col p-3.5">
+        {end && <MiniBoard fen={end.fen} flipped={side === "b"} lastMove={end.last} />}
+        <div className="mt-3.5 flex items-center gap-2.5 px-1">
+          {o && (
+            <span
+              className="grid h-7 w-7 shrink-0 place-items-center rounded-lg font-mono text-[12px] font-bold"
+              style={{ background: `color-mix(in srgb, ${o.color} 16%, transparent)`, color: o.color }}
+              aria-label={o.label}
+            >
+              {o.short}
+            </span>
+          )}
+          <p className="min-w-0 truncate text-[14px] font-semibold">
+            vs {opp.name}
+            {opp.rating ? <span className="font-normal text-muted"> ({opp.rating})</span> : null}
+          </p>
+        </div>
+        <p className="mt-1 truncate px-1 text-[12px] text-faint">
+          {[game.speed, when(game.playedAt), game.opening].filter(Boolean).join(" · ")}
+        </p>
+        <button onClick={() => onAnalyze(game)} className="btn btn-primary mt-3.5 h-10 w-full text-[14px]">
+          Analyze
+        </button>
+      </SpotlightCard>
+    </motion.div>
+  );
+}
+
+function DailyPuzzleCard() {
+  const [puzzle, setPuzzle] = useState<{ fen: string; rating: number; flipped: boolean; last: { from: string; to: string } | null } | null>(null);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetch("https://lichess.org/api/puzzle/daily", { signal: ctrl.signal })
+      .then((r) => r.json())
+      .then((d) => {
+        const c = new Chess();
+        for (const san of String(d.game.pgn).split(" ")) c.move(san);
+        const last = c.history({ verbose: true }).at(-1);
+        setPuzzle({ fen: c.fen(), rating: d.puzzle.rating, flipped: c.turn() === "b", last: last ? { from: last.from, to: last.to } : null });
+      })
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, []);
+  return (
+    <SpotlightCard href="/puzzles/daily" tilt className="flex h-full flex-col p-6">
+      <div className="flex items-start justify-between">
+        <IconChip icon={<Trophy size={20} weight="duotone" />} />
+        {puzzle && <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[12px] font-semibold text-muted">Rated {puzzle.rating}</span>}
+      </div>
+      <h3 className="mt-4 font-serif text-[24px] font-medium">Daily puzzle</h3>
+      <p className="mt-1 text-[14px] text-muted">A fresh one every day, from Lichess.</p>
+      <div className="mt-4">
+        {puzzle ? (
+          <MiniBoard fen={puzzle.fen} flipped={puzzle.flipped} lastMove={puzzle.last} />
+        ) : (
+          <div className="skeleton aspect-square rounded-[10px]" />
+        )}
+      </div>
+      <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-semibold text-accent">
+        Solve it <ArrowRight size={15} weight="bold" />
+      </span>
+    </SpotlightCard>
+  );
+}
+
+function StatPill({ icon, label, value, hot = false }: { icon: React.ReactNode; label: string; value: number; hot?: boolean }) {
+  return (
+    <span className="glass inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-[13px]">
+      <span className={hot ? "text-[var(--l-mistake)]" : "text-accent"}>{icon}</span>
+      <span className="text-muted">{label}</span>
+      <span className="font-mono font-semibold tabular-nums">{value}</span>
+    </span>
+  );
+}
+
+function RatingRow({ site, label, rating, accent = false }: { site: string; label: string; rating: number; accent?: boolean }) {
+  return (
+    <div className="flex items-center justify-between rounded-2xl bg-surface-2 px-4 py-3">
+      <div>
+        <p className="text-[12px] text-faint">{site}</p>
+        <p className="text-[14px] font-semibold">{label}</p>
+      </div>
+      <p className={`font-serif text-[26px] font-medium tabular-nums ${accent ? "text-accent" : ""}`}>{rating}</p>
+    </div>
+  );
+}
+
+function MiniStat({ label, value }: { label: string; value: number }) {
+  return (
+    <div>
+      <p className="font-mono text-[18px] font-semibold tabular-nums">{value}</p>
+      <p className="text-[11px] uppercase tracking-wide text-faint">{label}</p>
+    </div>
+  );
+}
+
+function IconChip({ icon }: { icon: React.ReactNode }) {
+  return (
+    <span className="grid h-10 w-10 place-items-center rounded-xl border border-[rgb(220_170_72/0.25)] bg-accent-soft text-accent">{icon}</span>
+  );
+}

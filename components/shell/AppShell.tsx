@@ -1,14 +1,16 @@
 "use client";
 
-import { SignIn } from "@phosphor-icons/react";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Wordmark } from "@/components/Logo";
+import { SoundToggle } from "@/components/SoundToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { BOARD_PAGES, isActive, NAV } from "./nav";
+import { useProfile, useStats } from "@/lib/profile";
+import { play } from "@/lib/sound";
+import { isActive, isBoardPage, NAV } from "./nav";
 
-const pill = { type: "spring", duration: 0.35, bounce: 0.15 } as const;
+const pill = { type: "spring", duration: 0.4, bounce: 0.18 } as const;
 
 /**
  * The app frame: a sidebar on laptops (a slim icon rail on board pages)
@@ -16,7 +18,7 @@ const pill = { type: "spring", duration: 0.35, bounce: 0.15 } as const;
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const rail = BOARD_PAGES.some((p) => isActive(pathname, p));
+  const rail = isBoardPage(pathname);
 
   return (
     <div className="flex min-h-dvh w-full">
@@ -30,16 +32,43 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** Round avatar with initials on a gold-to-green gradient. */
+export function Avatar({ name, size = 36 }: { name?: string; size?: number }) {
+  const initials = (name || "You").slice(0, 2).toUpperCase();
+  return (
+    <span
+      className="grid shrink-0 place-items-center rounded-full font-semibold text-[#1b1406] ring-2 ring-[rgb(255_255_255/0.08)]"
+      style={{
+        width: size,
+        height: size,
+        fontSize: size * 0.36,
+        background: "linear-gradient(140deg, #f3d488, #c9922f 55%, #3f9459)",
+      }}
+    >
+      {initials}
+    </span>
+  );
+}
+
 function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
   // Wide sidebar with labels on big screens, except on board pages
-  const wide = rail ? "" : "xl:w-[236px] xl:px-4";
+  const wide = rail ? "" : "xl:w-[248px] xl:px-4";
   const label = rail ? "sr-only" : "sr-only xl:not-sr-only";
+  const align = rail ? "justify-center" : "justify-center xl:justify-start";
+  const profile = useProfile();
+  const stats = useStats();
+  const name = profile.displayName || profile.chesscom || profile.lichess || "Guest";
+
   return (
     <aside
-      className={`sticky top-0 z-30 hidden h-dvh w-[76px] shrink-0 flex-col border-r border-line bg-sidebar px-3 py-5 md:flex ${wide}`}
+      className={`sticky top-0 z-30 hidden h-dvh w-[78px] shrink-0 flex-col border-r border-line px-3 py-5 md:flex ${wide}`}
+      style={{
+        background:
+          "linear-gradient(180deg, rgb(220 170 72 / 0.05), transparent 30%), linear-gradient(0deg, rgb(63 148 89 / 0.06), transparent 40%), var(--sidebar)",
+      }}
       aria-label="Main"
     >
-      <Link href="/home" className={`pressable mb-8 flex rounded-xl px-2 ${rail ? "justify-center" : "justify-center xl:justify-start"}`} aria-label="Kibitz home">
+      <Link href="/" className={`pressable mb-9 flex rounded-xl px-2 ${align}`} aria-label="Kibitz home page">
         <span className={rail ? "" : "xl:hidden"}>
           <Wordmark showName={false} />
         </span>
@@ -51,24 +80,37 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
       </Link>
 
       <LayoutGroup id="sidebar">
-        <nav className="flex flex-col gap-1">
+        <nav className="flex flex-col gap-1.5">
           {NAV.map(({ href, label: text, icon: Icon }) => {
             const active = isActive(pathname, href);
             return (
               <Link
                 key={href}
                 href={href}
+                onClick={() => !active && play("click")}
                 aria-current={active ? "page" : undefined}
-                className={`group relative flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium transition-colors duration-150 ${
-                  rail ? "justify-center" : "justify-center xl:justify-start"
-                } ${active ? "text-text" : "text-muted hover:text-text"}`}
+                className={`group relative flex h-12 items-center gap-3 rounded-2xl px-3 text-[15px] font-medium transition-colors duration-150 ${align} ${
+                  active ? "text-text" : "text-muted hover:bg-surface-2/60 hover:text-text"
+                }`}
               >
                 {active && (
-                  <motion.span layoutId="nav-pill" transition={pill} className="absolute inset-0 rounded-xl bg-surface-2 shadow-[inset_0_1px_0_var(--highlight)]">
-                    <span className="absolute inset-y-2.5 left-0 w-[3px] rounded-full bg-accent" />
+                  <motion.span
+                    layoutId="nav-pill"
+                    transition={pill}
+                    className="absolute inset-0 rounded-2xl border border-[rgb(220_170_72/0.22)]"
+                    style={{
+                      background: "linear-gradient(100deg, rgb(220 170 72 / 0.16), rgb(220 170 72 / 0.03) 70%)",
+                      boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.06), 0 10px 30px -12px rgb(220 170 72 / 0.35)",
+                    }}
+                  >
+                    <span className="absolute inset-y-3 -left-px w-[3px] rounded-full bg-accent shadow-[0_0_12px_var(--accent)]" />
                   </motion.span>
                 )}
-                <Icon size={22} weight={active ? "fill" : "regular"} className={`relative shrink-0 ${active ? "text-accent" : ""}`} />
+                <Icon
+                  size={23}
+                  weight={active ? "fill" : "duotone"}
+                  className={`relative shrink-0 transition-transform duration-200 group-hover:scale-110 ${active ? "text-accent" : ""}`}
+                />
                 {/* wrapper keeps the label above the pill: not-sr-only resets position to static */}
                 <span className="relative">
                   <span className={label}>{text}</span>
@@ -88,36 +130,44 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
         </nav>
       </LayoutGroup>
 
-      <div className="mt-auto flex flex-col gap-1 border-t border-line pt-4">
-        <div className={`flex items-center gap-3 px-1.5 ${rail ? "justify-center" : "justify-center xl:justify-start"}`}>
+      <div className="mt-auto flex flex-col gap-3 border-t border-line pt-4">
+        <div className={`flex items-center gap-1 ${rail ? "flex-col" : "flex-col xl:flex-row xl:px-1"}`}>
+          <SoundToggle />
           <ThemeToggle />
-          <span className={`text-[14px] text-muted ${label}`}>Theme</span>
         </div>
-        <button
-          type="button"
-          disabled
-          className={`flex h-11 items-center gap-3 rounded-xl px-3 text-[15px] font-medium text-faint ${rail ? "justify-center" : "justify-center xl:justify-start"}`}
-          aria-label="Sign in (coming soon)"
-          title="Sign in is coming soon"
+        <Link
+          href="/profile"
+          onClick={() => play("click")}
+          className={`pressable flex items-center gap-3 rounded-2xl p-1.5 hover:bg-surface-2 ${align} ${
+            isActive(pathname, "/profile") ? "bg-surface-2" : ""
+          }`}
+          aria-label="Your profile"
         >
-          <SignIn size={22} className="shrink-0" />
-          <span className={label}>Sign in</span>
-          <span className={`ml-auto rounded-md bg-surface-2 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${rail ? "hidden" : "hidden xl:inline"}`}>
-            Soon
+          <Avatar name={name} />
+          <span className={`min-w-0 ${rail ? "hidden" : "hidden xl:block"}`}>
+            <span className="block truncate text-[14px] font-semibold">{name}</span>
+            <span className="block text-[12px] text-muted">Puzzle rating {stats.puzzleRating}</span>
           </span>
-        </button>
+        </Link>
       </div>
     </aside>
   );
 }
 
 function MobileTopBar() {
+  const profile = useProfile();
   return (
     <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-line bg-glass px-4 backdrop-blur-xl md:hidden">
-      <Link href="/home" className="pressable rounded-lg" aria-label="Kibitz home">
+      <Link href="/" className="pressable rounded-lg" aria-label="Kibitz home page">
         <Wordmark />
       </Link>
-      <ThemeToggle />
+      <div className="flex items-center gap-1">
+        <SoundToggle />
+        <ThemeToggle />
+        <Link href="/profile" aria-label="Your profile" className="pressable ml-1 rounded-full">
+          <Avatar name={profile.displayName || profile.chesscom || profile.lichess || "Guest"} size={30} />
+        </Link>
+      </div>
     </header>
   );
 }
@@ -140,8 +190,15 @@ function MobileTabs({ pathname }: { pathname: string }) {
                 active ? "text-accent" : "text-muted"
               }`}
             >
-              {active && <motion.span layoutId="tab-pill-mobile" transition={pill} className="absolute inset-x-2 inset-y-0.5 rounded-xl bg-surface-2" />}
-              <Icon size={22} weight={active ? "fill" : "regular"} className="relative" />
+              {active && (
+                <motion.span
+                  layoutId="tab-pill-mobile"
+                  transition={pill}
+                  className="absolute inset-x-2 inset-y-0.5 rounded-xl"
+                  style={{ background: "linear-gradient(180deg, rgb(220 170 72 / 0.16), rgb(220 170 72 / 0.04))" }}
+                />
+              )}
+              <Icon size={22} weight={active ? "fill" : "duotone"} className="relative" />
               <span className="relative">{label}</span>
             </Link>
           );

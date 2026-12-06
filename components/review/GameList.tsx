@@ -4,14 +4,14 @@ import { ArrowSquareOut } from "@phosphor-icons/react";
 import type { Color } from "@/lib/analysis/types";
 import { colorOf, outcomeFor, type GameSummary } from "@/lib/import/types";
 
-const OUTCOME = {
+export const OUTCOME = {
   win: { label: "Won", short: "W", color: "var(--l-best)" },
   loss: { label: "Lost", short: "L", color: "var(--l-blunder)" },
   draw: { label: "Draw", short: "D", color: "var(--l-forced)" },
 } as const;
 
 const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
-function when(ms: number | undefined) {
+export function when(ms: number | undefined) {
   if (!ms) return null;
   const mins = Math.round((ms - Date.now()) / 60000);
   if (mins > -60) return rtf.format(mins, "minute");

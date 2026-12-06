@@ -1,0 +1,132 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import type { Color, Label } from "@/lib/analysis/types";
+
+/**
+ * Everything Kibitz remembers about you, kept in this browser (localStorage).
+ * Nothing leaves your device. Real accounts can sync this later.
+ */
+
+export interface Profile {
+  onboarded: boolean;
+  /** "online" = plays on Chess.com/Lichess; otherwise their self-rated level. */
+  experience?: "online" | "new" | "casual" | "club";
+  chesscom?: string;
+  lichess?: string;
+  displayName?: string;
+}
+
+export interface SavedMistake {
+  id: string;
+  /** Position before the mistake, with the user to move. */
+  fen: string;
+  /** Engine's best move (UCI) and what was played (SAN). */
+  best: string;
+  played: string;
+  label: Label;
+  side: Color;
+  game: string;
+  date: number;
+  solved?: boolean;
+}
+
+export interface Stats {
+  reviews: number;
+  puzzleRating: number;
+  puzzlesSolved: number;
+  puzzlesFailed: number;
+  streak: number;
+  bestDash: number;
+  bot: { won: number; lost: number; drawn: number };
+}
+
+const DEFAULT_STATS: Stats = {
+  reviews: 0,
+  puzzleRating: 1200,
+  puzzlesSolved: 0,
+  puzzlesFailed: 0,
+  streak: 0,
+  bestDash: 0,
+  bot: { won: 0, lost: 0, drawn: 0 },
+};
+
+function createStore<T extends object>(key: string, fallback: T) {
+  const listeners = new Set<() => void>();
+  let raw: string | null = null;
+  let cached: T = fallback;
+
+  // Returns the same object until the stored text changes (useSyncExternalStore needs that)
+  const get = (): T => {
+    if (typeof window === "undefined") return fallback;
+    let next: string | null = null;
+    try {
+      next = localStorage.getItem(key);
+    } catch {}
+    if (next !== raw) {
+      raw = next;
+      try {
+        const parsed = next ? JSON.parse(next) : null;
+        cached = !parsed ? fallback : Array.isArray(fallback) ? parsed : { ...fallback, ...parsed };
+      } catch {
+        cached = fallback;
+      }
+    }
+    return cached;
+  };
+
+  const set = (update: (prev: T) => T) => {
+    try {
+      localStorage.setItem(key, JSON.stringify(update(get())));
+    } catch {}
+    listeners.forEach((l) => l());
+  };
+
+  const subscribe = (cb: () => void) => {
+    listeners.add(cb);
+    // Changes made in other tabs
+    const onStorage = (e: StorageEvent) => e.key === key && cb();
+    window.addEventListener("storage", onStorage);
+    return () => {
+      listeners.delete(cb);
+      window.removeEventListener("storage", onStorage);
+    };
+  };
+
+  const use = () => useSyncExternalStore(subscribe, get, () => fallback);
+  return { get, set, use };
+}
+
+export const profileStore = createStore<Profile>("kibitz-profile", { onboarded: false });
+export const statsStore = createStore<Stats>("kibitz-stats", DEFAULT_STATS);
+export const mistakesStore = createStore<SavedMistake[]>("kibitz-mistakes", []);
+
+export const useProfile = profileStore.use;
+export const useStats = statsStore.use;
+export const useMistakes = mistakesStore.use;
+
+/** Keeps the newest 300 mistakes; the same position is only saved once. */
+export function saveMistakes(items: SavedMistake[]) {
+  mistakesStore.set((prev) => {
+    const seen = new Set(prev.map((m) => m.fen));
+    const fresh = items.filter((m) => !seen.has(m.fen));
+    return [...fresh, ...prev].slice(0, 300);
+  });
+}
+
+/** Elo-style change to the puzzle rating after one puzzle. */
+export function newPuzzleRating(mine: number, puzzle: number, solved: boolean, played: number) {
+  const expected = 1 / (1 + 10 ** ((puzzle - mine) / 400));
+  const k = played < 20 ? 40 : 20;
+  return Math.max(100, Math.round(mine + k * ((solved ? 1 : 0) - expected)));
+}
+
+export function ratePuzzle(puzzleRating: number, solved: boolean) {
+  statsStore.set((s) => ({
+    ...s,
+    puzzleRating: newPuzzleRating(s.puzzleRating, puzzleRating, solved, s.puzzlesSolved + s.puzzlesFailed),
+    puzzlesSolved: s.puzzlesSolved + (solved ? 1 : 0),
+    puzzlesFailed: s.puzzlesFailed + (solved ? 0 : 1),
+    streak: solved ? s.streak + 1 : 0,
+  }));
+}

@@ -1,7 +1,11 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { mistakesFrom } from "@/lib/analysis/mistakes";
 import { buildReview, type Review } from "@/lib/analysis/review";
+import { HANDOFF_KEY } from "@/lib/handoff";
+import { profileStore, saveMistakes, statsStore } from "@/lib/profile";
+import { play } from "@/lib/sound";
 import { trackPieces } from "@/lib/board/pieces";
 import { AnalysisCancelled, analyseGame, DEPTHS, StockfishEngine, type DepthName } from "@/lib/engine/engine";
 import { parsePgn, type GameRecord } from "@/lib/game/parse";
@@ -30,6 +34,21 @@ export function ReviewApp() {
   const engine = useRef<StockfishEngine | null>(null);
   const abort = useRef<AbortController | null>(null);
 
+  // A game sent from another page (Home's "Analyze", Play's "Review this game")
+  const handedOff = useRef(false);
+  useEffect(() => {
+    if (handedOff.current) return;
+    handedOff.current = true;
+    const raw = sessionStorage.getItem(HANDOFF_KEY);
+    if (!raw) return;
+    sessionStorage.removeItem(HANDOFF_KEY);
+    try {
+      const { pgn, side } = JSON.parse(raw) as { pgn: string; side: Color | null };
+      void start(pgn, side);
+    } catch {}
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on arrival
+  }, []);
+
   async function start(text: string, side: Color | null) {
     const flipped = side === "b";
     let game: GameRecord;
@@ -52,7 +71,18 @@ export function ReviewApp() {
         }),
         loadOpeningBook(),
       ]);
-      setStage({ kind: "ready", game, flipped, review: buildReview(game, analyses, book) });
+      const review = buildReview(game, analyses, book);
+      setStage({ kind: "ready", game, flipped, review });
+      play("sparkle");
+      // Your own mistakes become puzzles. If we can't tell which side was you, keep both.
+      const p = profileStore.get();
+      const names = [p.chesscom, p.lichess, p.displayName].filter(Boolean).map((n) => n!.toLowerCase());
+      const mine: Color[] = side
+        ? [side]
+        : (["w", "b"] as Color[]).filter((c) => names.includes((game.headers[c === "w" ? "White" : "Black"] ?? "").toLowerCase()));
+      const title = `${game.headers.White ?? "White"} vs ${game.headers.Black ?? "Black"}`;
+      saveMistakes(mistakesFrom(review, title, mine.length ? mine : ["w", "b"]));
+      statsStore.set((s) => ({ ...s, reviews: s.reviews + 1 }));
     } catch (e) {
       setStage(
         e instanceof AnalysisCancelled ? { kind: "input" } : { kind: "input", error: (e as Error).message },
