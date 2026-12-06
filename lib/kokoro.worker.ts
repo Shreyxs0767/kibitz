@@ -35,8 +35,8 @@ async function run({ id, text, voice }: { id: number; text: string; voice: strin
     });
     const tts = await model;
     self.postMessage({ type: "ready" });
-    // A touch slower than normal reads as calm rather than rushed
-    const audio = await tts.generate(text, { voice: voice as Voice, speed: 0.92 });
+    // Normal pace: slower made Kibby sound flat and read-aloud
+    const audio = await tts.generate(text, { voice: voice as Voice, speed: 1 });
     const samples = audio.audio as Float32Array;
     self.postMessage({ type: "audio", id, samples, rate: audio.sampling_rate }, [samples.buffer]);
   } catch (err) {

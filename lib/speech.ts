@@ -6,10 +6,11 @@
  */
 import { useSyncExternalStore } from "react";
 
+// The most human-sounding Kokoro voices first (Heart and Bella are its top-rated)
 export const VOICES = [
+  { id: "af_heart", name: "Heart", blurb: "Bright and friendly" },
+  { id: "af_bella", name: "Bella", blurb: "Upbeat and lively" },
   { id: "am_michael", name: "Michael", blurb: "Warm and calm" },
-  { id: "af_heart", name: "Heart", blurb: "Soft and friendly" },
-  { id: "bm_george", name: "George", blurb: "Gentle, British" },
   { id: "bf_emma", name: "Emma", blurb: "Clear, British" },
 ] as const;
 export type VoiceId = (typeof VOICES)[number]["id"];
@@ -49,7 +50,7 @@ export function voiceName(): VoiceId {
     const v = localStorage.getItem(NAME_KEY);
     if (VOICES.some((x) => x.id === v)) return v as VoiceId;
   } catch {}
-  return "am_michael";
+  return "af_heart";
 }
 
 export function setVoiceName(id: VoiceId) {
@@ -117,6 +118,8 @@ async function speakNatural(sentences: string[], mine: number) {
     buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
     const src = ctx.createBufferSource();
     src.buffer = buffer;
+    // A hair faster and brighter sounds eager instead of read-aloud
+    src.playbackRate.value = 1.03;
     src.connect(ctx.destination);
     source = src;
     set({ talking: true });
@@ -174,6 +177,23 @@ export function stopSpeaking() {
   source = null;
   if (typeof window !== "undefined" && "speechSynthesis" in window) speechSynthesis.cancel();
   if (snap.talking) set({ talking: false });
+}
+
+/** A short, human reaction before Kibby explains a move. `seed` keeps it stable for the same move. */
+const REACTIONS: Record<string, string[]> = {
+  brilliant: ["Wow!", "Oh, that's beautiful!", "Now that's a move!"],
+  great: ["Ooh, nice!", "Great find!", "Oh, I like that!"],
+  best: ["Yes!", "Spot on!", "", "Nice!"],
+  excellent: ["Nice!", "", "Good stuff!"],
+  good: ["", "Okay!", ""],
+  inaccuracy: ["Hmm.", "Close, but…", "Ooh, not quite."],
+  mistake: ["Oops!", "Ah, careful!", "Hmm, that hurts."],
+  miss: ["Ooh, so close!", "Ah, you missed one!"],
+  blunder: ["Oh no!", "Ouch!", "Oof!"],
+};
+export function reaction(label: string, seed: number): string {
+  const list = REACTIONS[label];
+  return list ? list[seed % list.length] : "";
 }
 
 const PIECES: Record<string, string> = { K: "King", Q: "Queen", R: "Rook", B: "Bishop", N: "Knight" };

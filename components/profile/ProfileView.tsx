@@ -288,7 +288,7 @@ function VoiceSection() {
               disabled={!voice.on}
               onClick={() => {
                 setVoiceName(v.id);
-                speak(`Hi, I'm Kibby. Let's look at your game together and find the moments that mattered.`);
+                speak(`Hey, I'm Kibby! Let's look at your game together and find the moments that really mattered.`);
               }}
               aria-pressed={active}
               className={`pressable flex items-center justify-between rounded-2xl border p-4 text-left disabled:opacity-50 ${

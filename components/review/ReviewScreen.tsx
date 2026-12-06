@@ -26,7 +26,7 @@ import {
 } from "@/lib/board/pieces";
 import type { GameRecord } from "@/lib/game/parse";
 import { moveSound, play } from "@/lib/sound";
-import { speak, stopSpeaking, useVoice, warmVoice } from "@/lib/speech";
+import { reaction, speak, stopSpeaking, useVoice, warmVoice } from "@/lib/speech";
 import { nullMoveFen, useLiveEngine } from "@/hooks/useLiveEngine";
 import { CoachCard } from "./CoachCard";
 import { Controls } from "./Controls";
@@ -289,7 +289,7 @@ export function ReviewScreen({
     if (!voice.on) return;
     const m = ply > 0 ? review.moves[ply - 1] : null;
     const lesson = m && coachLesson(m);
-    const t = setTimeout(() => speak(m ? `${m.explanation} ${lesson ?? ""}` : summary), 350);
+    const t = setTimeout(() => speak(m ? `${reaction(m.label, ply)} ${m.explanation} ${lesson ?? ""}` : summary), 350);
     return () => clearTimeout(t);
   }, [ply, review, summary, voice.on]);
   useEffect(() => {
