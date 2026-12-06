@@ -41,3 +41,15 @@ export function PawnPairIcon({ size = 24, className }: { size?: number; classNam
     </svg>
   );
 }
+
+/** A knight silhouette cut from the board's own knight (cburnett set, CC BY-SA), drawn in the current colour. */
+export function KnightGlyph({ size = 24, className = "" }: { size?: number; weight?: string; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`inline-block bg-current ${className}`}
+      style={{ width: size * 1.15, height: size * 1.15, mask: "url(/pieces/cburnett/bN.svg) center / contain no-repeat", WebkitMask: "url(/pieces/cburnett/bN.svg) center / contain no-repeat" }}
+    />
+  );
+}
+

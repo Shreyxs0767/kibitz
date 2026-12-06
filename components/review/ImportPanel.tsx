@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowRight, FileArrowUp, FileText, Horse, LinkSimple, Robot, User } from "@phosphor-icons/react";
+import { ArrowRight, FileArrowUp, FileText, LinkSimple, Robot, User } from "@phosphor-icons/react";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { BotAvatar } from "@/components/play/BotAvatar";
-import { PawnIcon } from "@/components/shell/PawnIcon";
+import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
 import { TONES, type Tone } from "@/components/ui/FeatureIcon";
 import { BOTS } from "@/lib/engine/bots";
 import type { Color } from "@/lib/analysis/types";
@@ -20,7 +20,7 @@ type Tab = "chesscom" | "lichess" | "pgn" | "bots";
 type Glyph = ComponentType<{ size?: number; weight?: "fill"; className?: string }>;
 const TABS: { id: Tab; label: string; icon: Glyph; tone: Tone }[] = [
   { id: "chesscom", label: "Chess.com", icon: PawnIcon, tone: "green" },
-  { id: "lichess", label: "Lichess", icon: Horse, tone: "blue" },
+  { id: "lichess", label: "Lichess", icon: KnightGlyph, tone: "blue" },
   { id: "bots", label: "Bot games", icon: Robot, tone: "orange" },
   { id: "pgn", label: "PGN", icon: FileText, tone: "gold" },
 ];

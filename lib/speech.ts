@@ -5,6 +5,7 @@
  * the browser's built-in speech is only a last resort after a failure.
  */
 import { useSyncExternalStore } from "react";
+import { audio } from "./sound";
 
 // The most human-sounding Kokoro voices first (Heart and Bella are its top-rated)
 export const VOICES = [
@@ -71,7 +72,6 @@ let worker: Worker | null = null;
 let failed = false;
 let nextId = 1;
 let generation = 0;
-let ctx: AudioContext | null = null;
 let source: AudioBufferSourceNode | null = null;
 const pending = new Map<number, { resolve: (a: { samples: Float32Array; rate: number }) => void; reject: (e: Error) => void }>();
 
@@ -107,8 +107,8 @@ function synth(text: string): Promise<{ samples: Float32Array; rate: number }> {
 }
 
 async function speakNatural(sentences: string[], mine: number) {
-  ctx ??= new AudioContext();
-  if (ctx.state === "suspended") await ctx.resume();
+  // Shares the effects' context: it was unlocked by a click, so Safari lets it play
+  const ctx = audio();
   const jobs = sentences.map(synth);
   jobs.forEach((j) => j.catch(() => {})); // handled in order below
   for (const job of jobs) {

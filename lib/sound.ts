@@ -59,7 +59,8 @@ export function warmSounds() {
   window.addEventListener("keydown", unlock, { once: true });
 }
 
-function audio() {
+/** The one AudioContext for the whole site (effects and Kibby's voice), unlocked on the first click or key press. */
+export function audio() {
   if (!ctx) {
     const ac = (ctx = new AudioContext());
     noise = ac.createBuffer(1, ac.sampleRate * 0.25, ac.sampleRate);
@@ -114,6 +115,22 @@ function knock(at: number, { freq = 1700, body = 150, gain = 0.5, length = 0.07 
   osc.stop(at + 0.1);
 }
 
+/** A soft, round "pop" for buttons and page switches: a quick downward sine, no sharp edge. */
+function pop(at: number) {
+  const ac = audio();
+  const osc = ac.createOscillator();
+  osc.type = "sine";
+  osc.frequency.setValueAtTime(620, at);
+  osc.frequency.exponentialRampToValueAtTime(360, at + 0.07);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, at);
+  g.gain.exponentialRampToValueAtTime(0.05, at + 0.006);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.11);
+  osc.connect(g).connect(ac.destination);
+  osc.start(at);
+  osc.stop(at + 0.13);
+}
+
 /** A soft bell tone. */
 function tone(at: number, freq: number, { gain = 0.07, length = 0.35, type = "sine" as OscillatorType } = {}) {
   const ac = audio();
@@ -162,7 +179,7 @@ export function play(name: SoundName) {
       case "sparkle":
         return [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(t + i * 0.07, f, { gain: 0.035, length: 0.5 }));
       case "click":
-        return knock(t, { freq: 3200, body: 400, gain: 0.05, length: 0.025 });
+        return pop(t);
     }
   } catch {
     // Audio is a nicety: never let it break a move

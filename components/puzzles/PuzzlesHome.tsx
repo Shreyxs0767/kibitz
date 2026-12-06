@@ -17,7 +17,6 @@ import {
   Fire,
   Footprints,
   Heart,
-  Horse,
   Hourglass,
   Lightning,
   LockSimple,
@@ -41,13 +40,14 @@ import {
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
+import { KnightGlyph } from "@/components/shell/PawnIcon";
 import { FeatureIcon, TONES, type Tone } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { useMistakes, useStats, useTraining } from "@/lib/profile";
 import { fetchDaily, THEME_GROUPS, THEMES, themeName, weakestThemes, type Puzzle, type ThemeGroup } from "@/lib/puzzles/lichess";
 
 // A glyph for each theme that has an obvious one; the rest use their group's
-const ICONS: Record<string, Icon> = {
+const ICONS: Record<string, Icon | typeof KnightGlyph> = {
   fork: ArrowsSplit,
   pin: PushPin,
   skewer: Crosshair,
@@ -64,16 +64,16 @@ const ICONS: Record<string, Icon> = {
   interference: Prohibit,
   intermezzo: Hourglass,
   xRayAttack: Eye,
-  smotheredMate: Horse,
+  smotheredMate: KnightGlyph,
   quietMove: Footprints,
   defensiveMove: Shield,
   zugzwang: Scales,
   equality: Scales,
   promotion: ArrowFatUp,
-  underPromotion: Horse,
+  underPromotion: KnightGlyph,
   advancedPawn: Rocket,
   castling: CastleTurret,
-  knightEndgame: Horse,
+  knightEndgame: KnightGlyph,
   opening: BookOpen,
   oneMove: Lightning,
   short: Clock,
