@@ -18,7 +18,8 @@ because it includes the Stockfish chess engine.
 - **three.js** (MIT), **React Three Fiber** and **drei** (MIT, Poimandres) — the 3D landing board. The 3D pieces are drawn in code by Kibitz.
 - **Piece sounds** — move, capture, castle and check recordings from PyChess, GPL-3.0. https://github.com/pychess/pychess/tree/master/sounds
   Other chimes are synthesised in the browser by Kibitz (Web Audio API).
-- **Bots** — Stockfish 19 with Kibitz's own move-choice settings; bot names and avatars are original.
+- **Bots** — Stockfish 19 with Kibitz's own move-choice settings; bot names and personalities are original.
+- **Bot faces** — drawn with DiceBear (MIT, https://www.dicebear.com) using the "Avataaars" and "Bottts" styles by Pablo Stanley, free for personal and commercial use (https://avataaars.com, https://bottts.com).
 
 - **React Bits** — CountUp component (MIT + Commons Clause). https://reactbits.dev
 - **Phosphor Icons** — MIT. https://phosphoricons.com

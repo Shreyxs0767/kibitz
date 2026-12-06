@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isGoodRetry } from "@/components/review/ReviewScreen";
-import { chooseMove } from "@/lib/engine/bots";
+import { existsSync } from "node:fs";
+import { botAvatar, BOTS, chooseMove, LEVELS, strengthFor } from "@/lib/engine/bots";
 import { fetchChessComPlayer, fetchLichessPlayer } from "@/lib/import/players";
 import { newPuzzleRating } from "@/lib/profile";
 import { fromLichess, isCorrect } from "@/lib/puzzles/lichess";
@@ -104,5 +105,25 @@ describe("player lookups", () => {
 
   it("explains an unknown player", async () => {
     await expect(fetchLichessPlayer("nobody", { fetchFn: fake({}) })).rejects.toThrow();
+  });
+});
+
+describe("bot roster", () => {
+  it("keeps the original tuning at its anchor ratings", () => {
+    expect(strengthFor(1000)).toEqual({ depth: 4, lines: 5, temperature: 11, randomRate: 0.12 });
+    expect(strengthFor(3000)).toEqual({ depth: 18, lines: 1, temperature: 0.01, randomRate: 0 });
+  });
+  it("gets stronger as the rating goes up", () => {
+    for (let i = 1; i < BOTS.length; i++) {
+      const [a, b] = [BOTS[i - 1], BOTS[i]];
+      expect(b.rating).toBeGreaterThan(a.rating);
+      expect(b.depth).toBeGreaterThanOrEqual(a.depth);
+      expect(b.randomRate).toBeLessThanOrEqual(a.randomRate);
+    }
+  });
+  it("puts every bot in exactly one level, with a face", () => {
+    const counted = LEVELS.reduce((n, l, i) => n + BOTS.filter((b) => b.rating > (i ? LEVELS[i - 1].max : 0) && b.rating <= l.max).length, 0);
+    expect(counted).toBe(BOTS.length);
+    for (const b of BOTS) expect(existsSync(`public${botAvatar(b.id)}`)).toBe(true);
   });
 });

@@ -21,6 +21,7 @@ import { LabelBadge } from "@/components/review/LabelBadge";
 import { Owl } from "@/components/review/Owl";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { LABEL_NAMES, type Label } from "@/lib/analysis/types";
+import { BotAvatar } from "@/components/play/BotAvatar";
 import { BOTS } from "@/lib/engine/bots";
 
 const ChessScene = dynamic(() => import("./ChessScene"), {
@@ -257,18 +258,11 @@ function Features() {
 
         <Tile className="md:col-span-2" delay={0.08} href="/play">
           <TileIcon icon={<Horse size={22} weight="duotone" />} />
-          <h3 className="mt-5 font-serif text-[24px] font-medium">Play 8 bots</h3>
-          <p className="mt-1.5 text-[15px] leading-relaxed text-muted">From 400 to 2900. Review any game in one click.</p>
+          <h3 className="mt-5 font-serif text-[24px] font-medium">Play {BOTS.length} bots</h3>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-muted">From {BOTS[0].rating} to {BOTS.at(-1)!.rating}, each with a personality. Review any game in one click.</p>
           <div className="mt-5 flex -space-x-2">
-            {BOTS.map((b) => (
-              <span
-                key={b.id}
-                title={b.name}
-                className="grid h-9 w-9 place-items-center rounded-full text-[12px] font-bold text-white ring-2 ring-surface"
-                style={{ background: `linear-gradient(140deg, ${b.colors[0]}, ${b.colors[1]})` }}
-              >
-                {b.name[0]}
-              </span>
+            {BOTS.filter((_, i) => i % 2 === 0).map((b) => (
+              <BotAvatar key={b.id} bot={b} size={38} round className="ring-2 ring-surface" />
             ))}
           </div>
         </Tile>

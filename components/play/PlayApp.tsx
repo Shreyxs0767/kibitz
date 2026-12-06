@@ -18,7 +18,10 @@ import { Board } from "@/components/board/Board";
 import { useChessGame } from "@/hooks/useChessGame";
 import type { Color } from "@/lib/analysis/types";
 import { StockfishEngine } from "@/lib/engine/engine";
-import { BOTS, chooseMove, type Bot } from "@/lib/engine/bots";
+import { BOTS, chooseMove, LEVELS, type Bot } from "@/lib/engine/bots";
+import { BotAvatar } from "./BotAvatar";
+
+export { BotAvatar };
 import { queueReview } from "@/lib/handoff";
 import { profileStore, statsStore, useStats } from "@/lib/profile";
 import { play } from "@/lib/sound";
@@ -31,25 +34,6 @@ interface Result {
 }
 
 /** A bot's face: its gradient, initial and a glossy highlight. */
-export function BotAvatar({ bot, size = 48, className = "" }: { bot: Bot; size?: number; className?: string }) {
-  return (
-    <span
-      className={`relative grid shrink-0 place-items-center overflow-hidden font-bold text-white shadow-[0_10px_24px_-10px_rgb(0_0_0/0.8)] ${className}`}
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.32,
-        fontSize: size * 0.42,
-        background: `linear-gradient(140deg, ${bot.colors[0]}, ${bot.colors[1]})`,
-      }}
-      aria-hidden
-    >
-      <span className="absolute inset-x-0 top-0 h-1/2 bg-gradient-to-b from-white/30 to-transparent" />
-      <span className="relative drop-shadow-[0_2px_2px_rgb(0_0_0/0.35)]">{bot.name[0]}</span>
-    </span>
-  );
-}
-
 function myName() {
   const p = profileStore.get();
   return p.displayName || p.chesscom || p.lichess || "You";
@@ -97,7 +81,7 @@ function Setup({
         <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Play</p>
         <h1 className="mt-2 font-serif text-[40px] font-medium leading-[1.05] tracking-tight md:text-[48px]">Pick your opponent.</h1>
         <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-muted">
-          Eight bots from first-timer to engine strength, or pass the device to a friend. Every game opens in a free review.
+          Seventeen bots, from someone who just learned the rules to full engine strength, or pass the device to a friend. Every game opens in a free review.
         </p>
 
         <LayoutGroup>
@@ -126,34 +110,50 @@ function Setup({
         </LayoutGroup>
 
         {mode === "bot" ? (
-          <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {BOTS.map((b, i) => {
-              const on = b.id === bot.id;
+          <div className="mt-6 space-y-6">
+            {LEVELS.map((level, li) => {
+              const min = li ? LEVELS[li - 1].max : 0;
+              const group = BOTS.filter((b) => b.rating > min && b.rating <= level.max);
               return (
-                <motion.button
-                  key={b.id}
-                  onClick={() => (play("click"), setBot(b))}
-                  aria-pressed={on}
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ delay: i * 0.035, duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-                  whileHover={{ y: -3 }}
-                  whileTap={{ scale: 0.97 }}
-                  className={`group relative flex flex-col items-center rounded-[22px] border p-4 text-center transition-colors ${
-                    on ? "border-[rgb(220_170_72/0.55)] bg-[rgb(220_170_72/0.08)]" : "border-line bg-surface hover:border-line-strong"
-                  }`}
-                >
-                  {on && (
-                    <motion.span
-                      layoutId="bot-glow"
-                      className="pointer-events-none absolute inset-0 rounded-[22px] shadow-[0_0_0_1px_rgb(241_205_118/0.5),0_18px_40px_-18px_rgb(220_170_72/0.6)]"
-                      transition={{ type: "spring", duration: 0.4, bounce: 0.15 }}
-                    />
-                  )}
-                  <BotAvatar bot={b} size={58} className="transition-transform duration-300 group-hover:scale-105" />
-                  <p className="mt-3 truncate text-[14.5px] font-semibold">{b.name}</p>
-                  <p className="mt-1 rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[12px] tabular-nums text-muted">{b.rating}</p>
-                </motion.button>
+                <section key={level.name}>
+                  <h2 className="mb-2.5 flex items-baseline gap-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-faint">
+                    {level.name}
+                    <span className="font-mono normal-case tracking-normal">
+                      {group[0].rating}–{group.at(-1)!.rating}
+                    </span>
+                  </h2>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                    {group.map((b, i) => {
+                      const on = b.id === bot.id;
+                      return (
+                        <motion.button
+                          key={b.id}
+                          onClick={() => (play("click"), setBot(b))}
+                          aria-pressed={on}
+                          initial={{ opacity: 0, y: 12 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: li * 0.06 + i * 0.03, duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+                          whileHover={{ y: -3 }}
+                          whileTap={{ scale: 0.97 }}
+                          className={`group relative flex flex-col items-center rounded-[22px] border p-3.5 text-center transition-colors ${
+                            on ? "border-[rgb(220_170_72/0.55)] bg-[rgb(220_170_72/0.08)]" : "border-line bg-surface hover:border-line-strong"
+                          }`}
+                        >
+                          {on && (
+                            <motion.span
+                              layoutId="bot-glow"
+                              className="pointer-events-none absolute inset-0 rounded-[22px] shadow-[0_0_0_1px_rgb(241_205_118/0.5),0_18px_40px_-18px_rgb(220_170_72/0.6)]"
+                              transition={{ type: "spring", duration: 0.4, bounce: 0.15 }}
+                            />
+                          )}
+                          <BotAvatar bot={b} size={64} className="transition-transform duration-300 group-hover:scale-105" />
+                          <p className="mt-2.5 w-full truncate text-[14px] font-semibold">{b.name}</p>
+                          <p className="mt-1 rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[12px] tabular-nums text-muted">{b.rating}</p>
+                        </motion.button>
+                      );
+                    })}
+                  </div>
+                </section>
               );
             })}
           </div>
@@ -182,7 +182,7 @@ function Setup({
             {mode === "bot" ? (
               <>
                 <div className="drift">
-                  <BotAvatar bot={bot} size={96} />
+                  <BotAvatar bot={bot} size={112} />
                 </div>
                 <h2 className="mt-4 font-serif text-[30px] font-medium leading-none">{bot.name}</h2>
                 <p className="mt-2 font-mono text-[13px] text-[#f1cd76]">Rating {bot.rating}</p>

@@ -11,6 +11,7 @@ import { DemoBoard } from "@/components/review/DemoBoard";
 import { OUTCOME, when } from "@/components/review/GameList";
 import { LabelBadge } from "@/components/review/LabelBadge";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
+import { BotAvatar } from "@/components/play/BotAvatar";
 import { BOTS } from "@/lib/engine/bots";
 import { queueReview } from "@/lib/handoff";
 import { fetchChessComGames } from "@/lib/import/chesscom";
@@ -262,12 +263,7 @@ export function HomeDashboard() {
             <h3 className="mt-4 font-serif text-[24px] font-medium">Play a bot</h3>
             <p className="mt-1 text-[14px] leading-relaxed text-muted">A good match for you right now:</p>
             <div className="mt-4 flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
-              <span
-                className="grid h-12 w-12 place-items-center rounded-2xl text-[18px] font-bold text-white shadow-lg"
-                style={{ background: `linear-gradient(140deg, ${bot.colors[0]}, ${bot.colors[1]})` }}
-              >
-                {bot.name[0]}
-              </span>
+              <BotAvatar bot={bot} size={52} />
               <div className="min-w-0">
                 <p className="font-semibold">{bot.name}</p>
                 <p className="text-[13px] text-muted">About {bot.rating}</p>
