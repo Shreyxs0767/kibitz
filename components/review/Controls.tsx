@@ -34,6 +34,7 @@ export function Controls({
   onGo,
   onPlay,
   onFlip,
+  children,
 }: {
   ply: number;
   last: number;
@@ -41,6 +42,8 @@ export function Controls({
   onGo: (ply: number) => void;
   onPlay: () => void;
   onFlip: () => void;
+  /** Extra buttons after Flip. */
+  children?: React.ReactNode;
 }) {
   return (
     <div className="flex items-center gap-1 rounded-2xl border border-line bg-surface-2 p-1 shadow-[inset_0_1px_0_var(--highlight)]">
@@ -68,6 +71,7 @@ export function Controls({
       <Btn label="Flip board (F)" onClick={onFlip}>
         <ArrowsDownUp size={18} weight="bold" />
       </Btn>
+      {children}
     </div>
   );
 }
