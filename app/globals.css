@@ -222,6 +222,36 @@ body {
     0 24px 48px -28px rgb(80 60 20 / 0.3);
 }
 
+/* Spotlight: a soft glow and lit border that follow the cursor (see SpotlightCard) */
+.spot {
+  --mx: 50%;
+  --my: -20%;
+}
+.spot::before,
+.spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms ease;
+}
+.spot::before {
+  background: radial-gradient(420px circle at var(--mx) var(--my), rgb(220 170 72 / 0.09), transparent 45%);
+}
+.spot::after {
+  padding: 1px;
+  background: radial-gradient(260px circle at var(--mx) var(--my), rgb(236 200 120 / 0.55), transparent 60%);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+.spot:hover::before,
+.spot:hover::after {
+  opacity: 1;
+}
+
 /* Board pieces slide between squares and cast a small shadow */
 .piece {
   transition: transform 170ms var(--ease-out);
@@ -253,6 +283,22 @@ body {
   filter: drop-shadow(0 1.6cqw 0.9cqw rgb(0 0 0 / 0.45));
 }
 
+/* Slow drifting light in the background */
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(1);
+  }
+  50% {
+    transform: translate(6vw, 4vh) scale(1.12);
+  }
+}
+.drift {
+  animation: drift 26s ease-in-out infinite;
+}
+.drift-slow {
+  animation: drift 38s ease-in-out infinite reverse;
+}
 
 @keyframes shimmer {
   to {
@@ -314,6 +360,8 @@ body {
   }
   .coach-mouth,
   .rise-in,
+  .drift,
+  .drift-slow,
   .skeleton {
     animation: none;
   }

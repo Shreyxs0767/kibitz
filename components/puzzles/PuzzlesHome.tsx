@@ -57,7 +57,7 @@ export function PuzzlesHome() {
         <div>
           <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Puzzles</p>
           <h1 className="mt-2 font-serif text-[42px] font-medium leading-[1.04] tracking-tight md:text-[52px]">
-            Train the eye.
+            Train the <em className="text-[#f1cd76]">eye</em>.
           </h1>
           <p className="mt-3 max-w-[50ch] text-[15px] leading-relaxed text-muted">
             Thousands of real-game puzzles by theme, a daily challenge, a timed dash, and the mistakes from your own games.
@@ -73,7 +73,7 @@ export function PuzzlesHome() {
       {/* Modes */}
       <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr_1fr]">
         <motion.div {...rise(1)} className="lg:row-span-2">
-          <SpotlightCard href="/puzzles/daily" className="flex h-full flex-col p-6 sm:flex-row lg:flex-col">
+          <SpotlightCard href="/puzzles/daily" tilt className="flex h-full flex-col p-6 sm:flex-row lg:flex-col">
             <div className="flex-1">
               <FeatureIcon icon={CalendarStar} tone="gold" />
               <h2 className="mt-4 font-serif text-[28px] font-medium leading-tight">Daily puzzle</h2>
@@ -97,7 +97,7 @@ export function PuzzlesHome() {
         </motion.div>
 
         <motion.div {...rise(2)}>
-          <SpotlightCard href="/puzzles/mistakes" className="flex h-full flex-col p-6">
+          <SpotlightCard href="/puzzles/mistakes" tilt className="flex h-full flex-col p-6">
             <FeatureIcon icon={PuzzlePiece} tone="red" />
             <h2 className="mt-4 font-serif text-[24px] font-medium">Your mistakes</h2>
             <p className="mt-1 text-[14px] leading-relaxed text-muted">
@@ -108,7 +108,7 @@ export function PuzzlesHome() {
         </motion.div>
 
         <motion.div {...rise(3)}>
-          <SpotlightCard href="/puzzles/dash" className="relative flex h-full flex-col overflow-hidden p-6">
+          <SpotlightCard href="/puzzles/dash" tilt className="relative flex h-full flex-col overflow-hidden p-6">
             <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.3),transparent_70%)]" />
             <FeatureIcon icon={Lightning} tone="orange" />
             <h2 className="mt-4 font-serif text-[24px] font-medium">Puzzle Dash</h2>

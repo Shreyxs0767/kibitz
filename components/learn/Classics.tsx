@@ -34,7 +34,7 @@ export function Classics() {
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}>
         <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Classic games</p>
         <h1 className="mt-2 font-serif text-[42px] font-medium leading-[1.04] tracking-tight md:text-[52px]">
-          Games that changed chess.
+          Games that <em className="text-[#f1cd76]">changed</em> chess.
         </h1>
         <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-muted">
           Replay the masterpieces with the engine at your side: every sacrifice, every brilliant move, explained.
@@ -51,7 +51,7 @@ export function Classics() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.06 + i * 0.05, duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
             >
-              <SpotlightCard className="flex h-full flex-col p-5">
+              <SpotlightCard tilt className="flex h-full flex-col p-5">
                 <div className="board-3d-stage">
                   <div className="board-3d">
                     <MiniBoard fen={f.fen} lastMove={f.lastMove} flipped={c.result === "0-1"} />

@@ -67,9 +67,9 @@ export function OpeningsExplorer() {
           <AnimatePresence mode="wait" initial={false}>
             <motion.h1
               key={name?.name ?? "start"}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
+              initial={{ opacity: 0, y: 8, filter: "blur(4px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={{ opacity: 0, y: -6, filter: "blur(4px)" }}
               transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
               className="mt-1.5 font-serif text-[32px] font-medium leading-tight tracking-tight md:text-[40px]"
             >

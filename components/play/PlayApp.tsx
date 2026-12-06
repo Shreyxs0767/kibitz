@@ -178,22 +178,24 @@ function Setup({
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={mode === "bot" ? bot.id : "pass"}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
+            initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
+            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
             transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
             className="flex flex-col items-center text-center"
           >
             {mode === "bot" ? (
               <>
-                <BotAvatar bot={bot} size={112} />
+                <div className="drift">
+                  <BotAvatar bot={bot} size={112} />
+                </div>
                 <h2 className="mt-4 font-serif text-[30px] font-medium leading-none">{bot.name}</h2>
                 <p className="mt-2 font-mono text-[13px] text-[#f1cd76]">Rating {bot.rating}</p>
                 <p className="mt-3 max-w-[32ch] text-[14px] leading-relaxed text-muted">{bot.blurb}</p>
               </>
             ) : (
               <>
-                <div className="grid h-24 w-24 place-items-center rounded-[30px] bg-gradient-to-br from-[#f1cd76] to-[#3f9459] text-white shadow-xl">
+                <div className="drift grid h-24 w-24 place-items-center rounded-[30px] bg-gradient-to-br from-[#f1cd76] to-[#3f9459] text-white shadow-xl">
                   <UsersThree size={44} weight="duotone" />
                 </div>
                 <h2 className="mt-4 font-serif text-[30px] font-medium leading-none">Pass &amp; play</h2>

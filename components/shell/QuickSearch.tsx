@@ -18,8 +18,7 @@ interface Item {
 }
 
 const PAGES: Item[] = [
-  ["Home", "Your dashboard", "/"],
-  ["Why free and FAQ", "Why Kibitz costs nothing, common questions", "/#faq"],
+  ["Home", "Your dashboard", "/home"],
   ["Review a game", "Import from Chess.com, Lichess or PGN", "/review"],
   ["Play a bot", "17 bots from 250 to 3000", "/play"],
   ["Puzzles", "All puzzle modes", "/puzzles"],

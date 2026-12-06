@@ -22,7 +22,7 @@ export function Glossary() {
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}>
         <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Glossary</p>
         <h1 className="mt-2 font-serif text-[42px] font-medium leading-[1.04] tracking-tight md:text-[52px]">
-          Chess words, explained.
+          Chess words, <em className="text-[#f1cd76]">explained</em>.
         </h1>
         <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-muted">
           {GLOSSARY.length} terms in plain English. Tap Practise to train any tactic with real puzzles.

@@ -15,6 +15,7 @@ because it includes the Stockfish chess engine.
 - **Chess pieces** — "Cburnett" set by Colin M.L. Burnett, CC BY-SA 3.0 (via Lichess). https://github.com/lichess-org/lila/tree/master/public/piece/cburnett
 
 - **Lichess puzzle database** — themed puzzles, daily puzzle and Puzzle Dash, loaded live from the Lichess API. The puzzles are public domain (CC0). https://database.lichess.org/#puzzles
+- **three.js** (MIT), **React Three Fiber** and **drei** (MIT, Poimandres) — the 3D landing board. The 3D pieces are drawn in code by Kibitz.
 - **Piece sounds** — move, capture, castle and check recordings from PyChess, GPL-3.0. https://github.com/pychess/pychess/tree/master/sounds
   Other chimes are synthesised in the browser by Kibitz (Web Audio API).
 - **Bots** — Stockfish 19 with Kibitz's own move-choice settings; bot names and personalities are original.

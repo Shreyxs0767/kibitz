@@ -80,9 +80,9 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={step}
-            initial={{ opacity: 0, x: 24 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -24 }}
+            initial={{ opacity: 0, x: 24, filter: "blur(4px)" }}
+            animate={{ opacity: 1, x: 0, filter: "blur(0px)" }}
+            exit={{ opacity: 0, x: -24, filter: "blur(4px)" }}
             transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1] }}
           >
             {step === "ask" && (
