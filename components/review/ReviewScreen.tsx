@@ -578,7 +578,7 @@ export function ReviewScreen({
                   weight="fill"
                   className="text-[var(--l-mistake)]"
                 />{" "}
-                Next key moment
+                Key moment
               </button>
             )}
           </div>
