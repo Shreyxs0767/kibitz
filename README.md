@@ -10,7 +10,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. The engine test page is at `/dev`.
+Then open http://localhost:3000.
 
 ## Cloud sync (optional)
 
