@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarStar, Fire, LinkSimple, MagnifyingGlass, PuzzlePiece, Robot } from "@phosphor-icons/react";
+import { ArrowRight, CalendarStar, Crown, Fire, Lightning, LinkSimple, MagnifyingGlass, PuzzlePiece, Robot, Trophy } from "@phosphor-icons/react";
 import { Chess } from "chess.js";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -10,7 +10,8 @@ import { MiniBoard } from "@/components/board/MiniBoard";
 import { DemoBoard } from "@/components/review/DemoBoard";
 import { OUTCOME, when } from "@/components/review/GameList";
 import { labelColor, LabelBadge } from "@/components/review/LabelBadge";
-import { FeatureIcon } from "@/components/ui/FeatureIcon";
+import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
+import { FeatureIcon, TONES } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { BotAvatar } from "@/components/play/BotAvatar";
 import { BOTS, LEVELS } from "@/lib/engine/bots";
@@ -179,17 +180,27 @@ export function HomeDashboard() {
 
         <motion.div {...rise(2)}>
           <SpotlightCard className="h-full p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[13px] font-semibold uppercase tracking-[0.12em] text-muted">Your ratings</h2>
-              <button onClick={() => setReopen(true)} className="text-[13px] font-semibold text-accent hover:underline">
+            <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[radial-gradient(closest-side,rgb(241_205_118/0.16),transparent)]" />
+            <div className="relative flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <FeatureIcon icon={Trophy} tone="gold" size={38} />
+                <h2 className="font-serif text-[22px] font-medium">Your ratings</h2>
+              </div>
+              <button onClick={() => setReopen(true)} className="btn btn-ghost h-8 px-3 text-[12.5px]">
                 {linked ? "Change" : "Link"}
               </button>
             </div>
-            <div className="mt-4 space-y-2.5">
-              <RatingRow site="Kibitz" label="Puzzles" rating={stats.puzzleRating} accent />
+            <div className="relative mt-5 space-y-2">
+              <RatingRow site="Kibitz" label="Puzzles" rating={stats.puzzleRating} />
               {cards.flatMap((c) =>
                 c.ratings.slice(0, 3).map((r) => (
-                  <RatingRow key={`${c.site}${r.label}`} site={c.site === "chesscom" ? "Chess.com" : "Lichess"} label={r.label} rating={r.rating} />
+                  <RatingRow
+                    key={`${c.site}${r.label}`}
+                    site={c.site === "chesscom" ? "Chess.com" : "Lichess"}
+                    label={r.label}
+                    rating={r.rating}
+                    best={r.rating === best && best > 0}
+                  />
                 )),
               )}
               {linked && cards.length === 0 && [0, 1, 2].map((i) => <div key={i} className="skeleton h-[52px] rounded-2xl" />)}
@@ -199,10 +210,10 @@ export function HomeDashboard() {
                 </p>
               )}
             </div>
-            <div className="mt-5 grid grid-cols-3 gap-2 border-t border-line pt-5 text-center">
-              <MiniStat label="Bot wins" value={stats.bot.won} />
-              <MiniStat label="Solved" value={stats.puzzlesSolved} />
-              <MiniStat label="Best dash" value={stats.bestDash} />
+            <div className="relative mt-4 grid grid-cols-3 gap-2">
+              <MiniStat icon={<Robot size={15} weight="fill" />} label="Bot wins" value={stats.bot.won} />
+              <MiniStat icon={<PuzzlePiece size={15} weight="fill" />} label="Solved" value={stats.puzzlesSolved} />
+              <MiniStat icon={<Lightning size={15} weight="fill" />} label="Best dash" value={stats.bestDash} />
             </div>
           </SpotlightCard>
         </motion.div>
@@ -516,31 +527,60 @@ function BotCard({ bot }: { bot: (typeof BOTS)[number] }) {
 
 function StatPill({ icon, label, value, hot = false }: { icon: React.ReactNode; label: string; value: number; hot?: boolean }) {
   return (
-    <span className="glass inline-flex items-center gap-2 rounded-2xl px-3.5 py-2 text-[13px]">
-      <span className={hot ? "text-[var(--l-mistake)]" : "text-accent"}>{icon}</span>
+    <span className="glass inline-flex items-center gap-2.5 rounded-2xl py-1.5 pl-1.5 pr-3.5 text-[13px]">
+      <span className={`grid h-7 w-7 place-items-center rounded-[9px] ${hot ? "bg-[rgb(238_135_58/0.16)] text-[var(--l-mistake)]" : "bg-[rgb(241_205_118/0.12)] text-accent"}`}>{icon}</span>
       <span className="text-muted">{label}</span>
       <span className="font-mono font-semibold tabular-nums">{value}</span>
     </span>
   );
 }
 
-function RatingRow({ site, label, rating, accent = false }: { site: string; label: string; rating: number; accent?: boolean }) {
+const SITES = {
+  Kibitz: { icon: PuzzlePiece, tone: "gold" },
+  "Chess.com": { icon: PawnIcon, tone: "green" },
+  Lichess: { icon: KnightGlyph, tone: "blue" },
+} as const;
+
+/** One rating: the site's tinted icon, the time control, the number, and a thin bar out of 3000. */
+function RatingRow({ site, label, rating, best = false }: { site: keyof typeof SITES; label: string; rating: number; best?: boolean }) {
+  const { icon: Icon, tone } = SITES[site];
+  const [light, dark] = TONES[tone];
   return (
-    <div className="flex items-center justify-between rounded-2xl bg-surface-2 px-4 py-3">
-      <div>
-        <p className="text-[12px] text-faint">{site}</p>
-        <p className="text-[14px] font-semibold">{label}</p>
+    <div className="relative overflow-hidden rounded-2xl bg-surface-2 py-2.5 pl-2.5 pr-4 shadow-[inset_0_1px_0_var(--highlight)]">
+      <div className="flex items-center gap-3">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ color: light, background: `color-mix(in srgb, ${dark} 22%, var(--surface-3))` }}>
+          <Icon size={19} weight="fill" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[11.5px] text-faint">{site}</p>
+          <p className="flex items-center gap-1.5 text-[14px] font-semibold">
+            {label}
+            {best && (
+              <span className="inline-flex items-center gap-0.5 rounded-full bg-[rgb(241_205_118/0.14)] px-1.5 py-px text-[10px] font-bold uppercase tracking-[0.06em] text-[#f1cd76]">
+                <Crown size={10} weight="fill" /> Best
+              </span>
+            )}
+          </p>
+        </div>
+        <p className="font-serif text-[26px] font-medium leading-none tabular-nums" style={{ color: site === "Kibitz" ? "#f1cd76" : undefined }}>
+          {rating}
+        </p>
       </div>
-      <p className={`font-serif text-[26px] font-medium tabular-nums ${accent ? "text-accent" : ""}`}>{rating}</p>
+      <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-line">
+        <span className="block h-full rounded-r-full" style={{ width: `${Math.min(100, (rating / 3000) * 100)}%`, background: `linear-gradient(90deg, ${dark}, ${light})` }} />
+      </span>
     </div>
   );
 }
 
-function MiniStat({ label, value }: { label: string; value: number }) {
+function MiniStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
   return (
-    <div>
-      <p className="font-mono text-[18px] font-semibold tabular-nums">{value}</p>
-      <p className="text-[11px] uppercase tracking-wide text-faint">{label}</p>
+    <div className="rounded-2xl border border-line px-3 py-2.5">
+      <p className="flex items-center gap-1.5 font-mono text-[19px] font-semibold tabular-nums">
+        <span className="text-[#f1cd76]">{icon}</span>
+        {value}
+      </p>
+      <p className="mt-0.5 truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] text-faint">{label}</p>
     </div>
   );
 }

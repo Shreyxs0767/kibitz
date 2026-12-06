@@ -4,7 +4,7 @@ import { ArrowRight, CaretDown, ChalkboardTeacher, Check, Lightning, MagnifyingG
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Wordmark } from "@/components/Logo";
 import { DemoBoard } from "@/components/review/DemoBoard";
 import { LabelBadge } from "@/components/review/LabelBadge";
@@ -182,32 +182,45 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
   return <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-accent">{children}</p>;
 }
 
+const NAV_LINKS = [
+  ["Features", "#features"],
+  ["Why free", "#free"],
+  ["FAQ", "#faq"],
+  ["Puzzles", "/puzzles"],
+  ["Play", "/play"],
+] as const;
+
 function LandingNav() {
+  const [hover, setHover] = useState<string | null>(null);
   return (
     <header className="fixed inset-x-0 top-0 z-40 flex justify-center px-4 pt-4">
-      <nav className="glass flex w-full max-w-[1180px] items-center justify-between rounded-2xl py-2.5 pl-4 pr-2.5">
+      <nav className="glass relative flex w-full max-w-[1180px] items-center justify-between rounded-[22px] py-2 pl-4 pr-2">
+        <span aria-hidden className="absolute inset-x-16 top-0 h-px bg-gradient-to-r from-transparent via-[rgb(241_205_118/0.45)] to-transparent" />
         <Link href="/" aria-label="Kibitz home page" className="pressable rounded-lg">
           <Wordmark />
         </Link>
-        <div className="hidden items-center gap-7 text-[14px] text-muted md:flex">
-          <a href="#features" className="transition-colors hover:text-text">
-            Features
-          </a>
-          <a href="#free" className="transition-colors hover:text-text">
-            Why free
-          </a>
-          <a href="#faq" className="transition-colors hover:text-text">
-            FAQ
-          </a>
-          <Link href="/puzzles" className="transition-colors hover:text-text">
-            Puzzles
-          </Link>
-          <Link href="/play" className="transition-colors hover:text-text">
-            Play
-          </Link>
+        {/* A soft pill follows the pointer between the links */}
+        <div className="hidden items-center rounded-full bg-surface-2/60 p-1 text-[14px] text-muted shadow-[inset_0_1px_3px_rgb(0_0_0/0.25)] md:flex" onMouseLeave={() => setHover(null)}>
+          {NAV_LINKS.map(([label, href]) => {
+            const Tag = href.startsWith("#") ? "a" : Link;
+            return (
+              <Tag key={href} href={href} onMouseEnter={() => setHover(href)} className="relative rounded-full px-4 py-1.5 transition-colors duration-150 hover:text-text">
+                {hover === href && (
+                  <motion.span
+                    layoutId="landing-nav-pill"
+                    className="absolute inset-0 rounded-full bg-surface-3 shadow-[inset_0_1px_0_var(--highlight)]"
+                    transition={{ type: "spring", duration: 0.3, bounce: 0.15 }}
+                  />
+                )}
+                <span className="relative">{label}</span>
+              </Tag>
+            );
+          })}
         </div>
-        <Link href="/review" className="btn btn-gold h-10 px-4 text-[14px]">
+        <Link href="/review" className="btn btn-gold group h-10 px-4 text-[14px]">
+          <MagnifyingGlass size={16} weight="bold" />
           Review a game
+          <ArrowRight size={15} weight="bold" className="transition-transform duration-200 group-hover:translate-x-0.5" />
         </Link>
       </nav>
     </header>
