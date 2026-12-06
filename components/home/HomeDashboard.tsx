@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Fire, Lightning, LinkSimple, MagnifyingGlass, PuzzlePiece, Robot, Trophy } from "@phosphor-icons/react";
+import { ArrowRight, CalendarStar, Fire, LinkSimple, MagnifyingGlass, PuzzlePiece, Robot } from "@phosphor-icons/react";
 import { Chess } from "chess.js";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -10,6 +10,7 @@ import { MiniBoard } from "@/components/board/MiniBoard";
 import { DemoBoard } from "@/components/review/DemoBoard";
 import { OUTCOME, when } from "@/components/review/GameList";
 import { LabelBadge } from "@/components/review/LabelBadge";
+import { FeatureIcon } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { BotAvatar } from "@/components/play/BotAvatar";
 import { BOTS } from "@/lib/engine/bots";
@@ -236,7 +237,7 @@ export function HomeDashboard() {
         </motion.div>
         <motion.div {...rise(5)}>
           <SpotlightCard href="/puzzles/mistakes" tilt className="flex h-full flex-col p-6">
-            <IconChip icon={<Lightning size={20} weight="duotone" />} />
+            <FeatureIcon icon={PuzzlePiece} tone="red" />
             <h3 className="mt-4 font-serif text-[24px] font-medium">Your mistakes</h3>
             <p className="mt-1 text-[14px] leading-relaxed text-muted">
               {open.length
@@ -259,7 +260,7 @@ export function HomeDashboard() {
         </motion.div>
         <motion.div {...rise(6)}>
           <SpotlightCard href={`/play?bot=${bot.id}`} tilt className="flex h-full flex-col p-6">
-            <IconChip icon={<Robot size={20} weight="duotone" />} />
+            <FeatureIcon icon={Robot} tone="green" />
             <h3 className="mt-4 font-serif text-[24px] font-medium">Play a bot</h3>
             <p className="mt-1 text-[14px] leading-relaxed text-muted">A good match for you right now:</p>
             <div className="mt-4 flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
@@ -391,7 +392,7 @@ function DailyPuzzleCard() {
   return (
     <SpotlightCard href="/puzzles/daily" tilt className="flex h-full flex-col p-6">
       <div className="flex items-start justify-between">
-        <IconChip icon={<Trophy size={20} weight="duotone" />} />
+        <FeatureIcon icon={CalendarStar} tone="gold" />
         {puzzle && <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[12px] font-semibold text-muted">Rated {puzzle.rating}</span>}
       </div>
       <h3 className="mt-4 font-serif text-[24px] font-medium">Daily puzzle</h3>
@@ -441,8 +442,3 @@ function MiniStat({ label, value }: { label: string; value: number }) {
   );
 }
 
-function IconChip({ icon }: { icon: React.ReactNode }) {
-  return (
-    <span className="grid h-10 w-10 place-items-center rounded-xl border border-[rgb(220_170_72/0.25)] bg-accent-soft text-accent">{icon}</span>
-  );
-}

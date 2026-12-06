@@ -1,16 +1,6 @@
 "use client";
 
-import {
-  ArrowRight,
-  Brain,
-  Check,
-  Horse,
-  Lightning,
-  LockKey,
-  MagnifyingGlass,
-  PuzzlePiece,
-  X,
-} from "@phosphor-icons/react";
+import { ArrowRight, ChalkboardTeacher, Check, Lightning, MagnifyingGlass, PuzzlePiece, Robot, ShieldCheck, X } from "@phosphor-icons/react";
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -19,6 +9,7 @@ import { Wordmark } from "@/components/Logo";
 import { DemoBoard } from "@/components/review/DemoBoard";
 import { LabelBadge } from "@/components/review/LabelBadge";
 import { Owl } from "@/components/review/Owl";
+import { FeatureIcon } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { LABEL_NAMES, type Label } from "@/lib/analysis/types";
 import { BotAvatar } from "@/components/play/BotAvatar";
@@ -240,7 +231,7 @@ function Features() {
         <Tile className="md:col-span-4 md:row-span-2" delay={0} href="/review">
           <div className="flex h-full flex-col gap-6 lg:flex-row">
             <div className="flex flex-1 flex-col">
-              <TileIcon icon={<MagnifyingGlass size={22} weight="duotone" />} />
+              <FeatureIcon icon={MagnifyingGlass} tone="blue" size={50} />
               <h3 className="mt-5 font-serif text-[30px] font-medium leading-tight">Game Review</h3>
               <p className="mt-2 max-w-[34ch] text-[15px] leading-relaxed text-muted">
                 Brilliant moves, blunders, missed wins, accuracy, an estimated game rating and the moment the game
@@ -257,7 +248,7 @@ function Features() {
         </Tile>
 
         <Tile className="md:col-span-2" delay={0.08} href="/play">
-          <TileIcon icon={<Horse size={22} weight="duotone" />} />
+          <FeatureIcon icon={Robot} tone="green" size={50} />
           <h3 className="mt-5 font-serif text-[24px] font-medium">Play {BOTS.length} bots</h3>
           <p className="mt-1.5 text-[15px] leading-relaxed text-muted">From {BOTS[0].rating} to {BOTS.at(-1)!.rating}, each with a personality. Review any game in one click.</p>
           <div className="mt-5 flex -space-x-2">
@@ -268,7 +259,7 @@ function Features() {
         </Tile>
 
         <Tile className="md:col-span-2" delay={0.14} href="/puzzles">
-          <TileIcon icon={<PuzzlePiece size={22} weight="duotone" />} />
+          <FeatureIcon icon={PuzzlePiece} tone="red" size={50} />
           <h3 className="mt-5 font-serif text-[24px] font-medium">Puzzles from your mistakes</h3>
           <p className="mt-1.5 text-[15px] leading-relaxed text-muted">
             Every blunder you review becomes a puzzle, so it never costs you twice.
@@ -276,21 +267,21 @@ function Features() {
         </Tile>
 
         <Tile className="md:col-span-2" delay={0.06} href="/puzzles">
-          <TileIcon icon={<Lightning size={22} weight="duotone" />} />
+          <FeatureIcon icon={Lightning} tone="gold" size={50} />
           <h3 className="mt-5 font-serif text-[24px] font-medium">Themes and Puzzle Dash</h3>
           <p className="mt-1.5 text-[15px] leading-relaxed text-muted">
             Forks, pins, mates in two. Or race the clock for three minutes.
           </p>
         </Tile>
         <Tile className="md:col-span-2" delay={0.12}>
-          <TileIcon icon={<Brain size={22} weight="duotone" />} />
+          <FeatureIcon icon={ChalkboardTeacher} tone="violet" size={50} />
           <h3 className="mt-5 font-serif text-[24px] font-medium">A coach that talks</h3>
           <p className="mt-1.5 text-[15px] leading-relaxed text-muted">
             Kibby explains each move in plain English: threats, tactics and what you missed.
           </p>
         </Tile>
         <Tile className="md:col-span-2" delay={0.18}>
-          <TileIcon icon={<LockKey size={22} weight="duotone" />} />
+          <FeatureIcon icon={ShieldCheck} tone="teal" size={50} />
           <h3 className="mt-5 font-serif text-[24px] font-medium">Private by design</h3>
           <p className="mt-1.5 text-[15px] leading-relaxed text-muted">
             The engine runs in your browser. Your games stay on your device.
@@ -321,13 +312,6 @@ function Tile({
   );
 }
 
-function TileIcon({ icon }: { icon: React.ReactNode }) {
-  return (
-    <span className="grid h-11 w-11 place-items-center rounded-2xl border border-[rgb(220_170_72/0.25)] bg-accent-soft text-accent">
-      {icon}
-    </span>
-  );
-}
 
 const ROWS: [string, string, string][] = [
   ["Full game reviews", "Unlimited", "Often 1 a day free"],

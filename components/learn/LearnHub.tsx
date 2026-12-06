@@ -4,6 +4,7 @@ import { ArrowRight, ArrowsLeftRight, BookOpen, Crown } from "@phosphor-icons/re
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
+import { FeatureIcon } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 
 const rise = (i: number) => ({
@@ -34,7 +35,7 @@ export function LearnHub() {
         <motion.div {...rise(1)} className="lg:row-span-2">
           <SpotlightCard href="/learn/openings" tilt className="flex h-full flex-col gap-6 p-6 sm:flex-row lg:flex-col">
             <div className="flex-1">
-              <Chip icon={<BookOpen size={20} weight="duotone" />} />
+              <FeatureIcon icon={BookOpen} tone="blue" />
               <h2 className="mt-4 font-serif text-[30px] font-medium leading-tight">Openings explorer</h2>
               <p className="mt-1.5 max-w-[42ch] text-[14px] leading-relaxed text-muted">
                 Millions of master games. Play any move and see how often it&apos;s chosen, how it scores, and the best games that followed.
@@ -52,7 +53,7 @@ export function LearnHub() {
         <motion.div {...rise(2)}>
           <SpotlightCard href="/learn/classics" tilt className="flex h-full items-center gap-5 p-6">
             <div className="min-w-0 flex-1">
-              <Chip icon={<Crown size={20} weight="duotone" />} tone="var(--l-brilliant)" />
+              <FeatureIcon icon={Crown} tone="violet" />
               <h2 className="mt-4 font-serif text-[25px] font-medium leading-tight">Classic games</h2>
               <p className="mt-1 text-[14px] leading-relaxed text-muted">The Immortal, the Game of the Century, Deep Blue and more, with a full review.</p>
               <Go>Browse games</Go>
@@ -68,7 +69,7 @@ export function LearnHub() {
         <motion.div {...rise(3)}>
           <SpotlightCard href="/learn/ratings" tilt className="relative flex h-full flex-col overflow-hidden p-6">
             <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.26),transparent_70%)]" />
-            <Chip icon={<ArrowsLeftRight size={20} weight="bold" />} tone="var(--l-best)" />
+            <FeatureIcon icon={ArrowsLeftRight} tone="teal" />
             <h2 className="mt-4 font-serif text-[25px] font-medium leading-tight">Rating converter</h2>
             <p className="mt-1 text-[14px] leading-relaxed text-muted">Chess.com, Lichess and FIDE side by side.</p>
             <div className="mt-4 flex items-center gap-3 font-mono text-[15px]">
@@ -84,13 +85,6 @@ export function LearnHub() {
   );
 }
 
-function Chip({ icon, tone = "#f1cd76" }: { icon: ReactNode; tone?: string }) {
-  return (
-    <span className="grid h-11 w-11 place-items-center rounded-2xl bg-surface-2 ring-1 ring-line" style={{ color: tone }}>
-      {icon}
-    </span>
-  );
-}
 
 function Go({ children }: { children: ReactNode }) {
   return (

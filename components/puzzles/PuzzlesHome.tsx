@@ -1,21 +1,10 @@
 "use client";
 
-import {
-  ArrowRight,
-  Brain,
-  CalendarStar,
-  Crown,
-  Fire,
-  Lightning,
-  PuzzlePiece,
-  Shuffle,
-  Sword,
-  Target,
-  Trophy,
-} from "@phosphor-icons/react";
+import { ArrowRight, Brain, CalendarStar, Crown, Fire, Lightning, PuzzlePiece, Shuffle, Sword, Target, Trophy } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
+import { FeatureIcon } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { useMistakes, useStats } from "@/lib/profile";
 import { fetchDaily, THEMES, type Puzzle } from "@/lib/puzzles/lichess";
@@ -74,7 +63,7 @@ export function PuzzlesHome() {
         <motion.div {...rise(1)} className="lg:row-span-2">
           <SpotlightCard href="/puzzles/daily" tilt className="flex h-full flex-col p-6 sm:flex-row lg:flex-col">
             <div className="flex-1">
-              <Chip icon={<CalendarStar size={20} weight="duotone" />} />
+              <FeatureIcon icon={CalendarStar} tone="gold" />
               <h2 className="mt-4 font-serif text-[28px] font-medium leading-tight">Daily puzzle</h2>
               <p className="mt-1 text-[14px] text-muted">
                 {daily?.rating ? `Rated ${daily.rating} · ${new Date().toLocaleDateString(undefined, { weekday: "long" })}` : "A fresh one every day."}
@@ -97,7 +86,7 @@ export function PuzzlesHome() {
 
         <motion.div {...rise(2)}>
           <SpotlightCard href="/puzzles/mistakes" tilt className="flex h-full flex-col p-6">
-            <Chip icon={<PuzzlePiece size={20} weight="duotone" />} tone="var(--l-blunder)" />
+            <FeatureIcon icon={PuzzlePiece} tone="red" />
             <h2 className="mt-4 font-serif text-[24px] font-medium">Your mistakes</h2>
             <p className="mt-1 text-[14px] leading-relaxed text-muted">
               {open ? `${open} position${open === 1 ? "" : "s"} from your reviews, waiting for a second chance.` : "Review a game and its mistakes land here."}
@@ -109,7 +98,7 @@ export function PuzzlesHome() {
         <motion.div {...rise(3)}>
           <SpotlightCard href="/puzzles/dash" tilt className="relative flex h-full flex-col overflow-hidden p-6">
             <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.3),transparent_70%)]" />
-            <Chip icon={<Lightning size={20} weight="fill" />} />
+            <FeatureIcon icon={Lightning} tone="orange" />
             <h2 className="mt-4 font-serif text-[24px] font-medium">Puzzle Dash</h2>
             <p className="mt-1 text-[14px] leading-relaxed text-muted">Three minutes, as many as you can. Misses cost time.</p>
             <span className="mt-auto pt-4 text-[13px] text-muted">
@@ -120,7 +109,7 @@ export function PuzzlesHome() {
 
         <motion.div {...rise(4)} className="lg:col-span-2">
           <SpotlightCard href="/puzzles/mix" className="flex h-full items-center gap-4 p-5">
-            <Chip icon={<Shuffle size={20} weight="duotone" />} tone="var(--l-best)" />
+            <FeatureIcon icon={Shuffle} tone="green" />
             <div className="min-w-0 flex-1">
               <h2 className="text-[17px] font-semibold">Healthy mix</h2>
               <p className="text-[13.5px] text-muted">Random puzzles near your rating, any theme.</p>
@@ -154,16 +143,6 @@ export function PuzzlesHome() {
   );
 }
 
-function Chip({ icon, tone = "#f1cd76" }: { icon: ReactNode; tone?: string }) {
-  return (
-    <span
-      className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl"
-      style={{ color: tone, background: `color-mix(in srgb, ${tone} 14%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${tone} 25%, transparent)` }}
-    >
-      {icon}
-    </span>
-  );
-}
 
 function Stat({ icon, label, value, tone }: { icon: ReactNode; label: string; value: number; tone: string }) {
   return (
