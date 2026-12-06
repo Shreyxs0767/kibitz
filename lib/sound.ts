@@ -1,7 +1,7 @@
 /**
- * Sound effects, synthesised with the Web Audio API (no audio files, so
- * nothing to license). The browser only allows audio after a click or key
- * press, which every move here follows.
+ * Sound effects. Piece moves are real wood recordings (from PyChess, GPL-3.0,
+ * in public/sounds); the chimes are synthesised with the Web Audio API.
+ * The browser only allows audio after a click or key press.
  */
 
 export type SoundName =
@@ -42,15 +42,49 @@ export function subscribeSound(cb: () => void) {
   return () => listeners.delete(cb);
 }
 
+/** Recorded samples and how loud to play each (the files are quiet). */
+const SAMPLES = { move: 1.7, capture: 1.3, castle: 1.4, check: 2.6 } as const;
+type Sample = keyof typeof SAMPLES;
+const buffers: Partial<Record<Sample, AudioBuffer>> = {};
+let fetched: Promise<[Sample, ArrayBuffer][]> | null = null;
+
+/** Starts downloading the samples; they are decoded on the first click or key press. */
+export function warmSounds() {
+  if (typeof window === "undefined" || fetched) return;
+  fetched = Promise.all(
+    (Object.keys(SAMPLES) as Sample[]).map(async (n) => [n, await (await fetch(`/sounds/${n}.wav`)).arrayBuffer()] as [Sample, ArrayBuffer]),
+  ).catch(() => []);
+  const unlock = () => void audio();
+  window.addEventListener("pointerdown", unlock, { once: true });
+  window.addEventListener("keydown", unlock, { once: true });
+}
+
 function audio() {
   if (!ctx) {
-    ctx = new AudioContext();
-    noise = ctx.createBuffer(1, ctx.sampleRate * 0.25, ctx.sampleRate);
+    const ac = (ctx = new AudioContext());
+    noise = ac.createBuffer(1, ac.sampleRate * 0.25, ac.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    warmSounds();
+    void fetched?.then((files) =>
+      files.forEach(([n, bytes]) => ac.decodeAudioData(bytes).then((b) => (buffers[n] = b), () => {})),
+    );
   }
   if (ctx.state === "suspended") void ctx.resume();
   return ctx;
+}
+
+/** Plays a recorded sample; falls back to a synthesised knock until it has loaded. */
+function sample(name: Sample, at: number, volume = 1) {
+  const ac = audio();
+  const buffer = buffers[name];
+  if (!buffer) return knock(at, { gain: 0.35 * volume });
+  const src = ac.createBufferSource();
+  src.buffer = buffer;
+  const g = ac.createGain();
+  g.gain.value = SAMPLES[name] * volume;
+  src.connect(g).connect(ac.destination);
+  src.start(at);
 }
 
 /** A wooden "tock": filtered noise click plus a short low thump. */
@@ -81,7 +115,7 @@ function knock(at: number, { freq = 1700, body = 150, gain = 0.5, length = 0.07 
 }
 
 /** A soft bell tone. */
-function tone(at: number, freq: number, { gain = 0.16, length = 0.35, type = "sine" as OscillatorType } = {}) {
+function tone(at: number, freq: number, { gain = 0.07, length = 0.35, type = "sine" as OscillatorType } = {}) {
   const ac = audio();
   const osc = ac.createOscillator();
   osc.type = type;
@@ -101,37 +135,31 @@ export function play(name: SoundName) {
     const t = audio().currentTime + 0.005;
     switch (name) {
       case "move":
-        return knock(t);
+        return sample("move", t);
       case "capture":
-        knock(t, { freq: 2300, body: 120, gain: 0.65, length: 0.09 });
-        return knock(t + 0.035, { freq: 1400, body: 90, gain: 0.35 });
+        return sample("capture", t);
       case "castle":
-        knock(t);
-        return knock(t + 0.11, { freq: 1500 });
+        return sample("castle", t);
       case "check":
-        knock(t, { gain: 0.55 });
-        return tone(t + 0.02, 987.8, { gain: 0.12, length: 0.3, type: "triangle" });
+        return sample("check", t);
       case "promote":
-        knock(t);
-        tone(t + 0.03, 659.3, { length: 0.25 });
-        return tone(t + 0.12, 987.8, { length: 0.4 });
+        sample("move", t);
+        return tone(t + 0.05, 1046.5, { gain: 0.05, length: 0.5 });
       case "start":
-        tone(t, 523.3, { gain: 0.12 });
-        return tone(t + 0.1, 784, { gain: 0.12, length: 0.5 });
+        return sample("move", t, 0.8);
       case "end":
-        tone(t, 523.3, { gain: 0.12, length: 0.7 });
-        tone(t + 0.08, 659.3, { gain: 0.1, length: 0.7 });
-        return tone(t + 0.16, 784, { gain: 0.1, length: 0.9 });
+        tone(t, 523.3, { gain: 0.06, length: 0.9 });
+        tone(t + 0.12, 659.3, { gain: 0.05, length: 0.9 });
+        return tone(t + 0.24, 784, { gain: 0.05, length: 1.1 });
       case "correct":
-        tone(t, 784, { gain: 0.13, length: 0.2 });
-        return tone(t + 0.09, 1174.7, { gain: 0.13, length: 0.4 });
+        tone(t, 880, { gain: 0.06, length: 0.25 });
+        return tone(t + 0.1, 1318.5, { gain: 0.06, length: 0.5 });
       case "wrong":
-        tone(t, 220, { gain: 0.12, length: 0.18, type: "triangle" });
-        return tone(t + 0.1, 174.6, { gain: 0.12, length: 0.3, type: "triangle" });
+        return tone(t, 311.1, { gain: 0.07, length: 0.3 });
       case "sparkle":
-        return [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(t + i * 0.06, f, { gain: 0.08, length: 0.45 }));
+        return [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(t + i * 0.07, f, { gain: 0.035, length: 0.5 }));
       case "click":
-        return knock(t, { freq: 3200, body: 400, gain: 0.08, length: 0.03 });
+        return knock(t, { freq: 3200, body: 400, gain: 0.05, length: 0.025 });
     }
   } catch {
     // Audio is a nicety: never let it break a move

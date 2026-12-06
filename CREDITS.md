@@ -16,7 +16,8 @@ because it includes the Stockfish chess engine.
 
 - **Lichess puzzle database** — themed puzzles, daily puzzle and Puzzle Dash, loaded live from the Lichess API. The puzzles are public domain (CC0). https://database.lichess.org/#puzzles
 - **three.js** (MIT), **React Three Fiber** and **drei** (MIT, Poimandres) — the 3D landing board. The 3D pieces are drawn in code by Kibitz.
-- **Sound effects** — synthesised in the browser by Kibitz (Web Audio API), no audio files.
+- **Piece sounds** — move, capture, castle and check recordings from PyChess, GPL-3.0. https://github.com/pychess/pychess/tree/master/sounds
+  Other chimes are synthesised in the browser by Kibitz (Web Audio API).
 - **Bots** — Stockfish 19 with Kibitz's own move-choice settings; bot names and avatars are original.
 
 - **React Bits** — CountUp component (MIT + Commons Clause). https://reactbits.dev

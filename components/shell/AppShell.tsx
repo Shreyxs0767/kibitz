@@ -9,7 +9,7 @@ import { SoundToggle } from "@/components/SoundToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { startCloudSync } from "@/lib/cloud";
 import { useProfile, useStats } from "@/lib/profile";
-import { play } from "@/lib/sound";
+import { play, warmSounds } from "@/lib/sound";
 import { isActive, isBoardPage, NAV } from "./nav";
 
 const pill = { type: "spring", duration: 0.4, bounce: 0.18 } as const;
@@ -21,7 +21,10 @@ const pill = { type: "spring", duration: 0.4, bounce: 0.18 } as const;
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const rail = isBoardPage(pathname);
-  useEffect(startCloudSync, []);
+  useEffect(() => {
+    startCloudSync();
+    warmSounds();
+  }, []);
 
   return (
     <div className="flex min-h-dvh w-full">
