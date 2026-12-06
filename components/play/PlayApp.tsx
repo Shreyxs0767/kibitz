@@ -4,6 +4,7 @@ import {
   ArrowCounterClockwise,
   ArrowRight,
   ArrowsDownUp,
+  Check,
   Crown,
   Cube,
   Flag,
@@ -62,6 +63,14 @@ export function PlayApp({ initialBot }: { initialBot?: string }) {
 }
 
 /* ------------------------------------------------------------------ setup */
+
+/** Who each tier is for, in plain words (same order as LEVELS). */
+const TIER_HINTS = [
+  "Still learning the moves. Mistakes are welcome here.",
+  "You know the rules and a few tricks.",
+  "Club players who punish loose pieces.",
+  "Titled-player strength. Bring your best.",
+];
 
 /** A player's nameplate at one end of the pass-and-play board. */
 function Seat({ color, name }: { color: Color; name: string }) {
@@ -131,21 +140,33 @@ function Setup({
         </LayoutGroup>
 
         {mode === "bot" ? (
-          <div className="mt-6 space-y-6">
+          <div className="@container mt-6 space-y-8">
             {LEVELS.map((level, li) => {
               const min = li ? LEVELS[li - 1].max : 0;
               const group = BOTS.filter((b) => b.rating > min && b.rating <= level.max);
               return (
                 <section key={level.name}>
-                  <h2 className="mb-2.5 flex items-baseline gap-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-faint">
-                    {level.name}
-                    <span className="font-mono normal-case tracking-normal">
+                  {/* Tier header: who it's for, and how hard, in plain words */}
+                  <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                    <div>
+                      <h2 className="flex items-center gap-2.5 font-serif text-[24px] font-medium leading-none">
+                        {level.name}
+                        <span className="flex gap-1" aria-label={`Difficulty ${li + 1} of ${LEVELS.length}`}>
+                          {LEVELS.map((_, k) => (
+                            <span key={k} className={`h-2 w-2 rounded-full ${k <= li ? "bg-accent shadow-[0_0_6px_var(--accent)]" : "bg-surface-3"}`} />
+                          ))}
+                        </span>
+                      </h2>
+                      <p className="mt-1.5 text-[13px] text-muted">{TIER_HINTS[li]}</p>
+                    </div>
+                    <span className="font-mono text-[12px] text-faint">
                       {group[0].rating}–{group.at(-1)!.rating}
                     </span>
-                  </h2>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+                  </div>
+                  <div className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-3">
                     {group.map((b, i) => {
                       const on = b.id === bot.id;
+                      const score = stats.bots[b.id];
                       return (
                         <motion.button
                           key={b.id}
@@ -155,26 +176,50 @@ function Setup({
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: li * 0.06 + i * 0.03, duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
                           whileHover={{ y: -3 }}
-                          whileTap={{ scale: 0.97 }}
-                          className={`group relative flex flex-col items-center rounded-[22px] border p-3.5 text-center transition-colors ${
-                            on ? "border-[rgb(220_170_72/0.55)] bg-[rgb(220_170_72/0.08)]" : "border-line bg-surface hover:border-line-strong"
+                          whileTap={{ scale: 0.98 }}
+                          className={`group relative flex items-start gap-3.5 overflow-hidden rounded-[22px] border p-3.5 text-left transition-colors ${
+                            on ? "border-[rgb(220_170_72/0.6)]" : "border-line hover:border-line-strong"
                           }`}
+                          style={{
+                            // Each card is tinted with its bot's own colour
+                            background: `linear-gradient(110deg, color-mix(in srgb, ${b.colors[1]} ${on ? 26 : 14}%, transparent), transparent 70%), var(--surface)`,
+                          }}
                         >
                           {on && (
                             <motion.span
                               layoutId="bot-glow"
-                              className="pointer-events-none absolute inset-0 rounded-[22px] shadow-[0_0_0_1px_rgb(241_205_118/0.5),0_18px_40px_-18px_rgb(220_170_72/0.6)]"
+                              className="pointer-events-none absolute inset-0 rounded-[22px] shadow-[inset_0_0_0_1px_rgb(241_205_118/0.5),0_18px_40px_-18px_rgb(220_170_72/0.6)]"
                               transition={{ type: "spring", duration: 0.4, bounce: 0.15 }}
                             />
                           )}
-                          <BotAvatar bot={b} size={64} className="transition-transform duration-300 group-hover:scale-105" />
-                          <p className="mt-2.5 w-full truncate text-[14px] font-semibold">{b.name}</p>
-                          <p className="mt-1 rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[12px] tabular-nums text-muted">{b.rating}</p>
-                          {stats.bots[b.id] && (
-                            <p className="mt-1.5 font-mono text-[11px] tabular-nums text-faint" aria-label={`Your score: ${stats.bots[b.id].won} won, ${stats.bots[b.id].drawn} drawn, ${stats.bots[b.id].lost} lost`}>
-                              {stats.bots[b.id].won}W {stats.bots[b.id].drawn}D {stats.bots[b.id].lost}L
-                            </p>
-                          )}
+                          <BotAvatar
+                            bot={b}
+                            size={64}
+                            className="transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-0.5 group-hover:rotate-[-4deg] group-hover:scale-105"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-2">
+                              <span className="truncate text-[15px] font-semibold">{b.name}</span>
+                              <span className="shrink-0 rounded-full bg-[rgb(0_0_0/0.25)] px-2 py-0.5 font-mono text-[11.5px] tabular-nums text-[#f1cd76]">{b.rating}</span>
+                              {on && <Check size={15} weight="bold" className="ml-auto shrink-0 text-accent" />}
+                            </span>
+                            <span className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-muted">{b.blurb}</span>
+                            {/* Strength, out of full engine strength */}
+                            <span className="mt-2.5 flex items-center gap-2">
+                              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgb(0_0_0/0.3)]">
+                                <span
+                                  className="block h-full rounded-full"
+                                  style={{ width: `${Math.max(6, (b.rating / 3000) * 100)}%`, background: `linear-gradient(90deg, ${b.colors[0]}, ${b.colors[1]})` }}
+                                />
+                              </span>
+                              {score && (
+                                <span className="shrink-0 font-mono text-[11px] tabular-nums" aria-label={`Your score: ${score.won} won, ${score.drawn} drawn, ${score.lost} lost`}>
+                                  <span className="text-[var(--l-best)]">{score.won}W</span> <span className="text-faint">{score.drawn}D</span>{" "}
+                                  <span className="text-[var(--l-blunder)]">{score.lost}L</span>
+                                </span>
+                              )}
+                            </span>
+                          </span>
                         </motion.button>
                       );
                     })}
@@ -265,6 +310,15 @@ function Setup({
                 </div>
                 <h2 className="mt-4 font-serif text-[30px] font-medium leading-none">{bot.name}</h2>
                 <p className="mt-2 font-mono text-[13px] text-[#f1cd76]">Rating {bot.rating}</p>
+                <div className="mt-3 h-1.5 w-44 overflow-hidden rounded-full bg-surface-3" aria-hidden>
+                  <motion.div
+                    initial={{ width: 0 }}
+                    animate={{ width: `${Math.max(6, (bot.rating / 3000) * 100)}%` }}
+                    transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
+                    className="h-full rounded-full"
+                    style={{ background: `linear-gradient(90deg, ${bot.colors[0]}, ${bot.colors[1]})` }}
+                  />
+                </div>
                 <p className="mt-3 max-w-[32ch] text-[14px] leading-relaxed text-muted">{bot.blurb}</p>
               </>
             ) : (
