@@ -1,6 +1,6 @@
 import type { Icon } from "@phosphor-icons/react";
 
-const TONES = {
+export const TONES = {
   gold: ["#ffe5a3", "#c98d22"],
   green: ["#9ff0b9", "#24834c"],
   blue: ["#a9d6ff", "#2f62cf"],

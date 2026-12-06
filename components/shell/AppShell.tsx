@@ -8,6 +8,7 @@ import { useEffect } from "react";
 import { Wordmark } from "@/components/Logo";
 import { SoundToggle } from "@/components/SoundToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { TONES } from "@/components/ui/FeatureIcon";
 import { startCloudSync } from "@/lib/cloud";
 import { useProfile, useStats } from "@/lib/profile";
 import { play, warmSounds } from "@/lib/sound";
@@ -103,24 +104,32 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
         onClick={openQuickSearch}
         aria-label="Search Kibitz (Command K)"
         title="Search (⌘K)"
-        className={`pressable mb-4 flex h-11 items-center gap-3 rounded-2xl border border-line bg-surface-2/50 px-3 text-[14px] text-muted hover:text-text ${align}`}
+        className={`pressable mb-6 flex h-11 items-center gap-3 rounded-2xl border border-line px-3 text-[14px] text-muted shadow-[inset_0_2px_6px_rgb(0_0_0/0.25)] transition-colors hover:border-line-strong hover:text-text ${align}`}
+        style={{ background: "var(--surface)" }}
       >
         <MagnifyingGlass size={19} className="shrink-0" />
         <span className={rail ? "sr-only" : "hidden flex-1 text-left xl:block"}>Search</span>
-        <kbd className={rail ? "hidden" : "hidden rounded-md bg-surface-3 px-1.5 py-0.5 font-mono text-[11px] text-faint xl:block"}>⌘K</kbd>
+        <kbd
+          className={
+            rail ? "hidden" : "hidden rounded-md border border-line border-b-2 bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-accent xl:block"
+          }
+        >
+          ⌘K
+        </kbd>
       </button>
 
       <LayoutGroup id="sidebar">
-        <nav className="flex flex-col gap-1.5">
-          {NAV.map(({ href, label: text, icon: Icon }) => {
+        <nav className="flex flex-col gap-1">
+          {NAV.map(({ href, label: text, icon: Icon, tone, hint }) => {
             const active = isActive(pathname, href);
+            const [light, dark] = TONES[tone];
             return (
               <Link
                 key={href}
                 href={href}
                 onClick={() => !active && play("click")}
                 aria-current={active ? "page" : undefined}
-                className={`group relative flex h-12 items-center gap-3 rounded-2xl px-3 text-[15px] font-medium transition-colors duration-150 ${align} ${
+                className={`group relative flex h-14 items-center gap-3 rounded-2xl px-2 transition-colors duration-150 ${align} ${
                   active ? "text-text" : "text-muted hover:bg-surface-2/60 hover:text-text"
                 }`}
               >
@@ -128,23 +137,37 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
                   <motion.span
                     layoutId="nav-pill"
                     transition={pill}
-                    className="absolute inset-0 rounded-2xl border border-[rgb(220_170_72/0.22)]"
+                    className="absolute inset-0 rounded-2xl border border-line"
                     style={{
-                      background: "linear-gradient(100deg, rgb(220 170 72 / 0.16), rgb(220 170 72 / 0.03) 70%)",
-                      boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.06), 0 10px 30px -12px rgb(220 170 72 / 0.35)",
+                      background: `linear-gradient(100deg, color-mix(in srgb, ${dark} 20%, transparent), transparent 75%), var(--surface)`,
+                      boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.05), 0 12px 28px -16px rgb(0 0 0 / 0.8)",
                     }}
-                  >
-                    <span className="absolute inset-y-3 -left-px w-[3px] rounded-full bg-accent shadow-[0_0_12px_var(--accent)]" />
-                  </motion.span>
+                  />
                 )}
-                <Icon
-                  size={23}
-                  weight={active ? "fill" : "duotone"}
-                  className={`relative shrink-0 transition-transform duration-200 group-hover:scale-110 ${active ? "text-accent" : ""}`}
-                />
+                {/* The icon sits on its own little tile: glossy and coloured when you're on that page */}
+                <span
+                  className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[12px] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]"
+                  style={
+                    active
+                      ? {
+                          background: `linear-gradient(155deg, ${light}, ${dark} 80%)`,
+                          boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -3px 6px rgb(0 0 0 / 0.2), 0 8px 18px -8px ${dark}`,
+                          color: "#fff",
+                        }
+                      : { background: "var(--surface-2)", boxShadow: "inset 0 0 0 1px var(--line)", color: light }
+                  }
+                >
+                  {active && <span className="absolute inset-x-[8%] top-[5%] h-[45%] rounded-[9px] bg-gradient-to-b from-white/40 to-white/0" />}
+                  <Icon
+                    size={21}
+                    weight={active ? "fill" : "duotone"}
+                    className={`relative shrink-0 ${active ? "drop-shadow-[0_1px_2px_rgb(0_0_0/0.3)]" : "opacity-85"}`}
+                  />
+                </span>
                 {/* wrapper keeps the label above the pill: not-sr-only resets position to static */}
-                <span className="relative">
-                  <span className={label}>{text}</span>
+                <span className="relative min-w-0">
+                  <span className={`${label} block text-[15px] font-semibold leading-tight`}>{text}</span>
+                  <span className={rail ? "hidden" : "hidden truncate text-[11.5px] leading-tight text-faint xl:block"}>{hint}</span>
                 </span>
                 {/* Name pops out beside the rail on hover */}
                 <span
