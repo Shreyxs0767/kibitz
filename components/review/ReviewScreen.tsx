@@ -122,10 +122,21 @@ export function BoardColumn({
   );
 }
 
-export function ReviewScreen({ game, review, onNewGame }: { game: GameRecord; review: Review; onNewGame: () => void }) {
+export function ReviewScreen({
+  game,
+  review,
+  initialFlipped = false,
+  onNewGame,
+}: {
+  game: GameRecord;
+  review: Review;
+  /** Start from Black's side, e.g. when it's the user's own game as Black. */
+  initialFlipped?: boolean;
+  onNewGame: () => void;
+}) {
   const last = game.moves.length;
   const [ply, setPly] = useState(0);
-  const [flipped, setFlipped] = useState(false);
+  const [flipped, setFlipped] = useState(initialFlipped);
   const [tab, setTab] = useState<Tab>("overview");
   const [playing, setPlaying] = useState(false);
   const [animate, setAnimate] = useState(true);
@@ -212,7 +223,7 @@ export function ReviewScreen({ game, review, onNewGame }: { game: GameRecord; re
         <div className="mt-3.5 flex flex-wrap items-center gap-2">
           <button
             onClick={startReview}
-            className="pressable rounded-xl bg-accent px-4 py-2.5 text-[14px] font-semibold text-accent-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_8px_20px_-8px_var(--accent)] hover:brightness-105"
+            className="pressable rounded-xl bg-primary px-4 py-2.5 text-[14px] font-semibold text-primary-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_8px_20px_-8px_var(--primary)] hover:bg-primary-hover"
           >
             Start review
           </button>
@@ -262,7 +273,7 @@ export function ReviewScreen({ game, review, onNewGame }: { game: GameRecord; re
       {/* Phones: Kibby talks above the board */}
       <div className="md:hidden">{coach(true)}</div>
 
-      <section className="w-full md:max-w-[max(360px,calc(100dvh-10.75rem))] md:justify-self-end">
+      <section className="w-full md:max-w-[max(360px,calc(100dvh-7.75rem))] md:justify-self-end">
         <BoardColumn
           game={game}
           ply={ply}

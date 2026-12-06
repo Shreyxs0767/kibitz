@@ -7,14 +7,16 @@ import { AnalysisCancelled, analyseGame, DEPTHS, StockfishEngine, type DepthName
 import { parsePgn, type GameRecord } from "@/lib/game/parse";
 import { OPERA_GAME } from "@/lib/game/samples";
 import { loadOpeningBook } from "@/lib/openings/book";
+import type { Color } from "@/lib/analysis/types";
 import { DemoBoard } from "./DemoBoard";
+import { ImportPanel } from "./ImportPanel";
 import { Owl } from "./Owl";
 import { BoardColumn, ReviewScreen } from "./ReviewScreen";
 
 type Stage =
   | { kind: "input"; error?: string }
-  | { kind: "analysing"; game: GameRecord; done: number; total: number }
-  | { kind: "ready"; game: GameRecord; review: Review };
+  | { kind: "analysing"; game: GameRecord; flipped: boolean; done: number; total: number }
+  | { kind: "ready"; game: GameRecord; flipped: boolean; review: Review };
 
 const DEPTH_INFO: Record<DepthName, string> = {
   fast: "Quick look",
@@ -24,12 +26,12 @@ const DEPTH_INFO: Record<DepthName, string> = {
 
 export function ReviewApp() {
   const [stage, setStage] = useState<Stage>({ kind: "input" });
-  const [pgn, setPgn] = useState("");
   const [depth, setDepth] = useState<DepthName>("standard");
   const engine = useRef<StockfishEngine | null>(null);
   const abort = useRef<AbortController | null>(null);
 
-  async function start(text: string) {
+  async function start(text: string, side: Color | null) {
+    const flipped = side === "b";
     let game: GameRecord;
     try {
       game = parsePgn(text);
@@ -40,17 +42,17 @@ export function ReviewApp() {
     engine.current ??= new StockfishEngine();
     abort.current = new AbortController();
     const total = game.moves.length + (game.ending ? 0 : 1);
-    setStage({ kind: "analysing", game, done: 0, total });
+    setStage({ kind: "analysing", game, flipped, done: 0, total });
     try {
       const [analyses, book] = await Promise.all([
         analyseGame(engine.current, game, {
           depth: DEPTHS[depth],
           signal: abort.current.signal,
-          onProgress: (done, t) => setStage({ kind: "analysing", game, done, total: t }),
+          onProgress: (done, t) => setStage({ kind: "analysing", game, flipped, done, total: t }),
         }),
         loadOpeningBook(),
       ]);
-      setStage({ kind: "ready", game, review: buildReview(game, analyses, book) });
+      setStage({ kind: "ready", game, flipped, review: buildReview(game, analyses, book) });
     } catch (e) {
       setStage(
         e instanceof AnalysisCancelled ? { kind: "input" } : { kind: "input", error: (e as Error).message },
@@ -59,7 +61,7 @@ export function ReviewApp() {
   }
 
   if (stage.kind === "ready")
-    return <ReviewScreen game={stage.game} review={stage.review} onNewGame={() => setStage({ kind: "input" })} />;
+    return <ReviewScreen game={stage.game} review={stage.review} initialFlipped={stage.flipped} onNewGame={() => setStage({ kind: "input" })} />;
 
   if (stage.kind === "analysing")
     return <Analysing stage={stage} depth={depth} onCancel={() => abort.current?.abort()} />;
@@ -67,88 +69,53 @@ export function ReviewApp() {
   return (
     <div className="grid w-full items-center gap-12 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16 lg:py-8">
       <div className="min-w-0">
-        <p className="rise-in text-[13px] font-semibold uppercase tracking-[0.1em] text-accent">Free · Unlimited · Private</p>
-        <h1 className="rise-in mt-3 max-w-[16ch] text-4xl font-semibold leading-[1.05] tracking-tight md:text-5xl" style={{ animationDelay: "60ms" }}>
-          Find out what really happened in your game.
+        <p className="rise-in inline-flex rounded-full border border-line bg-surface-2 px-3 py-1 text-[12px] font-semibold text-muted">
+          Unlimited · No daily cap
+        </p>
+        <h1 className="rise-in mt-4 max-w-[16ch] font-serif text-4xl font-medium leading-[1.05] tracking-tight md:text-[52px]" style={{ animationDelay: "60ms" }}>
+          Free Game Review
         </h1>
         <p className="rise-in mt-4 max-w-[52ch] text-[16px] leading-relaxed text-muted" style={{ animationDelay: "120ms" }}>
-          Paste any game. Stockfish 19 checks every move right here on your device and Kibby explains each one
-          in plain English. No account, no daily limit.
+          Bring a game from Chess.com, Lichess or a PGN. Stockfish 19 checks every move right here on your
+          device and Kibby explains each one in plain English. No account, no daily limit.
         </p>
 
-        <form
-          className="rise-in card mt-8 space-y-5 rounded-3xl p-4 sm:p-6"
-          style={{ animationDelay: "180ms" }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            start(pgn);
-          }}
-        >
-          <div className="flex flex-col gap-2">
-            <label htmlFor="pgn" className="text-[14px] font-semibold">
-              Your game (PGN)
-            </label>
-            <textarea
-              id="pgn"
-              value={pgn}
-              onChange={(e) => setPgn(e.target.value)}
-              rows={6}
-              placeholder={'[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Nf3 …'}
-              className="w-full resize-y rounded-2xl border border-line bg-surface-2 p-3.5 font-mono text-[13px] leading-relaxed outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)]"
-              aria-invalid={!!stage.error}
-              aria-describedby={stage.error ? "pgn-error" : "pgn-help"}
-            />
-            {stage.error ? (
-              <p id="pgn-error" className="text-[13px]" style={{ color: "var(--l-blunder)" }}>
-                {stage.error}
+        <div className="rise-in card mt-8 rounded-3xl p-4 sm:p-6" style={{ animationDelay: "180ms" }}>
+          <ImportPanel onReview={(text, side) => start(text, side)} error={stage.error}>
+            <fieldset className="border-t border-line pt-5">
+              <legend className="sr-only">Depth</legend>
+              <p aria-hidden className="mb-2 text-[14px] font-semibold">
+                Depth
               </p>
-            ) : (
-              <p id="pgn-help" className="text-[13px] text-faint">
-                On Chess.com: open the game, then Share → PGN → Copy.
-              </p>
-            )}
-          </div>
-
-          <fieldset>
-            <legend className="mb-2 text-[14px] font-semibold">Depth</legend>
-            <div className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1">
-              {(Object.keys(DEPTHS) as DepthName[]).map((d) => (
-                <button
-                  type="button"
-                  key={d}
-                  onClick={() => setDepth(d)}
-                  aria-pressed={depth === d}
-                  className={`pressable rounded-xl px-3 py-2 text-left ${
-                    depth === d ? "bg-surface-3 shadow-[inset_0_1px_0_var(--highlight)]" : "hover:bg-surface-3/50"
-                  }`}
-                >
-                  <span className="block text-[14px] font-semibold capitalize">{d}</span>
-                  <span className="block text-[12px] text-faint">{DEPTH_INFO[d]}</span>
-                </button>
-              ))}
-            </div>
-          </fieldset>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="submit"
-              disabled={!pgn.trim()}
-              className="pressable rounded-xl bg-accent px-5 py-3 text-[15px] font-semibold text-accent-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_10px_24px_-10px_var(--accent)] hover:brightness-105 disabled:opacity-40 disabled:shadow-none"
-            >
-              Review game
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setPgn(OPERA_GAME);
-                start(OPERA_GAME);
-              }}
-              className="pressable rounded-xl px-4 py-3 text-[15px] font-medium text-muted hover:bg-surface-2 hover:text-text"
-            >
-              Try a famous game
-            </button>
-          </div>
-        </form>
+              <div className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1">
+                {(Object.keys(DEPTHS) as DepthName[]).map((d) => (
+                  <button
+                    type="button"
+                    key={d}
+                    onClick={() => setDepth(d)}
+                    aria-pressed={depth === d}
+                    className={`pressable rounded-xl px-3 py-2 text-left ${
+                      depth === d ? "bg-surface-3 shadow-[inset_0_1px_0_var(--highlight)]" : "hover:bg-surface-3/50"
+                    }`}
+                  >
+                    <span className="block text-[14px] font-semibold capitalize">{d}</span>
+                    <span className="block text-[12px] text-faint">{DEPTH_INFO[d]}</span>
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+            <p className="text-[13px] text-faint">
+              No game handy?{" "}
+              <button
+                type="button"
+                onClick={() => start(OPERA_GAME, null)}
+                className="font-semibold text-accent underline-offset-4 hover:underline"
+              >
+                Try a famous game
+              </button>
+            </p>
+          </ImportPanel>
+        </div>
       </div>
 
       <div className="rise-in mx-auto w-full max-w-[440px] px-4 pb-8 lg:max-w-[520px]" style={{ animationDelay: "240ms" }}>
@@ -176,8 +143,8 @@ function Analysing({
   const current = done < game.moves.length ? `${Math.floor(cm.ply / 2) + 1}${cm.color === "w" ? "." : "…"}${cm.san}` : null;
   return (
     <div className="grid w-full items-start gap-4 md:grid-cols-[minmax(0,1fr)_340px] md:gap-5 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-7">
-      <section className="w-full md:max-w-[max(360px,calc(100dvh-10.75rem))] md:justify-self-end">
-        <BoardColumn game={game} ply={ply} flipped={false} frames={frames} />
+      <section className="w-full md:max-w-[max(360px,calc(100dvh-7.75rem))] md:justify-self-end">
+        <BoardColumn game={game} ply={ply} flipped={stage.flipped} frames={frames} />
       </section>
       <aside className="card rounded-3xl p-5" aria-live="polite">
         <div className="flex items-center gap-3">

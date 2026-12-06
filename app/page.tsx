@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-// The landing page comes in Phase 4. Until then, the home page opens the review tool.
+// The 3D landing page comes in redesign step 2. Until then, / opens the Home dashboard.
 export default function Home() {
-  redirect("/review");
+  redirect("/home");
 }

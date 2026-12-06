@@ -10,7 +10,8 @@ because it includes the Stockfish chess engine.
   https://github.com/lichess-org/chess-openings
 - **Win % and accuracy formulas** — adapted from Lichess (https://lichess.org/page/accuracy).
 - **chess.js** — move rules and PGN parsing, BSD-2-Clause. https://github.com/jhlywa/chess.js
-- **Chess.com Published-Data API** — game import (added in Phase 3).
+- **Chess.com Published-Data API** — importing recent games by username. https://www.chess.com/news/view/published-data-api
+- **Lichess API** — importing games by link or username. https://lichess.org/api
 - **Chess pieces** — "Cburnett" set by Colin M.L. Burnett, CC BY-SA 3.0 (via Lichess). https://github.com/lichess-org/lila/tree/master/public/piece/cburnett
 
 - **React Bits** — CountUp component (MIT + Commons Clause). https://reactbits.dev

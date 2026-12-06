@@ -13,11 +13,11 @@ export function LogoMark({ size = 28 }: { size?: number }) {
   );
 }
 
-export function Wordmark() {
+export function Wordmark({ showName = true }: { showName?: boolean }) {
   return (
-    <span className="flex items-center gap-2">
-      <LogoMark size={26} />
-      <span className="text-[17px] font-semibold tracking-tight">Kibitz</span>
+    <span className="flex items-center gap-2.5">
+      <LogoMark size={28} />
+      {showName && <span className="font-serif text-[21px] font-medium leading-none tracking-tight">Kibitz</span>}
     </span>
   );
 }

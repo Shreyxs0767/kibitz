@@ -54,7 +54,7 @@ export function Controls({
         onClick={onPlay}
         aria-label={playing ? "Pause (Space)" : "Play (Space)"}
         title={playing ? "Pause (Space)" : "Play (Space)"}
-        className="pressable grid h-11 w-14 shrink-0 place-items-center rounded-xl bg-accent text-accent-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.35),0_6px_16px_-6px_var(--accent)] hover:brightness-105"
+        className="pressable grid h-11 w-14 shrink-0 place-items-center rounded-xl bg-primary text-primary-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_6px_16px_-6px_var(--primary)] hover:bg-primary-hover"
       >
         {playing ? <Pause size={20} weight="fill" /> : <Play size={20} weight="fill" />}
       </button>

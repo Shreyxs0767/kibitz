@@ -1,5 +1,5 @@
 /**
- * Fixed decorative background: a soft saffron glow and fine grain.
+ * Fixed decorative background: a soft gold and felt-green glow and fine grain.
  * Sits behind everything and never scrolls or takes clicks.
  */
 export function Backdrop() {
@@ -11,7 +11,7 @@ export function Backdrop() {
       />
       <div
         className="absolute -bottom-[30%] -right-[10%] h-[70vh] w-[60vw] rounded-full opacity-40 blur-[120px]"
-        style={{ background: "radial-gradient(closest-side, rgb(75 130 230 / 0.10), transparent)" }}
+        style={{ background: "radial-gradient(closest-side, var(--primary-soft), transparent)" }}
       />
       <svg className="absolute inset-0 h-full w-full opacity-[0.035] mix-blend-overlay">
         <filter id="grain">
