@@ -26,8 +26,8 @@ import { WhyFree } from "./WhyFree";
 
 const ease = [0.23, 1, 0.32, 1] as const;
 const rise = (i: number) => ({
-  initial: { opacity: 0, y: 18, filter: "blur(4px)" },
-  animate: { opacity: 1, y: 0, filter: "blur(0px)" },
+  initial: { opacity: 0, y: 18 },
+  animate: { opacity: 1, y: 0 },
   transition: { duration: 0.6, delay: 0.05 + i * 0.06, ease },
 });
 
@@ -134,7 +134,7 @@ export function HomeDashboard() {
             {mounted ? greeting() : "Welcome"}
             {mounted && name ? (
               <>
-                , <em className="text-accent">{name}</em>.
+                , {name}.
               </>
             ) : (
               "."
@@ -154,7 +154,7 @@ export function HomeDashboard() {
           {linked && games?.[0] ? (
             <FeaturedGame game={games[0]} side={sideIn(games[0])} onAnalyze={analyze} />
           ) : (
-            <SpotlightCard tilt className="h-full p-6 md:p-8">
+            <SpotlightCard className="h-full p-6 md:p-8">
               <div className="flex h-full flex-col gap-8 sm:flex-row">
                 <div className="flex flex-1 flex-col">
                   <span className="inline-flex self-start rounded-full bg-accent-soft px-3 py-1 text-[12px] font-semibold text-accent">Start here</span>
@@ -242,7 +242,7 @@ export function HomeDashboard() {
           <DailyPuzzleCard />
         </motion.div>
         <motion.div {...rise(5)}>
-          <SpotlightCard href="/puzzles/mistakes" tilt className="flex h-full flex-col p-6">
+          <SpotlightCard href="/puzzles/mistakes" className="flex h-full flex-col p-6">
             <FeatureIcon icon={PuzzlePiece} tone="red" />
             <h3 className="mt-4 font-serif text-[24px] font-medium">Your mistakes</h3>
             <p className="mt-1 text-[14px] leading-relaxed text-muted">
@@ -265,7 +265,7 @@ export function HomeDashboard() {
           </SpotlightCard>
         </motion.div>
         <motion.div {...rise(6)}>
-          <SpotlightCard href={`/play?bot=${bot.id}`} tilt className="flex h-full flex-col p-6">
+          <SpotlightCard href={`/play?bot=${bot.id}`} className="flex h-full flex-col p-6">
             <FeatureIcon icon={Robot} tone="green" />
             <h3 className="mt-4 font-serif text-[24px] font-medium">Play a bot</h3>
             <p className="mt-1 text-[14px] leading-relaxed text-muted">A good match for you right now:</p>
@@ -294,7 +294,7 @@ function FeaturedGame({ game, side, onAnalyze }: { game: GameSummary; side: "w" 
   const o = outcome ? OUTCOME[outcome] : null;
   const opp = side === "b" ? game.white : game.black;
   return (
-    <SpotlightCard tilt className="h-full p-6 md:p-8">
+    <SpotlightCard className="h-full p-6 md:p-8">
       <div className="flex h-full flex-col gap-8 sm:flex-row sm:items-center">
         <div className="flex flex-1 flex-col self-stretch">
           <span className="inline-flex items-center gap-2 self-start rounded-full bg-surface-2 px-3 py-1 text-[12px] font-semibold text-muted">
@@ -354,7 +354,7 @@ function GameCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: index * 0.05, ease }}
     >
-      <SpotlightCard tilt className="group flex h-full flex-col p-3.5">
+      <SpotlightCard className="group flex h-full flex-col p-3.5">
         {end && <MiniBoard fen={end.fen} flipped={side === "b"} lastMove={end.last} />}
         <div className="mt-3.5 flex items-center gap-2.5 px-1">
           {o && (
@@ -398,7 +398,7 @@ function DailyPuzzleCard() {
     return () => ctrl.abort();
   }, []);
   return (
-    <SpotlightCard href="/puzzles/daily" tilt className="flex h-full flex-col p-6">
+    <SpotlightCard href="/puzzles/daily" className="flex h-full flex-col p-6">
       <div className="flex items-start justify-between">
         <FeatureIcon icon={CalendarStar} tone="gold" />
         {puzzle && <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[12px] font-semibold text-muted">Rated {puzzle.rating}</span>}

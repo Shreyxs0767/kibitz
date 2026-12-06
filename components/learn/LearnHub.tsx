@@ -25,7 +25,7 @@ export function LearnHub() {
       <motion.div {...rise(0)}>
         <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Learn</p>
         <h1 className="mt-2 font-serif text-[42px] font-medium leading-[1.04] tracking-tight md:text-[52px]">
-          Study like the <em className="text-[#f1cd76]">masters</em>.
+          Study like the masters.
         </h1>
         <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-muted">
           See what grandmasters play in any position, replay the most famous games ever, look up any chess word, and find out what your rating means elsewhere.
@@ -34,7 +34,7 @@ export function LearnHub() {
 
       <div className="grid gap-4 lg:grid-cols-[1.35fr_1fr]">
         <motion.div {...rise(1)} className="lg:row-span-2">
-          <SpotlightCard href="/learn/openings" tilt className="flex h-full flex-col gap-6 p-6 sm:flex-row lg:flex-col">
+          <SpotlightCard href="/learn/openings" className="flex h-full flex-col gap-6 p-6 sm:flex-row lg:flex-col">
             <div className="flex-1">
               <FeatureIcon icon={BookOpen} tone="blue" />
               <h2 className="mt-4 font-serif text-[30px] font-medium leading-tight">Openings explorer</h2>
@@ -52,7 +52,7 @@ export function LearnHub() {
         </motion.div>
 
         <motion.div {...rise(2)}>
-          <SpotlightCard href="/learn/classics" tilt className="flex h-full items-center gap-5 p-6">
+          <SpotlightCard href="/learn/classics" className="flex h-full items-center gap-5 p-6">
             <div className="min-w-0 flex-1">
               <FeatureIcon icon={Crown} tone="violet" />
               <h2 className="mt-4 font-serif text-[25px] font-medium leading-tight">Classic games</h2>
@@ -68,7 +68,7 @@ export function LearnHub() {
         </motion.div>
 
         <motion.div {...rise(3)}>
-          <SpotlightCard href="/learn/ratings" tilt className="relative flex h-full flex-col overflow-hidden p-6">
+          <SpotlightCard href="/learn/ratings" className="relative flex h-full flex-col overflow-hidden p-6">
             <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.26),transparent_70%)]" />
             <FeatureIcon icon={ArrowsLeftRight} tone="teal" />
             <h2 className="mt-4 font-serif text-[25px] font-medium leading-tight">Rating converter</h2>

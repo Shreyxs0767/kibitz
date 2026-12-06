@@ -17,7 +17,7 @@ export function RatingConverter() {
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}>
         <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Rating converter</p>
         <h1 className="mt-2 font-serif text-[42px] font-medium leading-[1.04] tracking-tight md:text-[52px]">
-          What&apos;s my rating <em className="text-[#f1cd76]">over there</em>?
+          What&apos;s my rating over there?
         </h1>
         <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-muted">
           Every site has its own scale. Enter a rating and see roughly where the same strength lands elsewhere.
@@ -78,9 +78,9 @@ export function RatingConverter() {
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.p
                     key={out ?? "none"}
-                    initial={{ y: 22, opacity: 0, filter: "blur(3px)" }}
-                    animate={{ y: 0, opacity: 1, filter: "blur(0px)" }}
-                    exit={{ y: -22, opacity: 0, filter: "blur(3px)" }}
+                    initial={{ y: 22, opacity: 0 }}
+                    animate={{ y: 0, opacity: 1 }}
+                    exit={{ y: -22, opacity: 0 }}
                     transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
                     className="font-mono text-[36px] font-semibold leading-none tabular-nums"
                   >
