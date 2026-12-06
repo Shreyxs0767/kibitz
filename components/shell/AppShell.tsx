@@ -1,5 +1,6 @@
 "use client";
 
+import { MagnifyingGlass } from "@phosphor-icons/react";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -11,6 +12,7 @@ import { startCloudSync } from "@/lib/cloud";
 import { useProfile, useStats } from "@/lib/profile";
 import { play, warmSounds } from "@/lib/sound";
 import { isActive, isBoardPage, NAV } from "./nav";
+import { openQuickSearch, QuickSearch } from "./QuickSearch";
 
 const pill = { type: "spring", duration: 0.4, bounce: 0.18 } as const;
 
@@ -34,6 +36,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main className="flex w-full flex-1 flex-col px-4 pb-24 pt-4 md:px-7 md:pb-8 md:pt-6">{children}</main>
       </div>
       <MobileTabs pathname={pathname} />
+      <QuickSearch />
     </div>
   );
 }
@@ -84,6 +87,18 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
           </span>
         )}
       </Link>
+
+      <button
+        type="button"
+        onClick={openQuickSearch}
+        aria-label="Search Kibitz (Command K)"
+        title="Search (⌘K)"
+        className={`pressable mb-4 flex h-11 items-center gap-3 rounded-2xl border border-line bg-surface-2/50 px-3 text-[14px] text-muted hover:text-text ${align}`}
+      >
+        <MagnifyingGlass size={19} className="shrink-0" />
+        <span className={rail ? "sr-only" : "hidden flex-1 text-left xl:block"}>Search</span>
+        <kbd className={rail ? "hidden" : "hidden rounded-md bg-surface-3 px-1.5 py-0.5 font-mono text-[11px] text-faint xl:block"}>⌘K</kbd>
+      </button>
 
       <LayoutGroup id="sidebar">
         <nav className="flex flex-col gap-1.5">
@@ -168,6 +183,9 @@ function MobileTopBar() {
         <Wordmark />
       </Link>
       <div className="flex items-center gap-1">
+        <button type="button" onClick={openQuickSearch} aria-label="Search Kibitz" className="pressable grid h-9 w-9 place-items-center rounded-full text-muted hover:text-text">
+          <MagnifyingGlass size={19} />
+        </button>
         <SoundToggle />
         <ThemeToggle />
         <Link href="/profile" aria-label="Your profile" className="pressable ml-1 rounded-full">

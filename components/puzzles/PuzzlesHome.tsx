@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowRight, Brain, CalendarStar, Crown, Fire, Lightning, PuzzlePiece, Shuffle, Sword, Target, Trophy } from "@phosphor-icons/react";
+import { ArrowRight, Brain, MagnifyingGlass, CalendarStar, Crown, Fire, Lightning, PuzzlePiece, Shuffle, Sword, Target, Trophy } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
 import { FeatureIcon } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { useMistakes, useStats } from "@/lib/profile";
-import { fetchDaily, THEMES, type Puzzle } from "@/lib/puzzles/lichess";
+import { fetchDaily, THEME_GROUPS, THEMES, type Puzzle, type ThemeGroup } from "@/lib/puzzles/lichess";
 
 const ICONS: Record<string, ReactNode> = {
   mateIn1: <Crown size={20} weight="duotone" />,
@@ -18,6 +18,15 @@ const ICONS: Record<string, ReactNode> = {
   skewer: <Target size={20} weight="duotone" />,
   sacrifice: <Fire size={20} weight="duotone" />,
   mix: <Shuffle size={20} weight="duotone" />,
+};
+
+const GROUP_ICONS: Record<ThemeGroup, ReactNode> = {
+  Tactics: <Sword size={20} weight="duotone" />,
+  Checkmates: <Crown size={20} weight="duotone" />,
+  Strategy: <Brain size={20} weight="duotone" />,
+  "Pawns and special moves": <PuzzlePiece size={20} weight="duotone" />,
+  Endgames: <Trophy size={20} weight="duotone" />,
+  "Phase and length": <Target size={20} weight="duotone" />,
 };
 
 const rise = (i: number) => ({
@@ -31,6 +40,9 @@ export function PuzzlesHome() {
   const mistakes = useMistakes();
   const open = mistakes.filter((m) => !m.solved).length;
   const [daily, setDaily] = useState<Puzzle | null>(null);
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const shown = THEMES.filter((t) => t.group && `${t.name} ${t.blurb} ${t.group}`.toLowerCase().includes(q));
 
   useEffect(() => {
     const ac = new AbortController();
@@ -121,23 +133,49 @@ export function PuzzlesHome() {
 
       {/* Themes */}
       <section>
-        <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="font-serif text-[28px] font-medium">By theme</h2>
-          <p className="text-[13px] text-muted">From the free Lichess puzzle database</p>
+        <div className="mb-2 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-serif text-[28px] font-medium">By theme</h2>
+            <p className="text-[13px] text-muted">{THEMES.length - 1} themes from the free Lichess puzzle database</p>
+          </div>
+          <label className="glass flex h-11 w-full items-center gap-2 rounded-xl px-3.5 sm:w-[280px]">
+            <MagnifyingGlass size={17} className="shrink-0 text-faint" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Find a theme: fork, smothered…"
+              aria-label="Find a puzzle theme"
+              className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
+            />
+          </label>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {THEMES.filter((t) => t.id !== "mix").map((t, i) => (
-            <motion.div key={t.id} {...rise(5 + i * 0.5)}>
-              <SpotlightCard href={`/puzzles/${t.id}`} className="group flex h-full flex-col p-4">
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-surface-2 text-[#f1cd76] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]">
-                  {ICONS[t.id] ?? <PuzzlePiece size={20} weight="duotone" />}
-                </span>
-                <p className="mt-3 text-[15px] font-semibold">{t.name}</p>
-                <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{t.blurb}</p>
-              </SpotlightCard>
-            </motion.div>
-          ))}
-        </div>
+        {THEME_GROUPS.map((g) => {
+          const list = shown.filter((t) => t.group === g);
+          if (!list.length) return null;
+          return (
+            <div key={g} className="mt-6">
+              <h3 className="mb-3 flex items-center gap-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-[#f1cd76]">
+                {GROUP_ICONS[g]} {g} <span className="font-mono text-faint">{list.length}</span>
+              </h3>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {list.map((t) => (
+                  <SpotlightCard key={t.id} href={`/puzzles/${t.id}`} className="group flex h-full flex-col p-4">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-surface-2 text-[#f1cd76] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]">
+                      {ICONS[t.id] ?? GROUP_ICONS[g]}
+                    </span>
+                    <p className="mt-3 text-[15px] font-semibold">{t.name}</p>
+                    <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{t.blurb}</p>
+                  </SpotlightCard>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+        {shown.length === 0 && (
+          <p className="mt-6 rounded-2xl bg-surface-2 px-5 py-8 text-center text-[14px] text-muted">
+            No theme matches &ldquo;{query}&rdquo;. Try &ldquo;mate&rdquo;, &ldquo;pin&rdquo; or &ldquo;endgame&rdquo;.
+          </p>
+        )}
       </section>
     </div>
   );

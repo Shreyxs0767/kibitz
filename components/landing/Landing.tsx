@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ChalkboardTeacher, Check, Lightning, MagnifyingGlass, PuzzlePiece, Robot, ShieldCheck, X } from "@phosphor-icons/react";
+import { ArrowRight, CaretDown, ChalkboardTeacher, Check, Lightning, MagnifyingGlass, PuzzlePiece, Robot, ShieldCheck, X } from "@phosphor-icons/react";
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -139,6 +139,7 @@ export function Landing() {
 
       <Features />
       <Compare />
+      <Faq />
       <FinalCta />
       <Footer />
     </div>
@@ -193,6 +194,9 @@ function LandingNav() {
           </a>
           <a href="#free" className="transition-colors hover:text-text">
             Why free
+          </a>
+          <a href="#faq" className="transition-colors hover:text-text">
+            FAQ
           </a>
           <Link href="/puzzles" className="transition-colors hover:text-text">
             Puzzles
@@ -356,6 +360,36 @@ function Compare() {
             </div>
           ))}
         </motion.div>
+      </div>
+    </section>
+  );
+}
+
+const FAQ: [string, string][] = [
+  ["Is Kibitz really free?", "Yes. Game reviews, puzzles, bots, the coach and the openings explorer are all free with no daily limit. There is no paid plan."],
+  ["Do I need an account?", "No. Everything works straight away and your progress is saved in your browser. You can sign in with your email to sync it across devices."],
+  ["Where can I import games from?", "Chess.com and Lichess (just type your username), or paste any PGN. You can also replay famous classic games."],
+  ["How accurate is the review?", "Kibitz runs Stockfish 19, the strongest free engine, right on your device. You choose how deep it thinks."],
+  ["Does Coach Kibby really talk?", "Yes. Kibby reads every comment and lesson aloud using your browser's built-in voice. Tap the speaker under Kibby's face to mute it."],
+  ["Where do the puzzles come from?", "From the free Lichess puzzle database: real positions from real games, in 69 themes. Your own mistakes become puzzles too."],
+  ["Does it work on my phone?", "Yes. Every page works on phones, tablets and laptops."],
+];
+
+function Faq() {
+  return (
+    <section id="faq" className="mx-auto max-w-[860px] px-5 pb-28">
+      <Eyebrow>Questions</Eyebrow>
+      <h2 className="mt-3 font-serif text-[36px] font-medium leading-tight tracking-tight md:text-[46px]">Good to know</h2>
+      <div className="mt-8 divide-y divide-line rounded-3xl border border-line bg-surface/60">
+        {FAQ.map(([q, a]) => (
+          <details key={q} className="group px-6 [&_summary::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-semibold">
+              {q}
+              <CaretDown size={18} weight="bold" className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" />
+            </summary>
+            <p className="-mt-1 pb-5 text-[15px] leading-relaxed text-muted">{a}</p>
+          </details>
+        ))}
       </div>
     </section>
   );

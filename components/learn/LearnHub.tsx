@@ -1,9 +1,10 @@
 "use client";
 
-import { ArrowRight, ArrowsLeftRight, BookOpen, Crown } from "@phosphor-icons/react";
+import { ArrowRight, ArrowsLeftRight, BookOpen, Crown, Notebook } from "@phosphor-icons/react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
+import { GLOSSARY } from "@/lib/learn/glossary";
 import { FeatureIcon } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 
@@ -27,7 +28,7 @@ export function LearnHub() {
           Study like the <em className="text-[#f1cd76]">masters</em>.
         </h1>
         <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-muted">
-          See what grandmasters play in any position, replay the most famous games ever, and find out what your rating means elsewhere.
+          See what grandmasters play in any position, replay the most famous games ever, look up any chess word, and find out what your rating means elsewhere.
         </p>
       </motion.div>
 
@@ -78,6 +79,24 @@ export function LearnHub() {
               <span className="rounded-lg bg-surface-2 px-2.5 py-1.5 text-[#f1cd76]">≈1650</span>
             </div>
             <Go>Convert a rating</Go>
+          </SpotlightCard>
+        </motion.div>
+
+        <motion.div {...rise(4)} className="lg:col-span-2">
+          <SpotlightCard href="/learn/glossary" className="flex h-full flex-wrap items-center gap-5 p-6">
+            <FeatureIcon icon={Notebook} tone="orange" />
+            <div className="min-w-0 flex-1">
+              <h2 className="font-serif text-[25px] font-medium leading-tight">Chess glossary</h2>
+              <p className="mt-1 text-[14px] leading-relaxed text-muted">
+                {GLOSSARY.length} chess words in plain English, from en passant to zugzwang, with puzzles to practise each tactic.
+              </p>
+            </div>
+            <div className="hidden gap-2 md:flex">
+              {["Fork", "Pin", "Zugzwang"].map((w) => (
+                <span key={w} className="rounded-lg bg-surface-2 px-2.5 py-1.5 text-[13px] text-muted">{w}</span>
+              ))}
+            </div>
+            <ArrowRight size={18} weight="bold" className="text-[#f1cd76]" />
           </SpotlightCard>
         </motion.div>
       </div>
