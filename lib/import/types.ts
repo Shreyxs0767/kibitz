@@ -1,6 +1,6 @@
 import type { Color } from "@/lib/analysis/types";
 
-export type GameSource = "chesscom" | "lichess" | "pgn";
+export type GameSource = "chesscom" | "lichess" | "pgn" | "kibitz";
 export type GameResult = "1-0" | "0-1" | "1/2-1/2" | "*";
 
 /** One game in a list the user picks from. */

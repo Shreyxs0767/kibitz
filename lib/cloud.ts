@@ -2,7 +2,7 @@
 
 import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import { useSyncExternalStore } from "react";
-import { mistakesStore, profileStore, statsStore, type Profile, type SavedMistake, type Stats } from "@/lib/profile";
+import { mistakesStore, NO_SCORE, profileStore, statsStore, type Profile, type SavedMistake, type Score, type Stats } from "@/lib/profile";
 
 /**
  * Optional sign-in with Supabase. When signed in, your profile, stats and saved
@@ -26,7 +26,7 @@ export interface CloudData {
 export function mergeData(local: CloudData, remote: Partial<CloudData> | null): CloudData {
   if (!remote) return local;
   const l = local.stats;
-  const r: Stats = { ...l, ...remote.stats, bot: { ...l.bot, ...remote.stats?.bot } };
+  const r: Stats = { ...l, ...remote.stats, bot: { ...l.bot, ...remote.stats?.bot }, bots: remote.stats?.bots ?? {} };
   const played = (s: Stats) => s.puzzlesSolved + s.puzzlesFailed;
   // Rating and streak belong together, so take both from whichever side has played more puzzles
   const lead = played(l) > played(r) ? l : r;
@@ -47,11 +47,20 @@ export function mergeData(local: CloudData, remote: Partial<CloudData> | null): 
       puzzlesFailed: Math.max(l.puzzlesFailed, r.puzzlesFailed),
       streak: lead.streak,
       bestDash: Math.max(l.bestDash, r.bestDash),
-      bot: { won: Math.max(l.bot.won, r.bot.won), lost: Math.max(l.bot.lost, r.bot.lost), drawn: Math.max(l.bot.drawn, r.bot.drawn) },
+      bot: maxScore(l.bot, r.bot),
+      bots: Object.fromEntries(
+        [...new Set([...Object.keys(l.bots), ...Object.keys(r.bots)])].map((id) => [id, maxScore(l.bots[id], r.bots[id])]),
+      ),
     },
     mistakes: [...byId.values()].sort((a, b) => b.date - a.date).slice(0, 300),
   };
 }
+
+const maxScore = (a: Score = NO_SCORE, b: Score = NO_SCORE): Score => ({
+  won: Math.max(a.won, b.won),
+  lost: Math.max(a.lost, b.lost),
+  drawn: Math.max(a.drawn, b.drawn),
+});
 
 let client: SupabaseClient | null = null;
 // Implicit flow: the sign-in link lands back on the page with the session in the URL, no server route needed

@@ -31,16 +31,19 @@ const rated = (p: { name: string; rating?: number }) => (p.rating ? `${p.name} (
 export function GameList({
   games,
   username,
+  sideOf = (g) => colorOf(g, username),
   onPick,
 }: {
   games: GameSummary[];
   username?: string;
+  /** Which colour the user had, when the name alone can't tell (bot games). */
+  sideOf?: (game: GameSummary) => Color | null;
   onPick: (game: GameSummary, side: Color | null) => void;
 }) {
   return (
     <ul className="quiet-scroll -mx-1 max-h-[340px] space-y-1 overflow-y-auto px-1" aria-label="Games">
       {games.map((g, i) => {
-        const side = colorOf(g, username);
+        const side = sideOf(g);
         const outcome = side ? outcomeFor(g.result, side) : null;
         const o = outcome ? OUTCOME[outcome] : null;
         const meta = [g.speed && g.speed[0].toUpperCase() + g.speed.slice(1), when(g.playedAt), g.opening].filter(Boolean);

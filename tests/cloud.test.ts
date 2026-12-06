@@ -10,6 +10,7 @@ const stats = (over: Partial<Stats> = {}): Stats => ({
   streak: 0,
   bestDash: 0,
   bot: { won: 0, lost: 0, drawn: 0 },
+  bots: {},
   ...over,
 });
 
@@ -41,6 +42,19 @@ describe("mergeData", () => {
     expect(merged.stats.reviews).toBe(5);
     expect(merged.stats.bestDash).toBe(14);
     expect(merged.stats.bot).toEqual({ won: 3, lost: 4, drawn: 2 });
+  });
+
+  it("keeps each bot's score separately, from older accounts too", () => {
+    const merged = mergeData(
+      data({ stats: stats({ bots: { ava: { won: 2, lost: 0, drawn: 0 }, max: { won: 0, lost: 1, drawn: 0 } } }) }),
+      { stats: { ...stats({ bots: { ava: { won: 1, lost: 3, drawn: 1 } } }) } },
+    );
+    expect(merged.stats.bots).toEqual({ ava: { won: 2, lost: 3, drawn: 1 }, max: { won: 0, lost: 1, drawn: 0 } });
+    const old = { ...stats() } as Partial<Stats>;
+    delete old.bots;
+    expect(mergeData(data({ stats: stats({ bots: { ava: { won: 1, lost: 0, drawn: 0 } } }) }), { stats: old as Stats }).stats.bots).toEqual({
+      ava: { won: 1, lost: 0, drawn: 0 },
+    });
   });
 
   it("takes rating and streak from the side that has played more puzzles", () => {

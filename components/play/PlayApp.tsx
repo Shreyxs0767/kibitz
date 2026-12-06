@@ -23,7 +23,7 @@ import { BotAvatar } from "./BotAvatar";
 
 export { BotAvatar };
 import { queueReview } from "@/lib/handoff";
-import { profileStore, statsStore, useStats } from "@/lib/profile";
+import { NO_SCORE, profileStore, recordBotGame, useStats } from "@/lib/profile";
 import { play } from "@/lib/sound";
 
 type Mode = "bot" | "pass";
@@ -149,6 +149,11 @@ function Setup({
                           <BotAvatar bot={b} size={64} className="transition-transform duration-300 group-hover:scale-105" />
                           <p className="mt-2.5 w-full truncate text-[14px] font-semibold">{b.name}</p>
                           <p className="mt-1 rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[12px] tabular-nums text-muted">{b.rating}</p>
+                          {stats.bots[b.id] && (
+                            <p className="mt-1.5 font-mono text-[11px] tabular-nums text-faint" aria-label={`Your score: ${stats.bots[b.id].won} won, ${stats.bots[b.id].drawn} drawn, ${stats.bots[b.id].lost} lost`}>
+                              {stats.bots[b.id].won}W {stats.bots[b.id].drawn}D {stats.bots[b.id].lost}L
+                            </p>
+                          )}
                         </motion.button>
                       );
                     })}
@@ -181,16 +186,14 @@ function Setup({
           >
             {mode === "bot" ? (
               <>
-                <div className="drift">
-                  <BotAvatar bot={bot} size={112} />
-                </div>
+                <BotAvatar bot={bot} size={112} />
                 <h2 className="mt-4 font-serif text-[30px] font-medium leading-none">{bot.name}</h2>
                 <p className="mt-2 font-mono text-[13px] text-[#f1cd76]">Rating {bot.rating}</p>
                 <p className="mt-3 max-w-[32ch] text-[14px] leading-relaxed text-muted">{bot.blurb}</p>
               </>
             ) : (
               <>
-                <div className="drift grid h-24 w-24 place-items-center rounded-[30px] bg-gradient-to-br from-[#f1cd76] to-[#3f9459] text-white shadow-xl">
+                <div className="grid h-24 w-24 place-items-center rounded-[30px] bg-gradient-to-br from-[#f1cd76] to-[#3f9459] text-white shadow-xl">
                   <UsersThree size={44} weight="duotone" />
                 </div>
                 <h2 className="mt-4 font-serif text-[30px] font-medium leading-none">Pass &amp; play</h2>
@@ -232,11 +235,13 @@ function Setup({
         </button>
 
         {mode === "bot" && (
-          <div className="mt-5 grid grid-cols-3 gap-2 border-t border-line pt-4 text-center">
+          <div className="mt-5 border-t border-line pt-4">
+          <p className="mb-2 text-center text-[12px] font-semibold text-muted">Your score vs {bot.name}</p>
+          <div className="grid grid-cols-3 gap-2 text-center">
             {[
-              ["Won", stats.bot.won, "var(--l-best)"],
-              ["Drawn", stats.bot.drawn, "var(--muted)"],
-              ["Lost", stats.bot.lost, "var(--l-blunder)"],
+              ["Won", (stats.bots[bot.id] ?? NO_SCORE).won, "var(--l-best)"],
+              ["Drawn", (stats.bots[bot.id] ?? NO_SCORE).drawn, "var(--muted)"],
+              ["Lost", (stats.bots[bot.id] ?? NO_SCORE).lost, "var(--l-blunder)"],
             ].map(([label, n, c]) => (
               <div key={label as string}>
                 <p className="font-mono text-[20px] font-semibold tabular-nums" style={{ color: c as string }}>
@@ -245,6 +250,7 @@ function Setup({
                 <p className="text-[11px] uppercase tracking-[0.08em] text-faint">{label}</p>
               </div>
             ))}
+          </div>
           </div>
         )}
       </aside>
@@ -316,17 +322,6 @@ function Game({
 
   useEffect(() => () => engine.current?.stop(), []);
 
-  // Record the result once
-  const recorded = useRef(false);
-  useEffect(() => {
-    if (!result || recorded.current) return;
-    recorded.current = true;
-    if (!vsBot) return;
-    const key = result.winner === null ? "drawn" : result.winner === user ? "won" : "lost";
-    statsStore.set((s) => ({ ...s, bot: { ...s.bot, [key]: s.bot[key] + 1 } }));
-    setTimeout(() => play(key === "won" ? "sparkle" : "end"), 350);
-  }, [result, vsBot, user]);
-
   const flipped = (vsBot ? user === "b" : false) !== flip;
   const canInput = !result && !botTurn;
   const input = canInput ? game.inputFor(vsBot ? [user] : ["w", "b"]) : null;
@@ -342,7 +337,7 @@ function Game({
 
   const resultTag = !result ? "*" : result.winner === null ? "1/2-1/2" : result.winner === "w" ? "1-0" : "0-1";
 
-  const review = () => {
+  const pgnText = () => {
     const headers: Record<string, string> = {
       Event: vsBot ? `Kibitz vs ${bot.name}` : "Kibitz pass & play",
       Site: "Kibitz",
@@ -352,9 +347,38 @@ function Game({
       Result: resultTag,
     };
     if (vsBot) headers[botColor === "w" ? "WhiteElo" : "BlackElo"] = String(bot.rating);
-    queueReview(game.pgn(headers), vsBot ? user : null);
+    return game.pgn(headers);
+  };
+
+  const review = () => {
+    queueReview(pgnText(), vsBot ? user : null);
     router.push("/review");
   };
+
+  // Record the result once
+  const recorded = useRef(false);
+  useEffect(() => {
+    if (!result || recorded.current) return;
+    recorded.current = true;
+    if (!vsBot) return;
+    const key = result.winner === null ? "drawn" : result.winner === user ? "won" : "lost";
+    recordBotGame(
+      {
+        id: `kibitz-${Date.now()}`,
+        source: "kibitz",
+        botId: bot.id,
+        side: user,
+        white: { name: names.w, rating: botColor === "w" ? bot.rating : undefined },
+        black: { name: names.b, rating: botColor === "b" ? bot.rating : undefined },
+        result: resultTag,
+        playedAt: Date.now(),
+        pgn: pgnText(),
+      },
+      key,
+    );
+    setTimeout(() => play(key === "won" ? "sparkle" : "end"), 350);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- record once, when the game ends
+  }, [result]);
 
   const top: Color = flipped ? "w" : "b";
   const bottom: Color = flipped ? "b" : "w";

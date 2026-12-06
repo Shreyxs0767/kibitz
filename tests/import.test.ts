@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fetchChessComGames, fromChessCom, type ChessComApiGame } from "@/lib/import/chesscom";
-import { fetchLichessGame, fetchLichessGames, fromLichess, parseLichessInput } from "@/lib/import/lichess";
+import { chessComPager, fetchChessComGames, fromChessCom, type ChessComApiGame } from "@/lib/import/chesscom";
+import { fetchLichessGame, fetchLichessGames, fromLichess, lichessPager, parseLichessInput } from "@/lib/import/lichess";
 import { readHeaders, splitPgn, summariseFromPgn } from "@/lib/import/pgnFile";
 import { colorOf, ImportError, outcomeFor } from "@/lib/import/types";
 
@@ -102,6 +102,22 @@ describe("Chess.com", () => {
     expect(all.map((g) => g.id)).toEqual(["newer", "new", "old"]);
   });
 
+  it("pages back through every month until the history runs out", async () => {
+    const base = "https://api.chess.com/pub/player/ana/games";
+    const fetchFn = fakeFetch({
+      [`${base}/archives`]: { body: { archives: [`${base}/2023/12`, `${base}/2024/01`, `${base}/2024/02`] } },
+      [`${base}/2024/02`]: { body: { games: [ccGame({ uuid: "feb", end_time: 3 })] } },
+      [`${base}/2024/01`]: { body: { games: [] } },
+      [`${base}/2023/12`]: { body: { games: [ccGame({ uuid: "dec", end_time: 1 })] } },
+    });
+    const pager = await chessComPager("Ana", { fetchFn });
+    expect((await pager.next(1)).map((g) => g.id)).toEqual(["feb"]);
+    expect(pager.done()).toBe(false);
+    // An empty month is skipped over on the way to the next game
+    expect((await pager.next(1)).map((g) => g.id)).toEqual(["dec"]);
+    expect(pager.done()).toBe(true);
+  });
+
   it("explains unknown players and bad names", async () => {
     await expect(fetchChessComGames("nobody_here", { fetchFn: fakeFetch({}) })).rejects.toThrow(/No Chess.com player/);
     await expect(fetchChessComGames("a b")).rejects.toBeInstanceOf(ImportError);
@@ -159,5 +175,23 @@ describe("Lichess", () => {
     expect(one.url).toBe("https://lichess.org/q7ZvsdUF");
     expect((await fetchLichessGames("Ana", { fetchFn })).map((g) => g.id)).toEqual(["g1", "g2"]);
     await expect(fetchLichessGame("zzzzzzzz", { fetchFn })).rejects.toThrow(/Couldn't find that Lichess game/);
+  });
+
+  it("pages back with 'until', just before the oldest game it has", async () => {
+    const line = (id: string, createdAt: number) =>
+      JSON.stringify({ id, createdAt, variant: "standard", status: "mate", winner: "white", players: { white: { user: { name: "Ana" } }, black: { aiLevel: 4 } }, pgn: PGN("Ana", "Stockfish") });
+    const urls: string[] = [];
+    const fetchFn = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      urls.push(url);
+      const body = url.includes("until=") ? line("g3", 100) : `${line("g1", 300)}\n${line("g2", 200)}\n`;
+      return new Response(body);
+    }) as typeof fetch;
+    const pager = lichessPager("Ana", { fetchFn });
+    expect((await pager.next(2)).map((g) => g.black.name)).toEqual(["Stockfish level 4", "Stockfish level 4"]);
+    expect(pager.done()).toBe(false);
+    expect((await pager.next(2)).map((g) => g.id)).toEqual(["g3"]);
+    expect(urls[1]).toContain("until=199");
+    expect(pager.done()).toBe(true);
   });
 });

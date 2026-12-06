@@ -1,4 +1,5 @@
 import { readHeaders } from "./pgnFile";
+import type { GamePager } from "./chesscom";
 import { getOk, ImportError, type GameResult, type GameSummary } from "./types";
 
 const SITE = "Lichess";
@@ -93,33 +94,49 @@ export function fromLichess(g: LichessApiGame): GameSummary | null {
   };
 }
 
+/** Pages back through a player's whole Lichess history, games against Stockfish included. */
+export function lichessPager(username: string, { fetchFn = fetch }: { fetchFn?: typeof fetch } = {}): GamePager {
+  const name = username.trim();
+  let until: number | undefined;
+  let finished = false;
+  return {
+    done: () => finished,
+    async next(want, signal) {
+      const params = new URLSearchParams({
+        max: String(want),
+        finished: "true",
+        pgnInJson: "true",
+        clocks: "true",
+        opening: "true",
+        evals: "false",
+      });
+      if (until) params.set("until", String(until));
+      const res = await getOk(
+        `https://lichess.org/api/games/user/${encodeURIComponent(name)}?${params}`,
+        SITE,
+        `No Lichess player called "${name}". Check the spelling.`,
+        { signal, headers: { Accept: "application/x-ndjson" } },
+        fetchFn,
+      );
+      const raw = (await res.text())
+        .split("\n")
+        .filter((l) => l.trim())
+        .map((l) => JSON.parse(l) as LichessApiGame);
+      // Newest first, so the next page starts just before the oldest game here
+      const oldest = raw.at(-1)?.createdAt;
+      if (raw.length < want || !oldest) finished = true;
+      else until = oldest - 1;
+      return raw.map(fromLichess).filter((g): g is GameSummary => g !== null);
+    },
+  };
+}
+
 /** A player's most recent finished games, newest first. */
 export async function fetchLichessGames(
   username: string,
   { signal, want = 30, fetchFn = fetch }: { signal?: AbortSignal; want?: number; fetchFn?: typeof fetch } = {},
 ): Promise<GameSummary[]> {
-  const name = username.trim();
-  const params = new URLSearchParams({
-    max: String(want + 10),
-    finished: "true",
-    pgnInJson: "true",
-    clocks: "true",
-    opening: "true",
-    evals: "false",
-  });
-  const res = await getOk(
-    `https://lichess.org/api/games/user/${encodeURIComponent(name)}?${params}`,
-    SITE,
-    `No Lichess player called "${name}". Check the spelling.`,
-    { signal, headers: { Accept: "application/x-ndjson" } },
-    fetchFn,
-  );
-  const games = (await res.text())
-    .split("\n")
-    .filter((l) => l.trim())
-    .map((l) => fromLichess(JSON.parse(l) as LichessApiGame))
-    .filter((g): g is GameSummary => g !== null)
-    .slice(0, want);
-  if (games.length === 0) throw new ImportError(`${name} has no finished standard games on Lichess yet.`);
+  const games = await lichessPager(username, { fetchFn }).next(want, signal);
+  if (games.length === 0) throw new ImportError(`${username.trim()} has no finished standard games on Lichess yet.`);
   return games;
 }

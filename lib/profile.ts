@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { Color, Label } from "@/lib/analysis/types";
+import type { GameSummary } from "@/lib/import/types";
 
 /**
  * Everything Kibitz remembers about you, kept in this browser (localStorage).
@@ -38,7 +39,22 @@ export interface Stats {
   puzzlesFailed: number;
   streak: number;
   bestDash: number;
-  bot: { won: number; lost: number; drawn: number };
+  /** All bot games together. */
+  bot: Score;
+  /** The same, per bot id. */
+  bots: Record<string, Score>;
+}
+
+export interface Score {
+  won: number;
+  lost: number;
+  drawn: number;
+}
+
+/** A finished game against a Kibitz bot, kept so it can be reviewed later. */
+export interface BotGame extends GameSummary {
+  botId: string;
+  side: Color;
 }
 
 const DEFAULT_STATS: Stats = {
@@ -49,6 +65,7 @@ const DEFAULT_STATS: Stats = {
   streak: 0,
   bestDash: 0,
   bot: { won: 0, lost: 0, drawn: 0 },
+  bots: {},
 };
 
 function createStore<T extends object>(key: string, fallback: T) {
@@ -100,10 +117,30 @@ function createStore<T extends object>(key: string, fallback: T) {
 export const profileStore = createStore<Profile>("kibitz-profile", { onboarded: false });
 export const statsStore = createStore<Stats>("kibitz-stats", DEFAULT_STATS);
 export const mistakesStore = createStore<SavedMistake[]>("kibitz-mistakes", []);
+export const botGamesStore = createStore<BotGame[]>("kibitz-bot-games", []);
 
 export const useProfile = profileStore.use;
 export const useStats = statsStore.use;
 export const useMistakes = mistakesStore.use;
+export const useBotGames = botGamesStore.use;
+
+export const NO_SCORE: Score = { won: 0, lost: 0, drawn: 0 };
+
+/**
+ * Saves a finished bot game and adds it to the total and to that bot's score.
+ * shortcut: keeps the newest 500 games in localStorage (about 1 KB each); move to IndexedDB if people want more.
+ */
+export function recordBotGame(game: BotGame, outcome: keyof Score) {
+  botGamesStore.set((prev) => [game, ...prev.filter((g) => g.id !== game.id)].slice(0, 500));
+  statsStore.set((s) => {
+    const mine = s.bots[game.botId] ?? NO_SCORE;
+    return {
+      ...s,
+      bot: { ...s.bot, [outcome]: s.bot[outcome] + 1 },
+      bots: { ...s.bots, [game.botId]: { ...mine, [outcome]: mine[outcome] + 1 } },
+    };
+  });
+}
 
 /** Keeps the newest 300 mistakes; the same position is only saved once. */
 export function saveMistakes(items: SavedMistake[]) {

@@ -6,7 +6,9 @@ import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Connect } from "@/components/home/Onboarding";
 import { Avatar } from "@/components/shell/AppShell";
 import { cloudEnabled, sendSignInEmail, signOut, useCloud, verifyCode } from "@/lib/cloud";
-import { mistakesStore, profileStore, statsStore, useMistakes, useProfile, useStats, type Profile } from "@/lib/profile";
+import { BotAvatar } from "@/components/play/BotAvatar";
+import { BOTS } from "@/lib/engine/bots";
+import { botGamesStore, mistakesStore, profileStore, statsStore, useMistakes, useProfile, useStats, type Profile } from "@/lib/profile";
 import { play } from "@/lib/sound";
 import { setVoiceName, setVoiceOn, speak, useVoice, VOICES } from "@/lib/speech";
 
@@ -70,6 +72,31 @@ export function ProfileView() {
         <Tile i={7} icon={<ShieldCheck size={18} weight="fill" />} tone="var(--l-blunder)" label="Mistakes fixed" value={fixed} sub={`of ${mistakes.length} saved`} className="col-span-2" />
       </div>
 
+      {/* Score against each bot */}
+      {BOTS.some((b) => stats.bots[b.id]) && (
+        <section className="rounded-[26px] border border-line bg-surface p-6">
+          <h2 className="font-serif text-[26px] font-medium">Your score vs each bot</h2>
+          <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+            {BOTS.filter((b) => stats.bots[b.id]).map((b) => {
+              const s = stats.bots[b.id];
+              return (
+                <li key={b.id} className="flex items-center gap-3 rounded-2xl bg-surface-2 px-3 py-2.5">
+                  <BotAvatar bot={b} size={36} round />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-[14px] font-semibold">{b.name}</span>
+                    <span className="font-mono text-[12px] text-faint">{b.rating}</span>
+                  </span>
+                  <span className="font-mono text-[13px] tabular-nums">
+                    <span className="text-[var(--l-best)]">{s.won}W</span> <span className="text-muted">{s.drawn}D</span>{" "}
+                    <span className="text-[var(--l-blunder)]">{s.lost}L</span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
       {/* Linked accounts */}
       <section className="rounded-[26px] border border-line bg-surface p-6 shadow-[var(--shadow)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -130,6 +157,7 @@ export function ProfileView() {
                   // An empty object falls back to the default stats when read
                   statsStore.set(() => ({}) as never);
                   mistakesStore.set(() => []);
+                  botGamesStore.set(() => []);
                   profileStore.set(() => ({ onboarded: false }));
                   play("end");
                   setConfirmReset(false);

@@ -4,18 +4,21 @@ import { FileArrowUp } from "@phosphor-icons/react";
 import { LayoutGroup, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import type { Color } from "@/lib/analysis/types";
-import { fetchChessComGames } from "@/lib/import/chesscom";
-import { fetchLichessGame, fetchLichessGames, parseLichessInput } from "@/lib/import/lichess";
+import { chessComPager, type GamePager } from "@/lib/import/chesscom";
+import { fetchLichessGame, lichessPager, parseLichessInput } from "@/lib/import/lichess";
 import { splitPgn, summariseFromPgn } from "@/lib/import/pgnFile";
 import { ImportError, type GameSummary } from "@/lib/import/types";
+import { useBotGames, type BotGame } from "@/lib/profile";
 import { GameList, GameListSkeleton } from "./GameList";
 
-type Tab = "chesscom" | "lichess" | "pgn";
+type Tab = "chesscom" | "lichess" | "pgn" | "bots";
 const TABS: { id: Tab; label: string }[] = [
   { id: "chesscom", label: "Chess.com" },
   { id: "lichess", label: "Lichess" },
+  { id: "bots", label: "Bot games" },
   { id: "pgn", label: "PGN" },
 ];
+const PAGE = 50;
 
 const STORE = "kibitz-import";
 const MAX_FILE = 5 * 1024 * 1024;
@@ -35,7 +38,7 @@ function saveName(site: "chesscom" | "lichess", name: string) {
   }
 }
 
-type List = { games: GameSummary[]; username?: string; note?: string };
+type List = { games: GameSummary[]; username?: string; note?: string; more?: GamePager };
 
 // Kept for this visit, so "New game" brings back the list you were picking from
 const memory: { tab: Tab; list: List | null } = { tab: "chesscom", list: null };
@@ -64,6 +67,8 @@ export function ImportPanel({
   const [error, setError] = useState<string | null>(null);
   const [pgn, setPgn] = useState("");
   const [dragging, setDragging] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const botGames = useBotGames();
   const ccInput = useRef<HTMLInputElement>(null);
   const liInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -120,10 +125,30 @@ export function ImportPanel({
     const name = ccInput.current?.value.trim() ?? "";
     if (!name) return;
     run(async (signal) => {
-      const games = await fetchChessComGames(name, { signal });
+      const more = await chessComPager(name, { signal });
+      const games = await more.next(PAGE, signal);
+      if (games.length === 0) throw new ImportError(`No standard chess games from ${name} on Chess.com yet.`);
       saveName("chesscom", name);
-      setList({ games, username: name });
+      setList({ games, username: name, more });
     });
+  }
+
+  /** The next, older batch of games for the player in the list. */
+  async function loadMore() {
+    const more = list?.more;
+    if (!more || loadingMore) return;
+    const ctrl = new AbortController();
+    request.current = ctrl;
+    setLoadingMore(true);
+    setError(null);
+    try {
+      const older = await more.next(PAGE, ctrl.signal);
+      setList((l) => l && { ...l, games: [...l.games, ...older.filter((g) => !l.games.some((x) => x.id === g.id))] });
+    } catch (e) {
+      if ((e as Error).name !== "AbortError") setError(e instanceof ImportError ? e.message : "Couldn't load older games. Try again.");
+    } finally {
+      setLoadingMore(false);
+    }
   }
 
   function openLichess(e: React.FormEvent) {
@@ -141,9 +166,11 @@ export function ImportPanel({
         onReview(game.pgn, /\/black\b/.test(text) ? "b" : null);
         return;
       }
-      const games = await fetchLichessGames(parsed.name, { signal });
+      const more = lichessPager(parsed.name);
+      const games = await more.next(PAGE, signal);
+      if (games.length === 0) throw new ImportError(`${parsed.name} has no finished standard games on Lichess yet.`);
       saveName("lichess", parsed.name);
-      setList({ games, username: parsed.name });
+      setList({ games, username: parsed.name, more });
     });
   }
 
@@ -279,6 +306,20 @@ export function ImportPanel({
           </form>
         )}
 
+        {tab === "bots" &&
+          (botGames.length ? (
+            <div className="space-y-2">
+              <p className="text-[13px] text-muted">
+                {botGames.length} game{botGames.length === 1 ? "" : "s"} against Kibitz bots, saved on this device. Pick one to review.
+              </p>
+              <GameList games={botGames} sideOf={(g) => (g as BotGame).side} onPick={(g, side) => onReview(g.pgn, side)} />
+            </div>
+          ) : (
+            <p className="rounded-xl bg-surface-2 px-4 py-6 text-center text-[14px] text-muted">
+              Games you finish against a bot on the Play page are saved here, ready to review.
+            </p>
+          ))}
+
         {tab === "pgn" && (
           <form
             className="flex flex-col gap-2"
@@ -343,9 +384,19 @@ export function ImportPanel({
           {list && (
             <div ref={results} className="scroll-mb-6 space-y-2">
               <p className="text-[13px] text-muted">
-                {list.note ?? `${list.games.length} recent games. Pick one to review.`}
+                {list.note ?? `${list.games.length} games${list.more?.done() ? ", that's all of them" : ", newest first"}. Pick one to review.`}
               </p>
               <GameList games={list.games} username={list.username} onPick={(g, side) => onReview(g.pgn, side)} />
+              {list.more && !list.more.done() && (
+                <button
+                  type="button"
+                  onClick={loadMore}
+                  disabled={loadingMore}
+                  className="pressable w-full rounded-xl border border-line py-2.5 text-[14px] font-semibold text-muted hover:bg-surface-2 hover:text-text disabled:opacity-60"
+                >
+                  {loadingMore ? "Loading older games…" : "Load older games"}
+                </button>
+              )}
             </div>
           )}
         </div>
