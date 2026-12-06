@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { botAvatar, BOTS, chooseMove, LEVELS, strengthFor } from "@/lib/engine/bots";
 import { fetchChessComPlayer, fetchLichessPlayer } from "@/lib/import/players";
 import { newPuzzleRating } from "@/lib/profile";
-import { fromLichess, isCorrect } from "@/lib/puzzles/lichess";
+import { answerSan, fromLichess, isCorrect, mainTheme, weakestThemes } from "@/lib/puzzles/lichess";
 import { moveSound } from "@/lib/sound";
 import type { EngineLine } from "@/lib/analysis/types";
 
@@ -143,5 +143,32 @@ describe("speaking coach", () => {
     expect(coachLesson({ label: "mistake", phase: "middlegame", explanation: "h3 is a mistake. It allows mate in 2." })).toMatch(/every check/);
     expect(coachLesson({ label: "inaccuracy", phase: "endgame", explanation: "Kg1 is an inaccuracy." })).toMatch(/king is a fighting piece/);
     expect(coachLesson({ label: "best", phase: "opening", explanation: "Nf3 is the best move." })).toMatch(/develops/);
+  });
+});
+
+describe("Smart Shuffle helpers", () => {
+  it("picks the themes you miss most, ignoring broad ones and one-offs", () => {
+    const weak = weakestThemes({
+      fork: { tried: 4, missed: 3 },
+      pin: { tried: 4, missed: 1 },
+      skewer: { tried: 1, missed: 1 }, // too few tries
+      crushing: { tried: 9, missed: 9 }, // too broad
+      backRankMate: { tried: 3, missed: 0 }, // never missed
+    });
+    expect(weak).toEqual(["fork", "pin"]);
+  });
+
+  it("writes the answer after the setup move, and names the skill", () => {
+    const p = {
+      id: "x",
+      rating: 1000,
+      themes: ["short", "fork", "crushing"],
+      fenBefore: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+      setup: "e2e4",
+      solution: ["e7e5"],
+      source: "lichess" as const,
+    };
+    expect(answerSan(p)).toBe("e5");
+    expect(mainTheme(p)).toBe("fork");
   });
 });

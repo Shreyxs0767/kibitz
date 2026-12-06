@@ -25,6 +25,8 @@ const PAGES: Item[] = [
   ["Daily puzzle", "Today's puzzle", "/puzzles/daily"],
   ["Puzzle Dash", "Three minutes on the clock", "/puzzles/dash"],
   ["My mistakes", "Puzzles from your own games", "/puzzles/mistakes"],
+  ["Smart Shuffle", "Puzzles picked from your weak spots, 3 lives", "/puzzles/smart"],
+  ["Smart Dash", "Two minutes on your weak spots", "/puzzles/smart-dash"],
   ["Learn", "Openings, classics, glossary", "/learn"],
   ["Openings explorer", "What masters play", "/learn/openings"],
   ["Classic games", "Famous games, fully reviewed", "/learn/classics"],

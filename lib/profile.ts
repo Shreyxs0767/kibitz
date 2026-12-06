@@ -121,6 +121,15 @@ export const statsStore = createStore<Stats>("kibitz-stats", DEFAULT_STATS);
 export const mistakesStore = createStore<SavedMistake[]>("kibitz-mistakes", []);
 export const botGamesStore = createStore<BotGame[]>("kibitz-bot-games", []);
 
+/** How you do on each puzzle theme, plus Smart Shuffle and Smart Dash bests. This device only (not synced). */
+export interface Training {
+  themes: Record<string, { tried: number; missed: number }>;
+  bestShuffle: number;
+  bestSmartDash: number;
+}
+export const trainingStore = createStore<Training>("kibitz-training", { themes: {}, bestShuffle: 0, bestSmartDash: 0 });
+export const useTraining = trainingStore.use;
+
 export const useProfile = profileStore.use;
 export const useStats = statsStore.use;
 export const useMistakes = mistakesStore.use;

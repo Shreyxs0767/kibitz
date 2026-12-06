@@ -1,22 +1,46 @@
 "use client";
 
-import { ArrowRight, ArrowSquareOut, Cube, Fire, Lightbulb, Lightning, Timer, Trophy } from "@phosphor-icons/react";
+import { ArrowRight, ArrowSquareOut, Check, Cube, Fire, Heart, Lightbulb, Lightning, Shuffle, Timer, Trophy, X } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Board } from "@/components/board/Board";
+import { MiniBoard } from "@/components/board/MiniBoard";
 import { Coach } from "@/components/review/Coach";
 import { useChessGame } from "@/hooks/useChessGame";
 import type { Color } from "@/lib/analysis/types";
-import { mistakesStore, ratePuzzle, statsStore, useStats } from "@/lib/profile";
-import { fetchBatch, fetchDaily, fromMistake, isCorrect, themeName, type Puzzle } from "@/lib/puzzles/lichess";
+import { mistakesStore, ratePuzzle, statsStore, trainingStore, useStats, useTraining } from "@/lib/profile";
+import {
+  answerSan,
+  explain,
+  fetchBatch,
+  fetchDaily,
+  fetchSmart,
+  fromMistake,
+  isCorrect,
+  mainTheme,
+  puzzleFen,
+  recordThemes,
+  themeName,
+  weakestThemes,
+  type Puzzle,
+} from "@/lib/puzzles/lichess";
 import { play } from "@/lib/sound";
 
 const noop = () => () => {};
 const useMounted = () => useSyncExternalStore(noop, () => true, () => false);
 
-const DASH_SECONDS = 180;
 const DASH_PENALTY = 10;
+const LIVES = 3;
+
+/** One finished puzzle in a session, for the review at the end. */
+type Done = { puzzle: Puzzle; clean: boolean; ms: number };
+
+/** Marks a mistake solved, or counts a Lichess puzzle toward your theme scores. */
+function credit(p: Puzzle, clean: boolean) {
+  if (p.source === "lichess") recordThemes(p.themes, clean);
+  else if (clean) mistakesStore.set((list) => list.map((m) => (m.id === p.id ? { ...m, solved: true } : m)));
+}
 
 type Phase = "intro" | "play" | "reply" | "wrong" | "solved";
 
@@ -152,7 +176,9 @@ function PuzzleBoard({
 export function PuzzleTrainer({ mode }: { mode: string }) {
   const mounted = useMounted();
   if (!mounted) return <div className="skeleton mx-auto aspect-square w-full max-w-[560px] rounded-[18px]" />;
-  if (mode === "dash") return <Dash />;
+  if (mode === "dash") return <Dash seconds={180} />;
+  if (mode === "smart-dash") return <Dash seconds={120} smart />;
+  if (mode === "smart") return <SmartShuffle />;
   return <Trainer mode={mode} />;
 }
 
@@ -202,6 +228,7 @@ function Trainer({ mode }: { mode: string }) {
     if (puzzle.source === "lichess" && puzzle.rating) {
       const before = statsStore.get().puzzleRating;
       ratePuzzle(puzzle.rating, clean);
+      recordThemes(puzzle.themes, clean);
       setDelta(statsStore.get().puzzleRating - before);
     } else {
       setDelta(null);
@@ -309,6 +336,12 @@ function Trainer({ mode }: { mode: string }) {
                   {headline}
                 </motion.p>
               </AnimatePresence>
+              {result === false && puzzle && (
+                <p className="mt-1.5 text-[13px] leading-relaxed text-text">
+                  The answer starts with <span className="font-mono font-semibold text-[var(--l-best)]">{answerSan(puzzle)}</span>.{" "}
+                  {puzzle.source === "lichess" && explain(puzzle)}
+                </p>
+              )}
               <p className="mt-1 text-[13px] leading-relaxed text-muted">
                 {puzzle?.note ??
                   (puzzle?.rating ? `Puzzle rated ${result === null ? "…" : puzzle.rating} · ${puzzle.themes.slice(0, 2).map(themeName).join(", ")}` : "")}
@@ -363,34 +396,39 @@ function Trainer({ mode }: { mode: string }) {
 
 /* --------------------------------------------------------------- the dash */
 
-function Dash() {
+/** Puzzle Dash (3 min, any theme) and Smart Dash (2 min, built from your weak spots). */
+function Dash({ seconds, smart = false }: { seconds: number; smart?: boolean }) {
   const stats = useStats();
+  const training = useTraining();
+  const best = smart ? training.bestSmartDash : stats.bestDash;
   const [state, setState] = useState<"ready" | "loading" | "running" | "over">("ready");
   const [queue, setQueue] = useState<Puzzle[]>([]);
   const [idx, setIdx] = useState(0);
-  const [score, setScore] = useState(0);
-  const [misses, setMisses] = useState(0);
+  const [done, setDone] = useState<Done[]>([]);
   const [endsAt, setEndsAt] = useState(0);
   const [now, setNow] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [newBest, setNewBest] = useState(false);
+  const shownAt = useRef(0);
   const left = Math.max(0, Math.ceil((endsAt - now) / 1000));
+  const score = done.filter((d) => d.clean).length;
+  const misses = done.length - score;
 
   const start = async () => {
     play("start");
     setState("loading");
     setError(null);
     try {
-      const batch = await fetchBatch("mix", 50);
       // Easiest first, like a staircase
-      setQueue(batch.sort((a, b) => (a.rating ?? 0) - (b.rating ?? 0)));
+      const batch = smart ? await fetchSmart() : (await fetchBatch("mix", 50)).sort((a, b) => (a.rating ?? 0) - (b.rating ?? 0));
+      setQueue(batch);
       setIdx(0);
-      setScore(0);
-      setMisses(0);
+      setDone([]);
       setNewBest(false);
       const t = Date.now();
+      shownAt.current = t;
       setNow(t);
-      setEndsAt(t + DASH_SECONDS * 1000);
+      setEndsAt(t + seconds * 1000);
       setState("running");
     } catch (e) {
       setError((e as Error).message);
@@ -405,12 +443,24 @@ function Dash() {
     return () => clearInterval(t);
   }, [state]);
 
+  // Smart Dash: top the queue up before it runs dry
+  const topping = useRef(false);
+  useEffect(() => {
+    if (!smart || state !== "running" || topping.current || queue.length - idx > 3) return;
+    topping.current = true;
+    fetchSmart(undefined, new Set(queue.map((p) => p.id)))
+      .then((more) => setQueue((q) => [...q, ...more]), () => {})
+      .finally(() => (topping.current = false));
+  }, [smart, state, idx, queue]);
+
   const over = state === "running" && (left === 0 || idx >= queue.length);
   useEffect(() => {
     if (!over) return;
-    const best = statsStore.get().bestDash;
     const isBest = score > best;
-    if (isBest) statsStore.set((s) => ({ ...s, bestDash: score }));
+    if (isBest) {
+      if (smart) trainingStore.set((t) => ({ ...t, bestSmartDash: score }));
+      else statsStore.set((s) => ({ ...s, bestDash: score }));
+    }
     play(isBest ? "sparkle" : "end");
     // Deferred so it isn't a synchronous state change inside the effect
     const t = setTimeout(() => {
@@ -418,55 +468,69 @@ function Dash() {
       setState("over");
     }, 0);
     return () => clearTimeout(t);
-  }, [over, score]);
+  }, [over, score, best, smart]);
 
   const finish = (clean: boolean) => {
-    if (clean) setScore((s) => s + 1);
-    else {
-      setMisses((m) => m + 1);
-      setEndsAt((e) => e - DASH_PENALTY * 1000);
-    }
-    setTimeout(() => setIdx((i) => i + 1), clean ? 350 : 650);
+    const puzzle = queue[idx];
+    setDone((d) => [...d, { puzzle, clean, ms: Date.now() - shownAt.current }]);
+    credit(puzzle, clean);
+    if (!clean) setEndsAt((e) => e - DASH_PENALTY * 1000);
+    setTimeout(
+      () => {
+        shownAt.current = Date.now();
+        setIdx((i) => i + 1);
+      },
+      clean ? 350 : 650,
+    );
   };
+
+  const name = smart ? "Smart Dash" : "Puzzle Dash";
+  const minutes = seconds / 60 === 2 ? "Two" : "Three";
 
   if (state !== "running")
     return (
-      <div className="mx-auto grid w-full max-w-[920px] items-center gap-8 py-6 md:grid-cols-[1fr_1fr]">
-        <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Puzzle Dash</p>
-          <h1 className="mt-2 font-serif text-[44px] font-medium leading-[1.03] tracking-tight">
-            {state === "over" ? (newBest ? "New personal best!" : "Time!") : "Three minutes. Go."}
-          </h1>
-          <p className="mt-3 max-w-[40ch] text-[15px] leading-relaxed text-muted">
-            Solve as many puzzles as you can. They start easy and get harder. A wrong move costs {DASH_PENALTY} seconds.
-          </p>
-          {error && (
-            <p role="alert" className="mt-3 text-[13px] text-[var(--l-blunder)]">
-              {error}
+      <div className="mx-auto w-full max-w-[980px] py-6">
+        <div className="grid items-center gap-8 md:grid-cols-[1fr_1fr]">
+          <div>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">{name}</p>
+            <h1 className="mt-2 font-serif text-[44px] font-medium leading-[1.03] tracking-tight">
+              {state === "over" ? (newBest ? "New personal best!" : "Time!") : `${minutes} minutes. Go.`}
+            </h1>
+            <p className="mt-3 max-w-[42ch] text-[15px] leading-relaxed text-muted">
+              {smart
+                ? `Solve as many as you can. The puzzles come from the themes you miss most and from your own games. A wrong move costs ${DASH_PENALTY} seconds.`
+                : `Solve as many puzzles as you can. They start easy and get harder. A wrong move costs ${DASH_PENALTY} seconds.`}
             </p>
-          )}
-          <button onClick={start} disabled={state === "loading"} className="btn btn-gold mt-7 h-13 px-7 py-3.5 text-[16px]">
-            <Lightning size={18} weight="fill" /> {state === "loading" ? "Loading…" : state === "over" ? "Play again" : "Start the dash"}
-          </button>
+            {error && (
+              <p role="alert" className="mt-3 text-[13px] text-[var(--l-blunder)]">
+                {error}
+              </p>
+            )}
+            <button onClick={start} disabled={state === "loading"} className="btn btn-gold mt-7 h-13 px-7 py-3.5 text-[16px]">
+              <Lightning size={18} weight="fill" /> {state === "loading" ? "Loading…" : state === "over" ? "Play again" : `Start the ${smart ? "Smart Dash" : "dash"}`}
+            </button>
+          </div>
+          <div className="glass relative overflow-hidden rounded-[30px] p-8 text-center">
+            <div className="pointer-events-none absolute -top-24 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.35),transparent_70%)]" />
+            <p className="relative text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{state === "over" ? "Your score" : "Your best"}</p>
+            <motion.p
+              key={state}
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", bounce: 0.45, duration: 0.6 }}
+              className="relative mt-2 font-mono text-[88px] font-semibold leading-none tabular-nums text-[#f1cd76]"
+            >
+              {state === "over" ? score : best}
+            </motion.p>
+            {state === "over" && (
+              <p className="relative mt-3 text-[14px] text-muted">
+                {misses} {misses === 1 ? "miss" : "misses"} · best {best}
+                {score > 0 && ` · ${avgSeconds(done)}s per solve`}
+              </p>
+            )}
+          </div>
         </div>
-        <div className="glass relative overflow-hidden rounded-[30px] p-8 text-center">
-          <div className="pointer-events-none absolute -top-24 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.35),transparent_70%)]" />
-          <p className="relative text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{state === "over" ? "Your score" : "Your best"}</p>
-          <motion.p
-            key={state}
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", bounce: 0.45, duration: 0.6 }}
-            className="relative mt-2 font-mono text-[88px] font-semibold leading-none tabular-nums text-[#f1cd76]"
-          >
-            {state === "over" ? score : stats.bestDash}
-          </motion.p>
-          {state === "over" && (
-            <p className="relative mt-3 text-[14px] text-muted">
-              {misses} {misses === 1 ? "miss" : "misses"} · best {stats.bestDash}
-            </p>
-          )}
-        </div>
+        {state === "over" && <SessionReview done={done} />}
       </div>
     );
 
@@ -490,7 +554,7 @@ function Dash() {
           {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
         </motion.p>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-3">
-          <div className="h-full rounded-full bg-[#f1cd76] transition-[width] duration-300" style={{ width: `${(left / DASH_SECONDS) * 100}%` }} />
+          <div className="h-full rounded-full bg-[#f1cd76] transition-[width] duration-300" style={{ width: `${(left / seconds) * 100}%` }} />
         </div>
         <div className="grid w-full grid-cols-2 gap-2">
           <div className="rounded-2xl bg-surface-2 p-3">
@@ -504,9 +568,273 @@ function Dash() {
             <p className="text-[11px] uppercase tracking-[0.08em] text-faint">Missed</p>
           </div>
         </div>
-        {puzzle?.rating && <p className="text-[12.5px] text-muted">This one is rated {puzzle.rating}</p>}
+        {puzzle && <p className="text-[12.5px] text-muted">{puzzle.source === "mistake" ? "From one of your games" : puzzle.rating ? `This one is rated ${puzzle.rating}` : ""}</p>}
       </aside>
     </div>
+  );
+}
+
+const avgSeconds = (done: Done[]) => {
+  const solved = done.filter((d) => d.clean);
+  return (solved.reduce((t, d) => t + d.ms, 0) / solved.length / 1000).toFixed(1);
+};
+
+/* ------------------------------------------------------- the smart shuffle */
+
+/** Puzzles picked from your mistakes and weak themes. Three misses and the run ends. */
+function SmartShuffle() {
+  const training = useTraining();
+  const weak = weakestThemes(training.themes);
+  const open = mistakesStore.get().filter((m) => !m.solved).length;
+  const [state, setState] = useState<"ready" | "loading" | "running" | "over">("ready");
+  const [queue, setQueue] = useState<Puzzle[]>([]);
+  const [idx, setIdx] = useState(0);
+  const [done, setDone] = useState<Done[]>([]);
+  const [missed, setMissed] = useState<Puzzle | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [newBest, setNewBest] = useState(false);
+  const shownAt = useRef(0);
+  const lives = LIVES - done.filter((d) => !d.clean).length;
+  const score = done.filter((d) => d.clean).length;
+
+  const start = async () => {
+    play("start");
+    setState("loading");
+    setError(null);
+    try {
+      const batch = await fetchSmart();
+      if (!batch.length) throw new Error("No puzzles came back. Try again in a moment.");
+      setQueue(batch);
+      setIdx(0);
+      setDone([]);
+      setMissed(null);
+      setNewBest(false);
+      shownAt.current = Date.now();
+      setState("running");
+    } catch (e) {
+      setError((e as Error).message);
+      setState("ready");
+    }
+  };
+
+  // Top the queue up before it runs dry
+  const topping = useRef(false);
+  useEffect(() => {
+    if (state !== "running" || topping.current || queue.length - idx > 3) return;
+    topping.current = true;
+    fetchSmart(undefined, new Set(queue.map((p) => p.id)))
+      .then((more) => setQueue((q) => [...q, ...more]), () => {})
+      .finally(() => (topping.current = false));
+  }, [state, idx, queue]);
+
+  const end = () => {
+    const isBest = score > trainingStore.get().bestShuffle;
+    if (isBest) trainingStore.set((t) => ({ ...t, bestShuffle: score }));
+    setNewBest(isBest);
+    play(isBest ? "sparkle" : "end");
+    setState("over");
+  };
+
+  const advance = () => {
+    setMissed(null);
+    shownAt.current = Date.now();
+    setIdx((i) => i + 1);
+  };
+
+  const finish = (clean: boolean) => {
+    const puzzle = queue[idx];
+    setDone((d) => [...d, { puzzle, clean, ms: Date.now() - shownAt.current }]);
+    credit(puzzle, clean);
+    if (clean) setTimeout(advance, 450);
+    else setMissed(puzzle); // pause on a miss so the answer can be read
+  };
+
+  if (state !== "running")
+    return (
+      <div className="mx-auto w-full max-w-[980px] py-6">
+        <div className="grid items-center gap-8 md:grid-cols-[1fr_1fr]">
+          <div>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-[#f1cd76]">Smart Shuffle</p>
+            <h1 className="mt-2 font-serif text-[44px] font-medium leading-[1.03] tracking-tight">
+              {state === "over" ? (newBest ? "New personal best!" : "Out of lives.") : "Puzzles picked for you."}
+            </h1>
+            <p className="mt-3 max-w-[44ch] text-[15px] leading-relaxed text-muted">
+              Kibitz mixes the mistakes from your reviewed games with puzzles on the themes you get wrong most. You have three lives: each wrong move
+              costs one.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-2 text-[12.5px]">
+              <span className="rounded-full bg-surface-2 px-3 py-1.5 text-muted">
+                <span className="font-semibold text-text">{open}</span> of your mistakes waiting
+              </span>
+              {weak.length ? (
+                weak.map((id) => (
+                  <span key={id} className="rounded-full bg-[rgb(201_58_48/0.14)] px-3 py-1.5 font-semibold text-[var(--l-blunder)]">
+                    Weak spot: {themeName(id)}
+                  </span>
+                ))
+              ) : (
+                <span className="rounded-full bg-surface-2 px-3 py-1.5 text-muted">No weak spots yet: solve a few puzzles and Kibitz will find them</span>
+              )}
+            </div>
+            {error && (
+              <p role="alert" className="mt-3 text-[13px] text-[var(--l-blunder)]">
+                {error}
+              </p>
+            )}
+            <button onClick={start} disabled={state === "loading"} className="btn btn-gold mt-7 h-13 px-7 py-3.5 text-[16px]">
+              <Shuffle size={18} weight="bold" /> {state === "loading" ? "Picking your puzzles…" : state === "over" ? "Shuffle again" : "Start shuffling"}
+            </button>
+          </div>
+          <div className="glass relative overflow-hidden rounded-[30px] p-8 text-center">
+            <div className="pointer-events-none absolute -top-24 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.35),transparent_70%)]" />
+            <p className="relative text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{state === "over" ? "Solved this run" : "Your best run"}</p>
+            <motion.p
+              key={state}
+              initial={{ scale: 0.8, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: "spring", bounce: 0.45, duration: 0.6 }}
+              className="relative mt-2 font-mono text-[88px] font-semibold leading-none tabular-nums text-[#f1cd76]"
+            >
+              {state === "over" ? score : training.bestShuffle}
+            </motion.p>
+            <div className="relative mt-4 flex justify-center">
+              <Lives left={state === "over" ? 0 : LIVES} />
+            </div>
+          </div>
+        </div>
+        {state === "over" && <SessionReview done={done} />}
+      </div>
+    );
+
+  const puzzle = queue[idx];
+  return (
+    <div className="grid w-full items-start gap-4 md:grid-cols-[minmax(0,1fr)_320px] md:gap-6">
+      <section className="mx-auto w-full md:max-w-[max(360px,calc(100dvh-8rem))]">
+        {puzzle ? (
+          <PuzzleBoard key={puzzle.id} puzzle={puzzle} tilt={false} oneTry onFinish={finish} onPhase={() => {}} hint={false} reveal={0} />
+        ) : (
+          <div className="skeleton aspect-square w-full rounded-[18px]" />
+        )}
+      </section>
+      <aside className="glass flex flex-col gap-4 rounded-[26px] p-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <Link href="/puzzles" className="text-[12px] font-semibold uppercase tracking-[0.1em] text-[#f1cd76] hover:underline">
+              Puzzles
+            </Link>
+            <h1 className="font-serif text-[26px] font-medium leading-tight">Smart Shuffle</h1>
+          </div>
+          <div className="text-right">
+            <motion.p key={score} initial={{ scale: 1.3 }} animate={{ scale: 1 }} className="font-mono text-[30px] font-semibold leading-none text-[var(--l-best)]">
+              {score}
+            </motion.p>
+            <p className="text-[11px] uppercase tracking-[0.08em] text-faint">Solved</p>
+          </div>
+        </div>
+        <Lives left={lives} />
+        <p className="rounded-2xl bg-surface-2 p-3.5 text-[13px] leading-relaxed text-muted">
+          {puzzle?.source === "mistake" ? (
+            <>
+              <span className="font-semibold text-text">From your game.</span> {puzzle.note} Find the better move.
+            </>
+          ) : puzzle ? (
+            <>
+              <span className="font-semibold text-text">{weak.includes(mainTheme(puzzle)) ? "Weak spot:" : "Practice:"}</span> {themeName(mainTheme(puzzle))}
+              {puzzle.rating ? ` · rated ${puzzle.rating}` : ""}
+            </>
+          ) : (
+            "Loading…"
+          )}
+        </p>
+        <AnimatePresence>
+          {missed && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="rounded-2xl border border-[rgb(201_58_48/0.35)] bg-[rgb(201_58_48/0.1)] p-3.5"
+            >
+              <p className="flex items-center gap-2 text-[15px] font-semibold text-[var(--l-blunder)]">
+                <Coach mood="worried" size={34} /> Not quite.
+              </p>
+              <p className="mt-1.5 text-[13px] leading-relaxed">
+                The answer starts with <span className="font-mono font-semibold text-[var(--l-best)]">{answerSan(missed)}</span>.{" "}
+                {missed.source === "lichess" && explain(missed)}
+              </p>
+              <button onClick={lives > 0 ? advance : end} className="btn btn-gold mt-3 h-11 w-full text-[14px]">
+                {lives > 0 ? "Next puzzle" : "See how you did"} <ArrowRight size={16} weight="bold" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </aside>
+    </div>
+  );
+}
+
+/** Three hearts. A lost one flips away in 3D. */
+function Lives({ left }: { left: number }) {
+  return (
+    <div className="flex gap-2" style={{ perspective: 400 }} aria-label={`${left} of ${LIVES} lives left`}>
+      {Array.from({ length: LIVES }, (_, i) => (
+        <motion.span
+          key={i}
+          animate={i < left ? { rotateY: 0, scale: 1, opacity: 1 } : { rotateY: 180, scale: 0.8, opacity: 0.25 }}
+          transition={{ type: "spring", duration: 0.6, bounce: 0.3 }}
+          className="grid h-10 w-10 place-items-center rounded-xl bg-surface-2"
+        >
+          <Heart size={22} weight="fill" className="text-[var(--l-blunder)]" />
+        </motion.span>
+      ))}
+    </div>
+  );
+}
+
+/** After a session: every puzzle, how long it took, and the answer to the ones you missed. */
+function SessionReview({ done }: { done: Done[] }) {
+  if (!done.length) return null;
+  return (
+    <section className="mt-10">
+      <h2 className="font-serif text-[26px] font-medium">Look back at this session</h2>
+      <p className="text-[13px] text-muted">Every puzzle you saw, with the answer to the ones you missed.</p>
+      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {done.map(({ puzzle, clean, ms }, i) => {
+          const body = (
+            <>
+              <div className="relative">
+                <MiniBoard fen={puzzleFen(puzzle)} flipped={(puzzle.fenBefore.split(" ")[1] === "w") === !!puzzle.setup} />
+                <span
+                  className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full text-white shadow"
+                  style={{ background: clean ? "var(--l-best)" : "var(--l-blunder)" }}
+                >
+                  {clean ? <Check size={15} weight="bold" /> : <X size={15} weight="bold" />}
+                </span>
+              </div>
+              <p className="mt-2 flex items-center justify-between text-[12.5px]">
+                <span className="font-semibold">{puzzle.source === "mistake" ? "Your game" : themeName(mainTheme(puzzle))}</span>
+                <span className="font-mono text-faint">{(ms / 1000).toFixed(1)}s</span>
+              </p>
+              {!clean && (
+                <p className="text-[12px] text-muted">
+                  Answer: <span className="font-mono font-semibold text-[var(--l-best)]">{answerSan(puzzle)}</span>
+                </p>
+              )}
+            </>
+          );
+          return (
+            <motion.div key={puzzle.id + i} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 12) * 0.04 }}>
+              {puzzle.url ? (
+                <a href={puzzle.url} target="_blank" rel="noreferrer" className="block rounded-2xl bg-surface-2 p-2.5 transition-transform hover:-translate-y-0.5">
+                  {body}
+                </a>
+              ) : (
+                <div className="rounded-2xl bg-surface-2 p-2.5">{body}</div>
+              )}
+            </motion.div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

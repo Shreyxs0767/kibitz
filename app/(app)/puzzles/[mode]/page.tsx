@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Puzzles · Kibitz" };
 
 // Every mode is known up front, so each page can be prerendered
 export function generateStaticParams() {
-  return ["daily", "mistakes", "dash", ...THEMES.map((t) => t.id)].map((mode) => ({ mode }));
+  return ["daily", "mistakes", "dash", "smart", "smart-dash", ...THEMES.map((t) => t.id)].map((mode) => ({ mode }));
 }
 
 async function Trainer({ params }: { params: PageProps<"/puzzles/[mode]">["params"] }) {

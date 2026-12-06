@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import { getOk } from "@/lib/import/types";
-import type { SavedMistake } from "@/lib/profile";
+import { mistakesStore, trainingStore, type SavedMistake } from "@/lib/profile";
 
 /** A puzzle ready to play: show `fenBefore`, play `setup`, then the user plays solution[0], [2]… */
 export interface Puzzle {
@@ -29,6 +29,7 @@ export const THEMES: { group: ThemeGroup | null; id: string; name: string; blurb
   t("Tactics", "pin", "Pins", "Freeze a piece in place."),
   t("Tactics", "skewer", "Skewers", "Hit the big piece, take the one behind."),
   t("Tactics", "discoveredAttack", "Discovered attacks", "Move one piece and the one behind it attacks."),
+  t("Tactics", "discoveredCheck", "Discovered check", "Move one piece and the one behind it gives check."),
   t("Tactics", "doubleCheck", "Double check", "Two checks at once: the king must run."),
   t("Tactics", "hangingPiece", "Hanging pieces", "Free material, if you see it."),
   t("Tactics", "sacrifice", "Sacrifices", "Give something to get more."),
@@ -44,6 +45,7 @@ export const THEMES: { group: ThemeGroup | null; id: string; name: string; blurb
   t("Tactics", "attackingF2F7", "Attack f2 / f7", "The weakest squares at the start."),
   t("Tactics", "kingsideAttack", "Kingside attack", "Storm the castled king."),
   t("Tactics", "queensideAttack", "Queenside attack", "Strike on the other wing."),
+  t("Checkmates", "mate", "Any checkmate", "Finish the game, any way you can."),
   t("Checkmates", "mateIn1", "Mate in 1", "Spot the finishing blow."),
   t("Checkmates", "mateIn2", "Mate in 2", "Two moves to checkmate."),
   t("Checkmates", "mateIn3", "Mate in 3", "Calculate three moves deep."),
@@ -71,6 +73,7 @@ export const THEMES: { group: ThemeGroup | null; id: string; name: string; blurb
   t("Strategy", "quietMove", "Quiet moves", "No check, no capture, still winning."),
   t("Strategy", "defensiveMove", "Defence", "Find the move that saves you."),
   t("Strategy", "zugzwang", "Zugzwang", "Any move they make loses."),
+  t("Strategy", "advantage", "Win an advantage", "Not a knockout, but a clear edge."),
   t("Strategy", "crushing", "Crushing blows", "Win decisive material."),
   t("Strategy", "equality", "Save the game", "Fight back to equal."),
   t("Pawns and special moves", "promotion", "Promotion", "Pawns that become queens."),
@@ -92,6 +95,7 @@ export const THEMES: { group: ThemeGroup | null; id: string; name: string; blurb
   t("Phase and length", "long", "Long", "Three moves to the win."),
   t("Phase and length", "veryLong", "Very long", "Four moves or more."),
   t("Phase and length", "master", "From master games", "Positions masters reached."),
+  t("Phase and length", "masterVsMaster", "Master vs master", "Both players were masters."),
   t("Phase and length", "superGM", "From super GM games", "The very top players."),
   { group: null, id: "mix", name: "Healthy mix", blurb: "A bit of everything." },
 ];
@@ -162,4 +166,78 @@ export function isCorrect(puzzle: Puzzle, step: number, fenBeforeMove: string, u
     return false;
   }
   return c.isCheckmate();
+}
+
+/* ------------------------------------------------- Smart Shuffle and Smart Dash */
+
+// Too broad to call a weak spot
+const GENERIC = new Set(["mate", "crushing", "advantage", "equality", "endgame"]);
+const isSkill = (id: string) => !GENERIC.has(id) && THEMES.some((t) => t.id === id && t.group && t.group !== "Phase and length");
+
+/** Count a finished puzzle against each skill theme it has. */
+export function recordThemes(themes: string[], solved: boolean) {
+  trainingStore.set((t) => {
+    const next = { ...t.themes };
+    for (const id of themes.filter(isSkill)) {
+      const s = next[id] ?? { tried: 0, missed: 0 };
+      next[id] = { tried: s.tried + 1, missed: s.missed + (solved ? 0 : 1) };
+    }
+    return { ...t, themes: next };
+  });
+}
+
+/** Themes you miss most often (needs 2+ tries and at least one miss). */
+export function weakestThemes(themes: Record<string, { tried: number; missed: number }>, n = 3): string[] {
+  return Object.entries(themes)
+    .filter(([id, s]) => isSkill(id) && s.tried >= 2 && s.missed > 0)
+    .sort(([, a], [, b]) => b.missed / b.tried - a.missed / a.tried || b.missed - a.missed)
+    .slice(0, n)
+    .map(([id]) => id);
+}
+
+/** The idea behind a puzzle, in plain words. */
+export function explain(p: Puzzle): string {
+  if (p.source === "mistake") return p.note ?? "";
+  const t = THEMES.find((t) => p.themes.includes(t.id) && isSkill(t.id));
+  return t ? `${t.name}: ${t.blurb}` : "";
+}
+
+/** The board as you see it: after the opponent's setup move. */
+function afterSetup(p: Puzzle): Chess {
+  const c = new Chess(p.fenBefore);
+  if (p.setup) c.move({ from: p.setup.slice(0, 2), to: p.setup.slice(2, 4), promotion: p.setup[4] });
+  return c;
+}
+
+export const puzzleFen = (p: Puzzle) => afterSetup(p).fen();
+
+/** The theme that best names a puzzle: a skill if it has one. */
+export const mainTheme = (p: Puzzle) => p.themes.find(isSkill) ?? p.themes.find((id) => THEMES.some((t) => t.id === id && t.group)) ?? "mix";
+
+/** The first move of the answer, written like Nf7+. */
+export function answerSan(p: Puzzle): string {
+  try {
+    const uci = p.solution[0];
+    return afterSetup(p).move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] }).san;
+  } catch {
+    return p.solution[0];
+  }
+}
+
+/**
+ * A training set built from you: unsolved mistakes from your reviews, mixed in
+ * with puzzles on the themes you miss most. Falls back to a healthy mix.
+ */
+export async function fetchSmart(signal?: AbortSignal, skip: Set<string> = new Set()): Promise<Puzzle[]> {
+  const weak = weakestThemes(trainingStore.get().themes);
+  const batches = await Promise.all((weak.length ? weak : ["mix"]).map((id) => fetchBatch(id, weak.length ? 6 : 15, signal)));
+  const lichess = batches.flat().filter((p) => !skip.has(p.id)).sort(() => Math.random() - 0.5);
+  const mine = mistakesStore.get().filter((m) => !m.solved && !skip.has(m.id)).sort(() => Math.random() - 0.5).slice(0, 5).map(fromMistake);
+  // One of your own positions every third puzzle
+  const out: Puzzle[] = [];
+  while (lichess.length || mine.length) {
+    if (mine.length && out.length % 3 === 1) out.push(mine.shift()!);
+    else out.push(lichess.shift() ?? mine.shift()!);
+  }
+  return out;
 }
