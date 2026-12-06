@@ -1,6 +1,11 @@
 "use client";
 
+import { ArrowRight, Cpu, Crown, Infinity as Unlimited } from "@phosphor-icons/react";
+import { LayoutGroup, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { FeatureIcon } from "@/components/ui/FeatureIcon";
+import type { Label } from "@/lib/analysis/types";
+import { LABEL_NAMES } from "@/lib/analysis/types";
 import { mistakesFrom } from "@/lib/analysis/mistakes";
 import { buildReview, type Review } from "@/lib/analysis/review";
 import { HANDOFF_KEY } from "@/lib/handoff";
@@ -13,6 +18,7 @@ import { OPERA_GAME } from "@/lib/game/samples";
 import { loadOpeningBook } from "@/lib/openings/book";
 import type { Color } from "@/lib/analysis/types";
 import { DemoBoard } from "./DemoBoard";
+import { LabelBadge } from "./LabelBadge";
 import { ImportPanel } from "./ImportPanel";
 import { Coach } from "./Coach";
 import { BoardColumn, ReviewScreen } from "./ReviewScreen";
@@ -27,6 +33,8 @@ const DEPTH_INFO: Record<DepthName, string> = {
   standard: "Recommended",
   deep: "Most accurate, slower",
 };
+const DEPTH_BARS: Record<DepthName, number> = { fast: 1, standard: 2, deep: 3 };
+const SHOWCASE: Label[] = ["brilliant", "great", "best", "inaccuracy", "mistake", "blunder"];
 
 export function ReviewApp() {
   const [stage, setStage] = useState<Stage>({ kind: "input" });
@@ -99,57 +107,104 @@ export function ReviewApp() {
   return (
     <div className="grid w-full items-center gap-12 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16 lg:py-8">
       <div className="min-w-0">
-        <p className="rise-in inline-flex rounded-full border border-line bg-surface-2 px-3 py-1 text-[12px] font-semibold text-muted">
-          Unlimited · No daily cap
+        <p className="rise-in inline-flex items-center gap-1.5 rounded-full bg-[rgb(241_205_118/0.12)] px-3 py-1 text-[12px] font-semibold text-[#f1cd76] shadow-[inset_0_0_0_1px_rgb(241_205_118/0.22)]">
+          <Unlimited size={15} weight="bold" /> Unlimited · No daily cap
         </p>
-        <h1 className="rise-in mt-4 max-w-[16ch] font-serif text-4xl font-medium leading-[1.05] tracking-tight md:text-[52px]" style={{ animationDelay: "60ms" }}>
-          Free Game Review
+        <h1 className="rise-in mt-4 max-w-[16ch] font-serif text-4xl font-medium leading-[1.05] tracking-tight md:text-[56px]" style={{ animationDelay: "60ms" }}>
+          Free Game <em className="text-[#f1cd76]">Review</em>
         </h1>
         <p className="rise-in mt-4 max-w-[52ch] text-[16px] leading-relaxed text-muted" style={{ animationDelay: "120ms" }}>
           Bring a game from Chess.com, Lichess or a PGN. Stockfish 19 checks every move right here on your
           device and Kibby explains each one in plain English. No account, no daily limit.
         </p>
 
-        <div className="rise-in card mt-8 rounded-3xl p-4 sm:p-6" style={{ animationDelay: "180ms" }}>
+        <div className="rise-in glass relative mt-8 overflow-hidden rounded-[28px] p-4 sm:p-6" style={{ animationDelay: "180ms" }}>
+          <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 h-48 w-[80%] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(241_205_118/0.16),transparent)]" />
+          <div aria-hidden className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[rgb(241_205_118/0.5)] to-transparent" />
+          <div className="relative">
           <ImportPanel onReview={(text, side) => start(text, side)} error={stage.error}>
             <fieldset className="border-t border-line pt-5">
               <legend className="sr-only">Depth</legend>
               <p aria-hidden className="mb-2 text-[14px] font-semibold">
-                Depth
+                How deep should Stockfish look?
               </p>
-              <div className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1">
-                {(Object.keys(DEPTHS) as DepthName[]).map((d) => (
-                  <button
-                    type="button"
-                    key={d}
-                    onClick={() => setDepth(d)}
-                    aria-pressed={depth === d}
-                    className={`pressable rounded-xl px-3 py-2 text-left ${
-                      depth === d ? "bg-surface-3 shadow-[inset_0_1px_0_var(--highlight)]" : "hover:bg-surface-3/50"
-                    }`}
-                  >
-                    <span className="block text-[14px] font-semibold capitalize">{d}</span>
-                    <span className="block text-[12px] text-faint">{DEPTH_INFO[d]}</span>
-                  </button>
-                ))}
-              </div>
+              <LayoutGroup id="depth">
+                <div className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1 shadow-[inset_0_2px_6px_rgb(0_0_0/0.22)]">
+                  {(Object.keys(DEPTHS) as DepthName[]).map((d) => {
+                    const on = depth === d;
+                    return (
+                      <button
+                        type="button"
+                        key={d}
+                        onClick={() => setDepth(d)}
+                        aria-pressed={on}
+                        className="pressable relative rounded-xl px-3 py-2.5 text-left"
+                      >
+                        {on && (
+                          <motion.span
+                            layoutId="depth-pill"
+                            className="absolute inset-0 rounded-xl bg-surface-3 shadow-[inset_0_1px_0_var(--highlight),0_0_0_1px_rgb(241_205_118/0.28)]"
+                            transition={{ type: "spring", duration: 0.32, bounce: 0.12 }}
+                          />
+                        )}
+                        <span className="relative flex items-center justify-between gap-2">
+                          <span className={`text-[14px] font-semibold capitalize ${on ? "" : "text-muted"}`}>{d}</span>
+                          <span aria-hidden className="flex items-end gap-[3px]">
+                            {[1, 2, 3].map((b) => (
+                              <span
+                                key={b}
+                                className="w-[4px] rounded-full transition-colors duration-200"
+                                style={{ height: 4 + b * 3, background: b <= DEPTH_BARS[d] ? (on ? "#f1cd76" : "var(--muted)") : "var(--line-strong)" }}
+                              />
+                            ))}
+                          </span>
+                        </span>
+                        <span className="relative mt-0.5 block text-[12px] text-faint">{DEPTH_INFO[d]}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </LayoutGroup>
             </fieldset>
-            <p className="text-[13px] text-faint">
-              No game handy?{" "}
-              <button
-                type="button"
-                onClick={() => start(OPERA_GAME, null)}
-                className="font-semibold text-accent underline-offset-4 hover:underline"
-              >
-                Try a famous game
-              </button>
-            </p>
+            <button
+              type="button"
+              onClick={() => start(OPERA_GAME, null)}
+              className="pressable group flex w-full items-center gap-3 rounded-2xl bg-surface-2 p-2.5 pr-4 text-left hover:bg-surface-3"
+            >
+              <FeatureIcon icon={Crown} tone="gold" size={40} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13px] text-faint">No game handy?</span>
+                <span className="block text-[14px] font-semibold text-[#f1cd76]">Try a famous game: Morphy&apos;s Opera Game, 1858</span>
+              </span>
+              <ArrowRight size={16} weight="bold" className="shrink-0 text-[#f1cd76] transition-transform duration-200 group-hover:translate-x-1" />
+            </button>
           </ImportPanel>
+          </div>
         </div>
       </div>
 
-      <div className="rise-in mx-auto w-full max-w-[440px] px-4 pb-8 lg:max-w-[520px]" style={{ animationDelay: "240ms" }}>
-        <DemoBoard />
+      <div className="rise-in relative mx-auto w-full max-w-[440px] px-4 pb-8 lg:max-w-[520px]" style={{ animationDelay: "240ms" }}>
+        {/* A warm pool of light under the board */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[12%] -z-10 h-[80%] rounded-full bg-[radial-gradient(closest-side,rgb(241_205_118/0.16),transparent)] blur-2xl" />
+        <p className="mb-4 ml-auto flex w-fit items-center gap-2 rounded-full border border-line bg-glass px-3 py-1.5 text-[12px] font-semibold text-muted backdrop-blur-xl">
+          <Cpu size={15} weight="duotone" className="text-[#f1cd76]" /> Stockfish 19 · runs on your device
+        </p>
+        <div className="[perspective:1600px]">
+          <div className="transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] [transform:rotateY(-12deg)_rotateX(7deg)] hover:[transform:none] motion-reduce:[transform:none]">
+            <DemoBoard />
+          </div>
+        </div>
+        <div className="glass mt-14 rounded-2xl p-4">
+          <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-faint">Every move gets a verdict</p>
+          <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-3">
+            {SHOWCASE.map((l) => (
+              <span key={l} className="flex items-center gap-2 text-[13px] font-semibold">
+                <LabelBadge label={l} size={20} />
+                {LABEL_NAMES[l]}
+              </span>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
