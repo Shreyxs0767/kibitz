@@ -5,7 +5,7 @@ import type { Color, Label } from "@/lib/analysis/types";
 
 /**
  * Everything Kibitz remembers about you, kept in this browser (localStorage).
- * Nothing leaves your device. Real accounts can sync this later.
+ * If you sign in, lib/cloud.ts copies it to your account too.
  */
 
 export interface Profile {
@@ -94,7 +94,7 @@ function createStore<T extends object>(key: string, fallback: T) {
   };
 
   const use = () => useSyncExternalStore(subscribe, get, () => fallback);
-  return { get, set, use };
+  return { get, set, use, subscribe };
 }
 
 export const profileStore = createStore<Profile>("kibitz-profile", { onboarded: false });

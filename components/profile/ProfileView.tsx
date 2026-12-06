@@ -1,10 +1,11 @@
 "use client";
 
-import { Brain, CheckCircle, Fire, HardDrives, Lightning, LinkSimple, PencilSimple, Robot, ShieldCheck, Trash, Trophy } from "@phosphor-icons/react";
+import { Brain, CheckCircle, CloudCheck, CloudSlash, CloudArrowUp, EnvelopeSimple, Fire, HardDrives, SignOut, Lightning, LinkSimple, PencilSimple, Robot, ShieldCheck, Trash, Trophy } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { Connect } from "@/components/home/Onboarding";
 import { Avatar } from "@/components/shell/AppShell";
+import { cloudEnabled, sendSignInEmail, signOut, useCloud, verifyCode } from "@/lib/cloud";
 import { mistakesStore, profileStore, statsStore, useMistakes, useProfile, useStats, type Profile } from "@/lib/profile";
 import { play } from "@/lib/sound";
 
@@ -108,12 +109,14 @@ export function ProfileView() {
         </AnimatePresence>
       </section>
 
+      <CloudSection />
+
       {/* Data */}
       <section className="rounded-[26px] border border-line bg-surface p-6 shadow-[var(--shadow)]">
         <h2 className="font-serif text-[26px] font-medium">Your data</h2>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
-          Reviews run on your device and your progress is stored in this browser. Clearing your browser data, or using another
-          device, starts fresh. Accounts that sync across devices are on the way.
+          Reviews run on your device and your progress is stored in this browser. Without signing in, clearing your browser data or
+          using another device starts fresh.
         </p>
         <div className="mt-5">
           {confirmReset ? (
@@ -195,5 +198,136 @@ function Account({ site, username, onUnlink }: { site: string; username?: string
         </button>
       )}
     </div>
+  );
+}
+
+/** Optional sign-in so your progress follows you to other devices. */
+function CloudSection() {
+  const cloud = useCloud();
+  const [email, setEmail] = useState("");
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const run = async (task: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await task();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const status = {
+    off: "",
+    syncing: "Syncing…",
+    synced: "Everything is synced.",
+    error: "Couldn't sync just now. Your progress is safe here, and we'll try again on your next change.",
+  }[cloud.status];
+
+  return (
+    <section className="relative overflow-hidden rounded-[26px] border border-line bg-surface p-6 shadow-[var(--shadow)]">
+      <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgb(120_180_140/0.16),transparent_70%)]" />
+      <div className="relative">
+        <h2 className="flex items-center gap-2 font-serif text-[26px] font-medium">
+          <CloudArrowUp size={24} weight="duotone" className="text-[var(--l-best)]" /> Sync across devices
+        </h2>
+        <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
+          Sign in with your email and your stats, puzzle rating and saved mistakes follow you to any phone or computer. No password.
+        </p>
+
+        <div className="mt-5 max-w-[520px]">
+          {!cloudEnabled ? (
+            <p className="flex items-center gap-2 rounded-2xl bg-surface-2 p-4 text-[13.5px] text-muted">
+              <CloudSlash size={18} className="shrink-0 text-faint" /> Sign-in isn&apos;t switched on for this copy of Kibitz yet.
+            </p>
+          ) : !cloud.ready ? (
+            <div className="skeleton h-[52px] rounded-2xl" />
+          ) : cloud.user ? (
+            <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface-2 p-4">
+              <CloudCheck size={26} weight="duotone" className="shrink-0 text-[var(--l-best)]" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[15px] font-semibold">{cloud.user.email}</p>
+                <p className={`text-[13px] ${cloud.status === "error" ? "text-[var(--l-mistake)]" : "text-muted"}`} aria-live="polite">
+                  {status}
+                </p>
+              </div>
+              <button onClick={() => run(signOut)} disabled={busy} className="btn btn-ghost h-10 px-4 text-[14px]">
+                <SignOut size={16} weight="bold" /> Sign out
+              </button>
+            </div>
+          ) : sentTo ? (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                run(() => verifyCode(sentTo, code));
+              }}
+              className="space-y-3"
+            >
+              <p className="flex gap-2 rounded-2xl bg-surface-2 p-4 text-[14px] leading-relaxed">
+                <EnvelopeSimple size={20} weight="duotone" className="mt-0.5 shrink-0 text-[#f1cd76]" />
+                <span>
+                  We emailed <strong>{sentTo}</strong>. Tap the link in it, or type the code from the email here.
+                </span>
+              </p>
+              <label className="block">
+                <span className="text-[13px] font-semibold text-muted">Code from the email</span>
+                <div className="mt-1.5 flex gap-2">
+                  <input
+                    value={code}
+                    onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    className="h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-2 px-4 font-mono text-[20px] tracking-[0.3em] outline-none focus:border-[#f1cd76]"
+                  />
+                  <button type="submit" disabled={busy || code.length < 6} className="btn btn-gold h-12 px-5 text-[14px] disabled:opacity-50">
+                    {busy ? "Checking…" : "Sign in"}
+                  </button>
+                </div>
+              </label>
+              <button type="button" onClick={() => (setSentTo(null), setCode(""), setError(null))} className="text-[13px] text-muted hover:text-text">
+                Use a different email
+              </button>
+              {error && <p className="text-[13px] text-[var(--l-mistake)]">{error}</p>}
+            </form>
+          ) : (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const to = email.trim();
+                run(async () => {
+                  await sendSignInEmail(to);
+                  setSentTo(to);
+                });
+              }}
+              className="space-y-2"
+            >
+              <label className="block">
+                <span className="text-[13px] font-semibold text-muted">Email</span>
+                <div className="mt-1.5 flex gap-2">
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    autoComplete="email"
+                    placeholder="you@example.com"
+                    className="h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-2 px-4 text-[15px] outline-none focus:border-[#f1cd76]"
+                  />
+                  <button type="submit" disabled={busy} className="btn btn-gold h-12 px-5 text-[14px] disabled:opacity-50">
+                    {busy ? "Sending…" : "Email me a link"}
+                  </button>
+                </div>
+              </label>
+              {error && <p className="text-[13px] text-[var(--l-mistake)]">{error}</p>}
+            </form>
+          )}
+        </div>
+      </div>
+    </section>
   );
 }
