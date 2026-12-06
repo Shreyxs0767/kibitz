@@ -1,8 +1,13 @@
+"use client";
+
+import { Lightbulb, SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
+import { coachLesson } from "@/lib/analysis/explain";
 import type { ReviewMove } from "@/lib/analysis/review";
 import { LABEL_NAMES } from "@/lib/analysis/types";
 import { formatScore } from "@/lib/analysis/winPercent";
 import { LabelBadge, labelColor } from "./LabelBadge";
-import { moodFor, Owl } from "./Owl";
+import { setVoiceOn, useVoice } from "@/lib/speech";
+import { moodFor, Coach } from "./Coach";
 
 /** Splits "Nf6 is a blunder. It allows mate in 1." into a headline and the rest. */
 function splitExplanation(text: string): [string, string] {
@@ -14,8 +19,8 @@ function splitExplanation(text: string): [string, string] {
 const moveNumber = (m: ReviewMove) => `${Math.floor(m.ply / 2) + 1}${m.color === "w" ? "." : "…"}`;
 
 /**
- * Kibby's speech bubble. Tinted with the move's label colour, so you can
- * read how good a move was at a glance.
+ * Coach Kibby's speech bubble. Tinted with the move's label colour, so you can
+ * read how good a move was at a glance. Kibby talks while the voice is on.
  */
 export function CoachCard({
   move,
@@ -29,10 +34,22 @@ export function CoachCard({
   children?: React.ReactNode;
 }) {
   const tint = move ? labelColor(move.label) : "var(--accent)";
+  const voice = useVoice();
   return (
     <div className="flex items-start gap-2.5">
-      <div className="pt-1">
-        <Owl mood={moodFor(move?.label ?? null)} size={compact ? 44 : 58} />
+      <div className="flex flex-col items-center gap-1.5 pt-1">
+        <Coach mood={moodFor(move?.label ?? null)} size={compact ? 44 : 58} talking={voice.talking} />
+        {voice.supported && (
+          <button
+            type="button"
+            onClick={() => setVoiceOn(!voice.on)}
+            aria-label={voice.on ? "Mute Kibby's voice" : "Let Kibby speak"}
+            title={voice.on ? "Mute voice" : "Turn voice on"}
+            className="pressable grid h-7 w-7 place-items-center rounded-full bg-surface-2 text-muted hover:text-text"
+          >
+            {voice.on ? <SpeakerHigh size={14} weight="fill" /> : <SpeakerSlash size={14} weight="fill" />}
+          </button>
+        )}
       </div>
       <div
         className="relative min-w-0 flex-1 rounded-2xl px-4 py-3"
@@ -71,6 +88,7 @@ function Overview({ summary, compact }: { summary: string; compact: boolean }) {
 function MoveComment({ move, compact }: { move: ReviewMove; compact: boolean }) {
   const [headline, rest] = splitExplanation(move.explanation);
   const color = labelColor(move.label);
+  const lesson = coachLesson(move);
   return (
     // key replays a quick fade when the move changes
     <div key={move.ply} className="animate-[coach-in_160ms_var(--ease-out)]">
@@ -101,6 +119,15 @@ function MoveComment({ move, compact }: { move: ReviewMove; compact: boolean }) 
       <p className={`mt-2 leading-relaxed text-muted ${compact ? "text-[13.5px]" : "text-[14.5px]"}`}>
         {rest && !/checkmate/.test(headline) ? rest : move.explanation}
       </p>
+      {lesson && (
+        <p className={`mt-2.5 flex gap-2 rounded-xl bg-[#f1cd76]/[0.08] px-3 py-2 leading-relaxed text-text/90 ${compact ? "text-[13px]" : "text-[13.5px]"}`}>
+          <Lightbulb size={16} weight="fill" className="mt-0.5 shrink-0 text-[#f1cd76]" />
+          <span>
+            <span className="font-semibold text-[#f1cd76]">Lesson. </span>
+            {lesson}
+          </span>
+        </p>
+      )}
     </div>
   );
 }

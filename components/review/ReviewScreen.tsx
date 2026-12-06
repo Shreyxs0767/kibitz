@@ -13,7 +13,7 @@ import { LayoutGroup, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Board, type BoardInput } from "@/components/board/Board";
 import type { BoardArrow } from "@/components/board/Arrow";
-import { uciToSan } from "@/lib/analysis/explain";
+import { coachLesson, uciToSan } from "@/lib/analysis/explain";
 import { PIECE_VALUE } from "@/lib/analysis/material";
 import type { Review, ReviewMove } from "@/lib/analysis/review";
 import { summarize } from "@/lib/analysis/summary";
@@ -26,6 +26,7 @@ import {
 } from "@/lib/board/pieces";
 import type { GameRecord } from "@/lib/game/parse";
 import { moveSound, play } from "@/lib/sound";
+import { speak, stopSpeaking, useVoice } from "@/lib/speech";
 import { nullMoveFen, useLiveEngine } from "@/hooks/useLiveEngine";
 import { CoachCard } from "./CoachCard";
 import { Controls } from "./Controls";
@@ -33,7 +34,7 @@ import { EnginePanel } from "./EnginePanel";
 import { EvalBar } from "./EvalBar";
 import { EvalGraph } from "./EvalGraph";
 import { MoveList } from "./MoveList";
-import { Owl } from "./Owl";
+import { Coach } from "./Coach";
 import { PlayerStrip } from "./PlayerStrip";
 import { Summary } from "./Summary";
 
@@ -280,6 +281,18 @@ export function ReviewScreen({
         : moveSound(m.san),
     );
   }, [ply, review]);
+
+  // Kibby reads each comment and lesson aloud. The short wait means
+  // holding an arrow key doesn't make the coach babble.
+  const voice = useVoice();
+  useEffect(() => {
+    if (!voice.on) return;
+    const m = ply > 0 ? review.moves[ply - 1] : null;
+    const lesson = m && coachLesson(m);
+    const t = setTimeout(() => speak(m ? `${m.explanation} ${lesson ?? ""}` : summary), 350);
+    return () => clearTimeout(t);
+  }, [ply, review, summary, voice.on]);
+  useEffect(() => stopSpeaking, []);
 
   // Live engine for the Engine tab, and a second one for threats
   const live = useLiveEngine(
@@ -721,7 +734,7 @@ function RetryCard({
   return (
     <div className="flex items-start gap-2.5">
       <div className="pt-1">
-        <Owl
+        <Coach
           mood={
             retry.ok === null ? "thinking" : retry.ok ? "delighted" : "worried"
           }

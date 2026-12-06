@@ -8,7 +8,7 @@ import { trackPieces } from "@/lib/board/pieces";
 import { parsePgn } from "@/lib/game/parse";
 import { OPERA_GAME } from "@/lib/game/samples";
 import { labelColor, LabelBadge } from "./LabelBadge";
-import { moodFor, Owl } from "./Owl";
+import { moodFor, Coach } from "./Coach";
 
 // Labels Kibitz gives the Opera Game at Standard depth (shown on the demo)
 const DEMO_LABELS: Record<number, Label> = {
@@ -63,7 +63,7 @@ export function DemoBoard() {
       </div>
       {/* Kibby's caption floats over the corner */}
       <div className="absolute -bottom-6 -left-4 flex items-end gap-2 sm:-left-8">
-        <Owl mood={moodFor(label)} size={52} />
+        <Coach mood={moodFor(label)} size={52} />
         <div className="mb-2 rounded-2xl rounded-bl-md border border-line bg-glass px-3 py-2 shadow-xl backdrop-blur-xl">
           {label && move ? (
             <p key={ply} className="flex animate-[coach-in_160ms_var(--ease-out)] items-center gap-2 text-[13px] font-semibold">

@@ -3,7 +3,7 @@
 import { ArrowLeft, ArrowRight, CaretRight, CheckCircle, Globe, Plant, Sword, Trophy } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
-import { Owl } from "@/components/review/Owl";
+import { Coach } from "@/components/review/Coach";
 import { fetchChessComPlayer, fetchLichessPlayer, type PlayerCard } from "@/lib/import/players";
 import { profileStore, type Profile } from "@/lib/profile";
 import { play } from "@/lib/sound";
@@ -88,7 +88,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
             {step === "ask" && (
               <>
                 <div className="mb-6 flex justify-center">
-                  <Owl mood="happy" size={72} />
+                  <Coach mood="happy" size={72} />
                 </div>
                 <h2 id="onboarding-title" className="text-center font-serif text-[32px] font-medium leading-tight tracking-tight">
                   Have you played chess online?
@@ -124,7 +124,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                   animate={{ scale: 1, rotate: 0 }}
                   transition={{ type: "spring", bounce: 0.5, duration: 0.6 }}
                 >
-                  <Owl mood="delighted" size={88} />
+                  <Coach mood="delighted" size={88} />
                 </motion.div>
                 <h2 id="onboarding-title" className="font-serif text-[32px] font-medium tracking-tight">
                   You&apos;re all set.

@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import { materialBalance, PIECE_VALUE, playUci } from "./material";
-import type { Color, Label, PositionAnalysis } from "./types";
+import type { Color, Label, Phase, PositionAnalysis } from "./types";
 
 const PIECE_NAME: Record<string, string> = {
   p: "pawn",
@@ -152,4 +152,43 @@ export function explainMove(i: ExplainInput): string {
     return `${san} is ${name}. Your opponent now has the upper hand.${best}`;
   if (i.winBest < 35) return `${san} is ${name}. It makes a difficult position even harder.${best}`;
   return `${san} is ${name}. It makes your position worse.${best}`;
+}
+
+/**
+ * The coach's teaching point for a move: the habit or principle behind it,
+ * so every review teaches something you can use next game.
+ */
+export function coachLesson(m: { label: Label; phase: Phase; explanation: string }): string | null {
+  const e = m.explanation;
+  switch (m.label) {
+    case "forced":
+      return null;
+    case "book":
+      return "Opening moves are tried and tested by masters. Learn the idea behind them: fight for the centre, develop knights and bishops, and castle early.";
+    case "brilliant":
+      return "A sacrifice works when you can see what you get back: a mating attack, checks that win more material, or a crushing position. Calculate it, don't hope.";
+    case "great":
+      return "Only-moves decide games. When the position is sharp, slow down and compare every check, capture and threat before you choose.";
+    case "miss":
+      return "After every opponent move, ask: what did that leave undefended? Look for checks, captures and threats first. That's how you spot tactics.";
+  }
+  if (/allows mate/.test(e))
+    return "Before each move, look at every check your opponent could give next. A king with no escape squares is in danger; a small pawn move to give it air can save the game.";
+  if (/loses (your|a pawn|material)/.test(e))
+    return "Do a blunder check before you move: after my move, what can my opponent capture, and is every piece of mine still defended?";
+  if (/throws away your advantage/.test(e))
+    return "When you're winning, keep it simple: trade pieces, cover your weak spots and don't rush. Ask what your opponent wants before you attack.";
+  const bad = m.label === "inaccuracy" || m.label === "mistake" || m.label === "blunder";
+  const phase = {
+    opening: bad
+      ? "In the opening, avoid moving the same piece twice or grabbing pawns early. Develop a new piece with each move and get your king castled."
+      : "Good opening play: every move develops a piece, controls the centre or prepares castling.",
+    middlegame: bad
+      ? "In the middlegame, find your worst-placed piece and improve it, and always ask what your opponent is planning next."
+      : "Strong middlegame play: your pieces work together and point at the same target. Keep looking for checks, captures and threats.",
+    endgame: bad
+      ? "In the endgame, the king is a fighting piece. Bring it to the centre, and push passed pawns, which grow stronger as they advance."
+      : "Good endgame technique: active king, rooks behind passed pawns, and no rush. Every tempo counts here.",
+  } as const;
+  return phase[m.phase];
 }

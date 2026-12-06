@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Board } from "@/components/board/Board";
-import { Owl } from "@/components/review/Owl";
+import { Coach } from "@/components/review/Coach";
 import { useChessGame } from "@/hooks/useChessGame";
 import type { Color } from "@/lib/analysis/types";
 import { mistakesStore, ratePuzzle, statsStore, useStats } from "@/lib/profile";
@@ -294,7 +294,7 @@ function Trainer({ mode }: { mode: string }) {
           </div>
 
           <div className="flex items-start gap-3 rounded-2xl bg-surface-2 p-3.5">
-            <Owl mood={owl} size={52} />
+            <Coach mood={owl} size={52} />
             <div className="min-w-0 flex-1">
               <AnimatePresence mode="wait">
                 <motion.p
@@ -514,7 +514,7 @@ function Empty({ title, body }: { title: string; body: string }) {
   return (
     <div className="glass mx-auto mt-8 max-w-[520px] rounded-[28px] p-8 text-center">
       <div className="flex justify-center">
-        <Owl mood="thinking" size={72} />
+        <Coach mood="thinking" size={72} />
       </div>
       <h2 className="mt-4 font-serif text-[28px] font-medium">{title}</h2>
       <p className="mx-auto mt-2 max-w-[40ch] text-[14.5px] leading-relaxed text-muted">{body}</p>

@@ -127,3 +127,21 @@ describe("bot roster", () => {
     for (const b of BOTS) expect(existsSync(`public${botAvatar(b.id)}`)).toBe(true);
   });
 });
+
+describe("speaking coach", () => {
+  it("reads chess notation as words", async () => {
+    const { spoken } = await import("@/lib/speech");
+    expect(spoken("Nxf3+ is a blunder. Best was O-O.")).toBe("Knight takes f3 check is a blunder. Best was castles kingside.");
+    expect(spoken("exd5 wins. e8=Q# mates.")).toBe("e-pawn takes d5 wins. e8 promotes to Queen checkmate mates.");
+    expect(spoken("Mate in 3 with Rae1.")).toBe("Mate in 3 with Rook a e1.");
+  });
+
+  it("gives a lesson that fits the move", async () => {
+    const { coachLesson } = await import("@/lib/analysis/explain");
+    expect(coachLesson({ label: "forced", phase: "opening", explanation: "" })).toBeNull();
+    expect(coachLesson({ label: "blunder", phase: "middlegame", explanation: "Qd2 is a blunder. It loses your queen." })).toMatch(/blunder check/);
+    expect(coachLesson({ label: "mistake", phase: "middlegame", explanation: "h3 is a mistake. It allows mate in 2." })).toMatch(/every check/);
+    expect(coachLesson({ label: "inaccuracy", phase: "endgame", explanation: "Kg1 is an inaccuracy." })).toMatch(/king is a fighting piece/);
+    expect(coachLesson({ label: "best", phase: "opening", explanation: "Nf3 is the best move." })).toMatch(/develops/);
+  });
+});

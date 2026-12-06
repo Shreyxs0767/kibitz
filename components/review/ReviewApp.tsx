@@ -14,7 +14,7 @@ import { loadOpeningBook } from "@/lib/openings/book";
 import type { Color } from "@/lib/analysis/types";
 import { DemoBoard } from "./DemoBoard";
 import { ImportPanel } from "./ImportPanel";
-import { Owl } from "./Owl";
+import { Coach } from "./Coach";
 import { BoardColumn, ReviewScreen } from "./ReviewScreen";
 
 type Stage =
@@ -178,7 +178,7 @@ function Analysing({
       </section>
       <aside className="card rounded-3xl p-5" aria-live="polite">
         <div className="flex items-center gap-3">
-          <Owl mood="thinking" size={52} />
+          <Coach mood="thinking" size={52} />
           <div>
             <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-accent">Analysing · {depth}</p>
             <p className="mt-0.5 text-[18px] font-semibold tracking-tight">Kibby is studying your game</p>

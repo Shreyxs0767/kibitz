@@ -8,7 +8,7 @@ import { useRef } from "react";
 import { Wordmark } from "@/components/Logo";
 import { DemoBoard } from "@/components/review/DemoBoard";
 import { LabelBadge } from "@/components/review/LabelBadge";
-import { Owl } from "@/components/review/Owl";
+import { Coach } from "@/components/review/Coach";
 import { FeatureIcon } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { LABEL_NAMES, type Label } from "@/lib/analysis/types";
@@ -124,7 +124,7 @@ export function Landing() {
               you <em className="text-accent">why.</em>
             </h2>
             <div className="glass mt-8 flex max-w-[480px] items-start gap-4 rounded-3xl p-5">
-              <Owl mood="delighted" size={58} />
+              <Coach mood="delighted" size={58} />
               <p className="text-[15px] leading-relaxed">
                 <strong className="font-semibold text-[var(--l-best)]">O-O is best.</strong> Your king is safe and the
                 rook joins the game. Now Black has to decide what to do about the pressure on f7.
@@ -390,7 +390,7 @@ function FinalCta() {
             </div>
           </div>
           <div className="hidden md:block">
-            <Owl mood="delighted" size={150} />
+            <Coach mood="delighted" size={150} />
           </div>
         </div>
       </motion.div>

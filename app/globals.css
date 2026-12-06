@@ -335,21 +335,19 @@ body {
   animation: rise-in 500ms var(--ease-out) both;
 }
 
-/* The coach owl blinks now and then */
-@keyframes blink {
+/* Coach Kibby's mouth flaps while the voice is speaking */
+@keyframes coach-mouth {
   0%,
-  92%,
-  100% {
-    transform: scaleY(1);
+  45% {
+    opacity: 1;
   }
+  50%,
   95% {
-    transform: scaleY(0.1);
+    opacity: 0;
   }
 }
-.owl-eye {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: blink 5.5s infinite;
+.coach-mouth {
+  animation: coach-mouth 260ms steps(1) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -360,7 +358,7 @@ body {
   .board-flat {
     transition: none;
   }
-  .owl-eye,
+  .coach-mouth,
   .rise-in,
   .drift,
   .drift-slow,
