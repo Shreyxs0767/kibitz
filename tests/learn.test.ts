@@ -18,19 +18,23 @@ describe("convertRating", () => {
   it("returns the same value within one pool", () => {
     expect(convertRating(1500, "ccRapid", "ccRapid")).toBe(1500);
   });
-  it("hits the table rows exactly", () => {
-    expect(convertRating(1200, "ccRapid", "liRapid")).toBe(1650);
-    expect(convertRating(1650, "liRapid", "ccRapid")).toBe(1200);
+  it("converts both ways along the same row", () => {
+    expect(convertRating(1740, "liRapid", "ccRapid")).toBe(1420);
+  });
+  it("matches the ChessGoals survey rows", () => {
+    expect(convertRating(1995, "ccRapid", "fide")).toBe(1965);
+    expect(convertRating(1420, "ccRapid", "liRapid")).toBe(1740);
+    expect(convertRating(2000, "ccBlitz", "uscf")).toBe(1890);
   });
   it("interpolates between rows and rounds to 5", () => {
-    expect(convertRating(1300, "ccRapid", "liRapid")).toBe(1725);
+    expect(convertRating(1950, "ccBlitz", "fide")).toBe(1940);
   });
-  it("keeps going past the ends of the table", () => {
-    expect(convertRating(300, "ccRapid", "fide")).toBe(900);
-    expect(convertRating(2800, "ccRapid", "fide")).toBe(2650);
+  it("refuses to guess outside the survey", () => {
+    expect(convertRating(1200, "ccRapid", "fide")).toBeNull();
+    expect(convertRating(3400, "ccRapid", "fide")).toBeNull();
   });
   it("never decreases as the rating goes up", () => {
-    for (let r = 200; r < 3000; r += 50) expect(convertRating(r + 50, "ccBlitz", "fide")).toBeGreaterThanOrEqual(convertRating(r, "ccBlitz", "fide"));
+    for (let r = 1100; r < 2950; r += 50) expect(convertRating(r + 50, "ccBlitz", "fide")!).toBeGreaterThanOrEqual(convertRating(r, "ccBlitz", "fide")!);
   });
 });
 

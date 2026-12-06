@@ -3,7 +3,7 @@
 import { Info } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
-import { convertRating, POOLS, type Pool } from "@/lib/learn/ratings";
+import { convertRating, poolRange, POOLS, SOURCE, type Pool } from "@/lib/learn/ratings";
 
 /** Estimates what a rating in one pool is worth in the others. */
 export function RatingConverter() {
@@ -88,6 +88,15 @@ export function RatingConverter() {
                   </motion.p>
                 </AnimatePresence>
               </div>
+              <p className="mt-2 text-[12.5px] text-muted">
+                {out != null
+                  ? p.spread
+                    ? `Most players within ±${p.spread}`
+                    : "The survey's baseline"
+                  : valid
+                    ? `Survey covers ${poolRange(p.id).join("–")}`
+                    : ""}
+              </p>
             </motion.div>
           );
         })}
@@ -95,8 +104,14 @@ export function RatingConverter() {
 
       <p className="flex gap-2 rounded-2xl bg-surface-2 p-4 text-[13.5px] leading-relaxed text-muted">
         <Info size={18} weight="duotone" className="mt-0.5 shrink-0 text-[#f1cd76]" />
-        A rough guide built from public player surveys, not an official table. Players who are active on more than one site often sit a
-        few hundred points away from these numbers, especially at the low and high ends.
+        <span>
+          Based on the{" "}
+          <a href={SOURCE.url} target="_blank" rel="noreferrer" className="font-semibold text-text underline decoration-line-strong underline-offset-2 hover:decoration-[#f1cd76]">
+            {SOURCE.name}
+          </a>
+          : {SOURCE.note} These are averages: half of real players land inside the ± range, the rest further away. FIDE ratings start at 1400, so
+          beginners have no FIDE equivalent.
+        </span>
       </p>
     </div>
   );
