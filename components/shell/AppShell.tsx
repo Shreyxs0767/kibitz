@@ -111,7 +111,7 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
         <span className={rail ? "sr-only" : "hidden flex-1 text-left xl:block"}>Search</span>
         <kbd
           className={
-            rail ? "hidden" : "hidden rounded-md border border-line border-b-2 bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-accent xl:block"
+            rail ? "hidden" : "hidden rounded-md border border-line bg-surface-2 px-1.5 shadow-[inset_0_-2px_0_var(--line)] py-0.5 font-mono text-[11px] text-accent xl:block"
           }
         >
           ⌘K
