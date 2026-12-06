@@ -9,11 +9,11 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
 import { DemoBoard } from "@/components/review/DemoBoard";
 import { OUTCOME, when } from "@/components/review/GameList";
-import { LabelBadge } from "@/components/review/LabelBadge";
+import { labelColor, LabelBadge } from "@/components/review/LabelBadge";
 import { FeatureIcon } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { BotAvatar } from "@/components/play/BotAvatar";
-import { BOTS } from "@/lib/engine/bots";
+import { BOTS, LEVELS } from "@/lib/engine/bots";
 import { queueReview } from "@/lib/handoff";
 import { fetchChessComGames } from "@/lib/import/chesscom";
 import { fetchLichessGames } from "@/lib/import/lichess";
@@ -236,44 +236,60 @@ export function HomeDashboard() {
           <DailyPuzzleCard />
         </motion.div>
         <motion.div {...rise(5)}>
-          <SpotlightCard href="/puzzles/mistakes" tilt className="flex h-full flex-col p-6">
-            <FeatureIcon icon={PuzzlePiece} tone="red" />
-            <h3 className="mt-4 font-serif text-[24px] font-medium">Your mistakes</h3>
-            <p className="mt-1 text-[14px] leading-relaxed text-muted">
+          <SpotlightCard href="/puzzles/mistakes" tilt className="group flex h-full flex-col p-6">
+            <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[radial-gradient(closest-side,rgb(220_67_76/0.22),transparent)]" />
+            <div className="relative flex items-start justify-between">
+              <FeatureIcon icon={PuzzlePiece} tone="red" />
+              {open.length > 0 && (
+                <span className="font-serif text-[40px] font-medium leading-none tabular-nums text-[var(--l-blunder)]">{open.length}</span>
+              )}
+            </div>
+            <h3 className="relative mt-4 font-serif text-[24px] font-medium">Your mistakes</h3>
+            <p className="relative mt-1 text-[14px] leading-relaxed text-muted">
               {open.length
                 ? `${open.length} position${open.length === 1 ? "" : "s"} from your reviews, waiting to be solved.`
                 : "Review a game and its mistakes turn into puzzles here."}
             </p>
-            <div className="mt-4 space-y-2">
-              {open.slice(0, 3).map((m) => (
-                <div key={m.id} className="flex items-center gap-2.5 rounded-xl bg-surface-2 px-3 py-2 text-[13px]">
+            <div className="relative mt-4 space-y-2">
+              {open.slice(0, 4).map((m) => (
+                <div
+                  key={m.id}
+                  className="flex items-center gap-2.5 rounded-xl border-l-[3px] bg-surface-2 py-2 pl-2.5 pr-3 text-[13px]"
+                  style={{ borderColor: labelColor(m.label) }}
+                >
                   <LabelBadge label={m.label} size={18} />
                   <span className="font-mono font-semibold">{m.played}</span>
                   <span className="truncate text-faint">{m.game}</span>
                 </div>
               ))}
             </div>
-            <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-semibold text-accent">
-              Train them <ArrowRight size={15} weight="bold" />
+            {mistakes.length > 0 && (
+              <div className="relative mt-auto pt-5">
+                <p className="mb-2 flex justify-between text-[12px] text-faint">
+                  <span>Second chances taken</span>
+                  <span className="font-mono tabular-nums text-muted">
+                    {mistakes.length - open.length}/{mistakes.length}
+                  </span>
+                </p>
+                {/* One segment per saved mistake: gold once solved, its label's colour while it waits */}
+                <div className="flex h-2 gap-[3px]" aria-hidden>
+                  {mistakes.slice(0, 24).map((m) => (
+                    <span
+                      key={m.id}
+                      className="flex-1 rounded-full"
+                      style={{ background: m.solved ? "#f1cd76" : `color-mix(in srgb, ${labelColor(m.label)} 45%, var(--surface-2))` }}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+            <span className="relative inline-flex items-center gap-1.5 pt-5 text-[14px] font-semibold text-accent">
+              Train them <ArrowRight size={15} weight="bold" className="transition-transform duration-200 group-hover:translate-x-1" />
             </span>
           </SpotlightCard>
         </motion.div>
         <motion.div {...rise(6)}>
-          <SpotlightCard href={`/play?bot=${bot.id}`} tilt className="flex h-full flex-col p-6">
-            <FeatureIcon icon={Robot} tone="green" />
-            <h3 className="mt-4 font-serif text-[24px] font-medium">Play a bot</h3>
-            <p className="mt-1 text-[14px] leading-relaxed text-muted">A good match for you right now:</p>
-            <div className="mt-4 flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
-              <BotAvatar bot={bot} size={52} />
-              <div className="min-w-0">
-                <p className="font-semibold">{bot.name}</p>
-                <p className="text-[13px] text-muted">About {bot.rating}</p>
-              </div>
-            </div>
-            <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-semibold text-accent">
-              Challenge {bot.name.split(" ")[0]} <ArrowRight size={15} weight="bold" />
-            </span>
-          </SpotlightCard>
+          <BotCard bot={bot} />
         </motion.div>
       </div>
     </div>
@@ -411,23 +427,89 @@ function DailyPuzzleCard() {
     return () => ctrl.abort();
   }, []);
   return (
-    <SpotlightCard href="/puzzles/daily" tilt className="flex h-full flex-col p-6">
-      <div className="flex items-start justify-between">
+    <SpotlightCard href="/puzzles/daily" tilt className="group flex h-full flex-col p-6">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(60%_60%_at_50%_75%,rgb(241_205_118/0.14),transparent)]" />
+      <div className="relative flex items-start justify-between">
         <FeatureIcon icon={CalendarStar} tone="gold" />
-        {puzzle && <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[12px] font-semibold text-muted">Rated {puzzle.rating}</span>}
+        {puzzle && (
+          <span className="rounded-full bg-[rgb(241_205_118/0.12)] px-2.5 py-1 font-mono text-[12px] font-semibold text-[#f1cd76] shadow-[inset_0_0_0_1px_rgb(241_205_118/0.22)]">
+            Rated {puzzle.rating}
+          </span>
+        )}
       </div>
-      <h3 className="mt-4 font-serif text-[24px] font-medium">Daily puzzle</h3>
-      <p className="mt-1 text-[14px] text-muted">A fresh one every day, from Lichess.</p>
-      <div className="mt-4">
+      <h3 className="relative mt-4 font-serif text-[24px] font-medium">Daily puzzle</h3>
+      <p className="relative mt-1 flex items-center gap-2 text-[14px] text-muted">
+        A fresh one every day, from Lichess.
+      </p>
+      <div className="board-3d-stage relative mt-3">
         {puzzle ? (
-          <MiniBoard fen={puzzle.fen} flipped={puzzle.flipped} lastMove={puzzle.last} />
+          <div className="board-3d transition-transform duration-500 group-hover:-translate-y-1">
+            <MiniBoard fen={puzzle.fen} flipped={puzzle.flipped} lastMove={puzzle.last} />
+          </div>
         ) : (
           <div className="skeleton aspect-square rounded-[10px]" />
         )}
       </div>
-      <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-semibold text-accent">
-        Solve it <ArrowRight size={15} weight="bold" />
+      <span className="relative mt-auto flex items-center justify-between pt-3 text-[14px] font-semibold text-accent">
+        <span className="inline-flex items-center gap-1.5">
+          Solve it <ArrowRight size={15} weight="bold" className="transition-transform duration-200 group-hover:translate-x-1" />
+        </span>
+        {puzzle && (
+          <span className="flex items-center gap-1.5 text-[12px] font-medium text-muted">
+            <span className={`h-2.5 w-2.5 rounded-full border border-line-strong ${puzzle.flipped ? "bg-[#1b1a17]" : "bg-[#f3efe4]"}`} />
+            {puzzle.flipped ? "Black" : "White"} to move
+          </span>
+        )}
       </span>
+    </SpotlightCard>
+  );
+}
+
+/** The suggested bot, dressed like the Play page's opponent card: a banner in its colours. */
+function BotCard({ bot }: { bot: (typeof BOTS)[number] }) {
+  const tier = Math.max(0, LEVELS.findIndex((l) => bot.rating <= l.max));
+  const strength = Math.max(1, Math.round(bot.rating / 300));
+  return (
+    <SpotlightCard href={`/play?bot=${bot.id}`} tilt className="group flex h-full flex-col p-0">
+      <div className="relative h-28 shrink-0" style={{ background: `radial-gradient(130% 110% at 25% 0%, ${bot.colors[0]}, ${bot.colors[1]})` }}>
+        <div
+          className="absolute inset-0 opacity-[0.13]"
+          style={{ backgroundImage: "repeating-conic-gradient(#000 0 25%, transparent 0 50%)", backgroundSize: "24px 24px" }}
+        />
+        <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[rgb(0_0_0/0.35)] to-transparent" />
+        <span className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white backdrop-blur">
+          <Robot size={13} weight="fill" /> Play a bot
+        </span>
+        <span className="absolute right-4 top-4 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 font-mono text-[12px] font-semibold text-[#f1cd76] backdrop-blur">
+          ≈{bot.rating}
+        </span>
+      </div>
+      <div className="flex flex-1 flex-col px-6 pb-6">
+        <BotAvatar bot={bot} size={80} className="-mt-10 ring-4 ring-[var(--surface)] transition-transform duration-300 group-hover:-translate-y-1" />
+        <p className="mt-3 text-[12px] font-semibold uppercase tracking-[0.1em] text-faint">A good match for you right now</p>
+        <h3 className="mt-1 font-serif text-[26px] font-medium leading-tight">{bot.name}</h3>
+        <p className="mt-1 text-[12.5px] font-semibold text-muted">{LEVELS[tier].name}</p>
+        <p className="mt-2 line-clamp-2 text-[14px] italic leading-relaxed text-muted">&ldquo;{bot.blurb}&rdquo;</p>
+        <div className="mt-4">
+          <p className="mb-1.5 flex justify-between text-[12px]">
+            <span className="font-semibold text-muted">Strength</span>
+            <span className="font-mono text-faint">{strength} / 10</span>
+          </p>
+          <div className="flex gap-[3px]" aria-hidden>
+            {Array.from({ length: 10 }, (_, k) => (
+              <span
+                key={k}
+                className="h-2 flex-1 rounded-full"
+                style={{ background: k < strength ? `linear-gradient(180deg, ${bot.colors[0]}, ${bot.colors[1]})` : "var(--surface-2)" }}
+              />
+            ))}
+          </div>
+        </div>
+        <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-semibold text-accent">
+          {/* "Dr. Okafor", not "Dr." */}
+          Challenge {/\.$/.test(bot.name.split(" ")[0]) ? bot.name : bot.name.split(" ")[0]} <ArrowRight size={15} weight="bold" className="transition-transform duration-200 group-hover:translate-x-1" />
+        </span>
+      </div>
     </SpotlightCard>
   );
 }
