@@ -142,6 +142,8 @@ function stop() {
 /** Emails a sign-in link (and a 6-digit code, if the email template includes it). */
 export async function sendSignInEmail(email: string) {
   const { error } = await supabase().auth.signInWithOtp({ email, options: { emailRedirectTo: `${location.origin}/profile` } });
+  if (error?.code === "over_email_send_rate_limit" || error?.status === 429)
+    throw new Error("Too many sign-in emails were sent recently. Wait a while and try again; your progress is safe on this device.");
   if (error) throw error;
 }
 
