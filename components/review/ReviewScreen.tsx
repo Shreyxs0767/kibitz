@@ -26,7 +26,7 @@ import {
 } from "@/lib/board/pieces";
 import type { GameRecord } from "@/lib/game/parse";
 import { moveSound, play } from "@/lib/sound";
-import { speak, stopSpeaking, useVoice } from "@/lib/speech";
+import { speak, stopSpeaking, useVoice, warmVoice } from "@/lib/speech";
 import { nullMoveFen, useLiveEngine } from "@/hooks/useLiveEngine";
 import { CoachCard } from "./CoachCard";
 import { Controls } from "./Controls";
@@ -292,7 +292,10 @@ export function ReviewScreen({
     const t = setTimeout(() => speak(m ? `${m.explanation} ${lesson ?? ""}` : summary), 350);
     return () => clearTimeout(t);
   }, [ply, review, summary, voice.on]);
-  useEffect(() => stopSpeaking, []);
+  useEffect(() => {
+    warmVoice();
+    return stopSpeaking;
+  }, []);
 
   // Live engine for the Engine tab, and a second one for threats
   const live = useLiveEngine(

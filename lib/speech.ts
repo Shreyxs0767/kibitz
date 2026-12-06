@@ -1,15 +1,32 @@
 /**
- * Kibby's voice: reads coach comments aloud with the browser's built-in
- * speech (Web Speech API). Free, offline on most systems, nothing to download.
+ * Kibby's voice. Uses Kokoro, an open natural-sounding voice model that runs in
+ * the browser (downloaded once, ~90 MB, then cached). Until it's ready, or if
+ * the device can't run it, Kibby stays quiet rather than using a robotic voice;
+ * the browser's built-in speech is only a last resort after a failure.
  */
 import { useSyncExternalStore } from "react";
 
-const KEY = "kibitz-voice";
-const listeners = new Set<() => void>();
-let speaking = false;
+export const VOICES = [
+  { id: "am_michael", name: "Michael", blurb: "Warm and calm" },
+  { id: "af_heart", name: "Heart", blurb: "Soft and friendly" },
+  { id: "bm_george", name: "George", blurb: "Gentle, British" },
+  { id: "bf_emma", name: "Emma", blurb: "Clear, British" },
+] as const;
+export type VoiceId = (typeof VOICES)[number]["id"];
 
-const supported = () => typeof window !== "undefined" && "speechSynthesis" in window;
+const KEY = "kibitz-voice";
+const NAME_KEY = "kibitz-voice-name";
+const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
+
+// Snapshot for useSyncExternalStore: replaced (never mutated) on every change
+let snap = { talking: false, loading: null as number | null };
+const set = (patch: Partial<typeof snap>) => {
+  snap = { ...snap, ...patch };
+  emit();
+};
+
+const supported = () => typeof window !== "undefined" && (typeof Worker !== "undefined" || "speechSynthesis" in window);
 
 export function voiceOn(): boolean {
   try {
@@ -27,47 +44,136 @@ export function setVoiceOn(on: boolean) {
   emit();
 }
 
+export function voiceName(): VoiceId {
+  try {
+    const v = localStorage.getItem(NAME_KEY);
+    if (VOICES.some((x) => x.id === v)) return v as VoiceId;
+  } catch {}
+  return "am_michael";
+}
+
+export function setVoiceName(id: VoiceId) {
+  try {
+    localStorage.setItem(NAME_KEY, id);
+  } catch {}
+  emit();
+}
+
 function subscribe(cb: () => void) {
   listeners.add(cb);
   return () => listeners.delete(cb);
 }
 
-/** Prefer a natural-sounding English voice when the system has one. */
-function pickVoice(): SpeechSynthesisVoice | null {
-  const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en"));
-  const prefer = [/natural/i, /google uk english male/i, /daniel/i, /google us english/i, /alex/i, /samantha/i];
-  for (const re of prefer) {
-    const v = voices.find((x) => re.test(x.name));
-    if (v) return v;
+// --- Natural voice (Kokoro in a worker) ---
+
+let worker: Worker | null = null;
+let failed = false;
+let nextId = 1;
+let generation = 0;
+let ctx: AudioContext | null = null;
+let source: AudioBufferSourceNode | null = null;
+const pending = new Map<number, { resolve: (a: { samples: Float32Array; rate: number }) => void; reject: (e: Error) => void }>();
+
+function getWorker(): Worker {
+  if (worker) return worker;
+  worker = new Worker(new URL("./kokoro.worker.ts", import.meta.url), { type: "module" });
+  worker.onmessage = (e) => {
+    const m = e.data;
+    if (m.type === "progress") set({ loading: Math.min(99, Math.round(m.progress)) });
+    else if (m.type === "ready") {
+      if (snap.loading !== null) set({ loading: null });
+    } else {
+      const p = pending.get(m.id);
+      pending.delete(m.id);
+      if (m.type === "audio") p?.resolve(m);
+      else p?.reject(new Error(m.message));
+    }
+  };
+  worker.onerror = () => {
+    failed = true;
+    pending.forEach((p) => p.reject(new Error("voice worker failed")));
+    pending.clear();
+  };
+  return worker;
+}
+
+function synth(text: string): Promise<{ samples: Float32Array; rate: number }> {
+  const id = nextId++;
+  return new Promise((resolve, reject) => {
+    pending.set(id, { resolve, reject });
+    getWorker().postMessage({ id, text, voice: voiceName() });
+  });
+}
+
+async function speakNatural(sentences: string[], mine: number) {
+  ctx ??= new AudioContext();
+  if (ctx.state === "suspended") await ctx.resume();
+  const jobs = sentences.map(synth);
+  jobs.forEach((j) => j.catch(() => {})); // handled in order below
+  for (const job of jobs) {
+    const { samples, rate } = await job;
+    if (mine !== generation) return;
+    const buffer = ctx.createBuffer(1, samples.length, rate);
+    buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(ctx.destination);
+    source = src;
+    set({ talking: true });
+    src.start();
+    await new Promise((r) => (src.onended = r));
+    if (mine !== generation) return;
   }
-  return voices.find((v) => v.localService) ?? voices[0] ?? null;
+  set({ talking: false });
+}
+
+// --- Built-in browser speech: only used if the natural voice fails ---
+
+function speakBasic(text: string) {
+  if (!("speechSynthesis" in window)) return;
+  const u = new SpeechSynthesisUtterance(text);
+  const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en"));
+  u.voice = voices.find((v) => /premium|enhanced|natural/i.test(v.name)) ?? voices.find((v) => v.localService) ?? null;
+  u.rate = 0.95;
+  u.onstart = () => set({ talking: true });
+  u.onend = u.onerror = () => set({ talking: false });
+  speechSynthesis.speak(u);
+}
+
+/** Loads the voice model in the background so the first comment isn't delayed. */
+export function warmVoice() {
+  if (!voiceOn() || failed || typeof Worker === "undefined" || worker) return;
+  synth("Ready.").catch(() => {});
 }
 
 /** Says `text`, cutting off whatever Kibby was saying before. */
 export function speak(text: string) {
   if (!supported() || !voiceOn() || !text) return;
-  speechSynthesis.cancel();
-  // Chess notation reads badly aloud: "Nf3+" -> "Knight f3, check"
-  const u = new SpeechSynthesisUtterance(spoken(text));
-  const voice = pickVoice();
-  if (voice) u.voice = voice;
-  u.rate = 1.02;
-  u.pitch = 1;
-  const set = (on: boolean) => () => {
-    speaking = on;
-    emit();
-  };
-  u.onstart = set(true);
-  u.onend = set(false);
-  u.onerror = set(false);
-  speechSynthesis.speak(u);
+  stopSpeaking();
+  const mine = generation;
+  const words = spoken(text);
+  // Sentence by sentence, so the first one starts playing while the rest are still being made
+  const sentences = (words.match(/[^.!?]+[.!?]*/g) ?? [words]).map((s) => s.trim()).filter(Boolean);
+  if (failed || typeof Worker === "undefined") return speakBasic(words);
+  speakNatural(sentences, mine).catch(() => {
+    if (mine !== generation) return; // cancelled, not broken
+    failed = true;
+    set({ loading: null, talking: false });
+    speakBasic(words);
+  });
 }
 
 export function stopSpeaking() {
-  if (!supported()) return;
-  speechSynthesis.cancel();
-  speaking = false;
-  emit();
+  generation++;
+  worker?.postMessage({ cancelBefore: nextId });
+  pending.forEach((p) => p.reject(new Error("cancelled")));
+  pending.clear();
+  try {
+    source?.stop();
+  } catch {}
+  source = null;
+  if (typeof window !== "undefined" && "speechSynthesis" in window) speechSynthesis.cancel();
+  if (snap.talking) set({ talking: false });
 }
 
 const PIECES: Record<string, string> = { K: "King", Q: "Queen", R: "Rook", B: "Bishop", N: "Knight" };
@@ -78,7 +184,6 @@ export function spoken(text: string): string {
     .replace(/\bO-O-O\b/g, "castles queenside")
     .replace(/\bO-O\b/g, "castles kingside")
     .replace(/\b([KQRBN])?([a-h])?([1-8])?(x)?([a-h][1-8])(=([QRBN]))?([+#])?/g, (m, piece, file, rank, x, to, _p, promo, check) => {
-      // Leave ordinary words alone: a SAN move always has a square
       const parts = [piece ? PIECES[piece] : file && x ? `${file}-pawn` : ""];
       if (piece && (file || rank)) parts.push(`${file ?? ""}${rank ?? ""}`);
       if (x) parts.push("takes");
@@ -90,9 +195,12 @@ export function spoken(text: string): string {
     });
 }
 
+const SERVER = { talking: false, loading: null };
+
 export function useVoice() {
   const on = useSyncExternalStore(subscribe, voiceOn, () => true);
-  const talking = useSyncExternalStore(subscribe, () => speaking, () => false);
+  const name = useSyncExternalStore(subscribe, voiceName, () => "am_michael" as VoiceId);
+  const state = useSyncExternalStore(subscribe, () => snap, () => SERVER);
   const ok = useSyncExternalStore(subscribe, supported, () => false);
-  return { on, talking, supported: ok };
+  return { on, name, talking: state.talking, loading: state.loading, supported: ok };
 }

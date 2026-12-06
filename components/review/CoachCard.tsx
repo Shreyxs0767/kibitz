@@ -50,6 +50,11 @@ export function CoachCard({
             {voice.on ? <SpeakerHigh size={14} weight="fill" /> : <SpeakerSlash size={14} weight="fill" />}
           </button>
         )}
+        {voice.on && voice.loading !== null && (
+          <span className="w-[58px] text-center text-[10.5px] leading-tight text-faint" aria-live="polite">
+            Voice {voice.loading}%
+          </span>
+        )}
       </div>
       <div
         className="relative min-w-0 flex-1 rounded-2xl px-4 py-3"

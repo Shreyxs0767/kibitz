@@ -20,7 +20,7 @@ because it includes the Stockfish chess engine.
   Other chimes are synthesised in the browser by Kibitz (Web Audio API).
 - **Bots** — Stockfish 19 with Kibitz's own move-choice settings; bot names and personalities are original.
 - **Bot faces** — drawn with DiceBear (MIT, https://www.dicebear.com) using the "Avataaars" and "Bottts" styles by Pablo Stanley, free for personal and commercial use (https://avataaars.com, https://bottts.com).
-- Coach Kibby's face (in public/coach) is also made with DiceBear Avataaars by Pablo Stanley, free for personal and commercial use. The voice is your browser's built-in speech.
+- Coach Kibby's face (in public/coach) is also made with DiceBear Avataaars by Pablo Stanley, free for personal and commercial use. Kibby's voice is the Kokoro-82M model (Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M) run in the browser with kokoro-js (Apache-2.0), Transformers.js (Apache-2.0) and phonemizer (Apache-2.0); the model downloads from Hugging Face on first use.
 
 - **React Bits** — CountUp component (MIT + Commons Clause). https://reactbits.dev
 - **Phosphor Icons** — MIT. https://phosphoricons.com

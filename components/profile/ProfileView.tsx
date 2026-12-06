@@ -8,6 +8,7 @@ import { Avatar } from "@/components/shell/AppShell";
 import { cloudEnabled, sendSignInEmail, signOut, useCloud, verifyCode } from "@/lib/cloud";
 import { mistakesStore, profileStore, statsStore, useMistakes, useProfile, useStats, type Profile } from "@/lib/profile";
 import { play } from "@/lib/sound";
+import { setVoiceName, setVoiceOn, speak, useVoice, VOICES } from "@/lib/speech";
 
 /** Your profile: name, linked accounts and all your Kibitz stats. Everything lives on this device. */
 export function ProfileView() {
@@ -111,6 +112,8 @@ export function ProfileView() {
 
       <CloudSection />
 
+      <VoiceSection />
+
       {/* Data */}
       <section className="rounded-[26px] border border-line bg-surface p-6 shadow-[var(--shadow)]">
         <h2 className="font-serif text-[26px] font-medium">Your data</h2>
@@ -198,6 +201,54 @@ function Account({ site, username, onUnlink }: { site: string; username?: string
         </button>
       )}
     </div>
+  );
+}
+
+/** Pick Kibby's voice and hear it before you choose. */
+function VoiceSection() {
+  const voice = useVoice();
+  if (!voice.supported) return null;
+  return (
+    <section className="rounded-[26px] border border-line bg-surface p-6 shadow-[var(--shadow)]">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-[26px] font-medium">Kibby&apos;s voice</h2>
+          <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
+            Kibby reads each comment aloud with a natural voice that runs on your device. The first time, it downloads once (about 90 MB).
+          </p>
+        </div>
+        <button type="button" onClick={() => setVoiceOn(!voice.on)} aria-pressed={voice.on} className="btn btn-ghost h-10 px-4 text-[14px]">
+          {voice.on ? "Voice on" : "Voice off"}
+        </button>
+      </div>
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        {VOICES.map((v) => {
+          const active = voice.name === v.id;
+          return (
+            <button
+              key={v.id}
+              type="button"
+              disabled={!voice.on}
+              onClick={() => {
+                setVoiceName(v.id);
+                speak(`Hi, I'm Kibby. Let's look at your game together and find the moments that mattered.`);
+              }}
+              aria-pressed={active}
+              className={`pressable flex items-center justify-between rounded-2xl border p-4 text-left disabled:opacity-50 ${
+                active ? "border-[#f1cd76]/60 bg-[#f1cd76]/[0.07]" : "border-line bg-surface-2/60 hover:border-line-strong"
+              }`}
+            >
+              <span>
+                <span className="block text-[15px] font-semibold">{v.name}</span>
+                <span className="block text-[13px] text-muted">{v.blurb}</span>
+              </span>
+              <span className="text-[12.5px] font-semibold text-[#f1cd76]">{active ? (voice.talking ? "Speaking…" : "Selected") : "Listen"}</span>
+            </button>
+          );
+        })}
+      </div>
+      {voice.on && voice.loading !== null && <p className="mt-3 text-[13px] text-muted">Downloading the voice… {voice.loading}%</p>}
+    </section>
   );
 }
 
