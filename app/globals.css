@@ -1,26 +1,179 @@
 @import "tailwindcss";
 
+/* Dark mode is the default; the .light class switches it (see ThemeToggle). */
+@custom-variant light (&:where(.light, .light *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Surfaces: deep ink, never pure black */
+  --bg: #0b0c0f;
+  --surface: #131519;
+  --surface-2: #1a1d22;
+  --surface-3: #23272e;
+  --glass: rgb(22 25 30 / 0.72);
+  --line: rgb(255 255 255 / 0.06);
+  --line-strong: rgb(255 255 255 / 0.11);
+  --highlight: rgb(255 255 255 / 0.06); /* top inner edge on cards */
+  --text: #eef0f2;
+  --muted: #9097a1;
+  --faint: #5e646e;
+  --shadow: 0 1px 0 var(--highlight) inset, 0 24px 48px -24px rgb(0 0 0 / 0.7);
+
+  /* One accent: saffron */
+  --accent: #e7b04b;
+  --accent-soft: rgb(231 176 75 / 0.14);
+  --accent-ink: #1b1406;
+
+  /* Board: slate and mist */
+  --sq-light: #dde3e9;
+  --sq-dark: #71879e;
+  --sq-highlight: rgb(240 190 80 / 0.55);
+  --board-frame: linear-gradient(160deg, #3a414b, #1b1f25);
+
+  /* Eval */
+  --eval-white: #f1f3f5;
+  --eval-black: #2b3038;
+
+  /* Move labels (our own palette) */
+  --l-brilliant: #1fb8c8;
+  --l-great: #4b82e6;
+  --l-best: #3dad6a;
+  --l-excellent: #5db66f;
+  --l-good: #87a18c;
+  --l-book: #b48c66;
+  --l-inaccuracy: #e8b33a;
+  --l-mistake: #ee873a;
+  --l-miss: #e45a7d;
+  --l-blunder: #dc434c;
+  --l-forced: #8b93a1;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  color-scheme: dark;
+}
+
+.light {
+  --bg: #f3f2ef;
+  --surface: #ffffff;
+  --surface-2: #f2f2ef;
+  --surface-3: #e6e5e1;
+  --glass: rgb(255 255 255 / 0.75);
+  --line: rgb(20 18 14 / 0.07);
+  --line-strong: rgb(20 18 14 / 0.13);
+  --highlight: rgb(255 255 255 / 0.9);
+  --text: #17171a;
+  --muted: #5d5f66;
+  --faint: #91939a;
+  --shadow: 0 1px 0 var(--highlight) inset, 0 20px 40px -24px rgb(40 30 10 / 0.25);
+  --accent: #c48a24;
+  --accent-soft: rgb(196 138 36 / 0.12);
+  --accent-ink: #ffffff;
+  --board-frame: linear-gradient(160deg, #cfd5dc, #9aa6b3);
+  --eval-black: #3a3f47;
+  color-scheme: light;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-glass: var(--glass);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A raised card: soft border, top inner highlight, deep tinted shadow */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+/* Pressable things give instant feedback */
+.pressable {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 150ms ease,
+    color 150ms ease,
+    box-shadow 150ms ease;
+}
+.pressable:active {
+  transform: scale(0.97);
+}
+
+/* Board pieces slide between squares */
+.piece {
+  transition: transform 170ms var(--ease-out);
+  will-change: transform;
+}
+.no-anim .piece {
+  transition: none;
+}
+
+/* Thin, quiet scrollbars */
+.quiet-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+@keyframes coach-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.99);
+    filter: blur(2px);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), system-ui, sans-serif;
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+.rise-in {
+  animation: rise-in 500ms var(--ease-out) both;
+}
+
+/* The coach owl blinks now and then */
+@keyframes blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.1);
+  }
+}
+.owl-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 5.5s infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .piece,
+  .pressable {
+    transition: none;
+  }
+  .owl-eye,
+  .rise-in {
+    animation: none;
+  }
 }

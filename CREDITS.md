@@ -11,4 +11,7 @@ because it includes the Stockfish chess engine.
 - **Win % and accuracy formulas** — adapted from Lichess (https://lichess.org/page/accuracy).
 - **chess.js** — move rules and PGN parsing, BSD-2-Clause. https://github.com/jhlywa/chess.js
 - **Chess.com Published-Data API** — game import (added in Phase 3).
-- **Chess pieces** — Cburnett, CC BY-SA 3.0 (added in Phase 2).
+- **Chess pieces** — "Cburnett" set by Colin M.L. Burnett, CC BY-SA 3.0 (via Lichess). https://github.com/lichess-org/lila/tree/master/public/piece/cburnett
+
+- **React Bits** — CountUp component (MIT + Commons Clause). https://reactbits.dev
+- **Phosphor Icons** — MIT. https://phosphoricons.com

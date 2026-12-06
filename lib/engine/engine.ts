@@ -22,8 +22,21 @@ export class StockfishEngine {
   private ready: Promise<void> | null = null;
   private listener: ((line: string) => void) | null = null;
   private rejectPending: ((e: Error) => void) | null = null;
+  private busy = false;
 
   constructor(private multiPv = 2) {}
+
+  /** Changes the number of lines; takes effect from the next analysis. */
+  setLines(n: number) {
+    if (n === this.multiPv) return;
+    this.multiPv = n;
+    this.stop(); // restart with the new setting
+  }
+
+  /** Stops the current search, if there is one. */
+  cancel() {
+    if (this.busy) this.stop();
+  }
 
   private send(cmd: string) {
     this.worker!.postMessage(cmd);
@@ -73,6 +86,15 @@ export class StockfishEngine {
   }
 
   async analyse(fen: string, depth: number): Promise<PositionAnalysis> {
+    this.busy = true;
+    try {
+      return await this.search(fen, depth);
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  private async search(fen: string, depth: number): Promise<PositionAnalysis> {
     await this.start();
     const lines = new Map<number, InfoLine>();
     const side = sideToMove(fen);
@@ -102,6 +124,7 @@ export class StockfishEngine {
 
   /** Stops everything immediately. The engine restarts on the next request. */
   stop() {
+    this.busy = false;
     this.rejectPending?.(new AnalysisCancelled());
     this.rejectPending = null;
     this.listener = null;

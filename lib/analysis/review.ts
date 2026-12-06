@@ -47,6 +47,8 @@ export interface Review {
   whiteWinPercents: number[];
   /** Indexes into `moves` worth jumping to. */
   keyMoments: number[];
+  /** Engine analysis for every position (index 0 = before the first move). */
+  positions: (PositionAnalysis | null)[];
 }
 
 const KEY_LABELS: Label[] = ["brilliant", "great", "miss", "mistake", "blunder"];
@@ -170,5 +172,5 @@ export function buildReview(
     })
     .filter((i) => i >= 0);
 
-  return { moves: reviewed, players, opening, whiteWinPercents, keyMoments };
+  return { moves: reviewed, players, opening, whiteWinPercents, keyMoments, positions: analyses };
 }
