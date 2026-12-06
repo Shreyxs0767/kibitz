@@ -4,7 +4,7 @@ import { ArrowRight, CaretDown, ChalkboardTeacher, Check, Lightning, MagnifyingG
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { Wordmark } from "@/components/Logo";
 import { DemoBoard } from "@/components/review/DemoBoard";
 import { LabelBadge } from "@/components/review/LabelBadge";
@@ -26,6 +26,10 @@ export function Landing() {
   const story = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: story, offset: ["start start", "end end"] });
   const reduce = !!useReducedMotion();
+  // A sign-in link that fell back to the home page: finish signing in on Profile
+  useEffect(() => {
+    if (/access_token|error_description/.test(location.hash)) location.replace(`/profile${location.hash}`);
+  }, []);
 
   return (
     <div className="relative">

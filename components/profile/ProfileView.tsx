@@ -2,7 +2,7 @@
 
 import { Brain, CheckCircle, CloudCheck, CloudSlash, CloudArrowUp, EnvelopeSimple, Fire, HardDrives, SignOut, Lightning, LinkSimple, PencilSimple, Robot, ShieldCheck, Trash, Trophy } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { Connect } from "@/components/home/Onboarding";
 import { Avatar } from "@/components/shell/AppShell";
 import { cloudEnabled, sendSignInEmail, signOut, useCloud, verifyCode } from "@/lib/cloud";
@@ -201,6 +201,8 @@ function Account({ site, username, onUnlink }: { site: string; username?: string
   );
 }
 
+const noop = () => () => {};
+
 /** Optional sign-in so your progress follows you to other devices. */
 function CloudSection() {
   const cloud = useCloud();
@@ -209,6 +211,12 @@ function CloudSection() {
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // An expired or already-used email link comes back as #error_description=…
+  const linkError = useSyncExternalStore(
+    noop,
+    () => new URLSearchParams(location.hash.slice(1)).get("error_description"),
+    () => null,
+  );
 
   const run = async (task: () => Promise<void>) => {
     setBusy(true);
@@ -323,6 +331,11 @@ function CloudSection() {
                   </button>
                 </div>
               </label>
+              {linkError && !error && (
+                <p className="text-[13px] text-[var(--l-mistake)]">
+                  That sign-in link didn&apos;t work ({linkError.toLowerCase()}). Send yourself a new one; links only work once and expire after an hour.
+                </p>
+              )}
               {error && <p className="text-[13px] text-[var(--l-mistake)]">{error}</p>}
             </form>
           )}
