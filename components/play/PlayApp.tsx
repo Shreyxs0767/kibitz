@@ -9,13 +9,14 @@ import {
   Flag,
   Robot,
   Shuffle,
-  UsersThree,
 } from "@phosphor-icons/react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Board } from "@/components/board/Board";
-import { useChessGame } from "@/hooks/useChessGame";
+import { MiniBoard } from "@/components/board/MiniBoard";
+import { PawnPairIcon } from "@/components/shell/PawnIcon";
+import { START_FEN, useChessGame } from "@/hooks/useChessGame";
 import type { Color } from "@/lib/analysis/types";
 import { StockfishEngine } from "@/lib/engine/engine";
 import { BOTS, chooseMove, LEVELS, type Bot } from "@/lib/engine/bots";
@@ -28,6 +29,8 @@ import { play } from "@/lib/sound";
 
 type Mode = "bot" | "pass";
 type Side = Color | "random";
+/** Names for the two players in pass and play (blank = "White" / "Black"). */
+type Players = Record<Color, string>;
 interface Result {
   winner: Color | null;
   reason: string;
@@ -43,19 +46,33 @@ export function PlayApp({ initialBot }: { initialBot?: string }) {
   const [mode, setMode] = useState<Mode>("bot");
   const [bot, setBot] = useState<Bot>(() => BOTS.find((b) => b.id === initialBot) ?? BOTS[2]);
   const [side, setSide] = useState<Side>("w");
-  const [match, setMatch] = useState<{ mode: Mode; bot: Bot; user: Color; id: number } | null>(null);
+  const [players, setPlayers] = useState<Players>({ w: "", b: "" });
+  const [match, setMatch] = useState<{ mode: Mode; bot: Bot; user: Color; players: Players; id: number } | null>(null);
 
   const start = () => {
     const user: Color = side === "random" ? (Math.random() < 0.5 ? "w" : "b") : side;
     play("start");
-    setMatch({ mode, bot, user, id: Date.now() });
+    setMatch({ mode, bot, user, players, id: Date.now() });
   };
 
   if (match) return <Game key={match.id} {...match} onRematch={start} onExit={() => setMatch(null)} />;
-  return <Setup mode={mode} setMode={setMode} bot={bot} setBot={setBot} side={side} setSide={setSide} onStart={start} />;
+  return (
+    <Setup mode={mode} setMode={setMode} bot={bot} setBot={setBot} side={side} setSide={setSide} players={players} setPlayers={setPlayers} onStart={start} />
+  );
 }
 
 /* ------------------------------------------------------------------ setup */
+
+/** A player's nameplate at one end of the pass-and-play board. */
+function Seat({ color, name }: { color: Color; name: string }) {
+  return (
+    <div className="flex items-center justify-center gap-2 text-[13px] font-semibold">
+      <span className={`h-3.5 w-3.5 rounded-full border border-line-strong ${color === "w" ? "bg-[#f4f1ea]" : "bg-[#1d1f22]"}`} />
+      <span className="max-w-[16ch] truncate">{name}</span>
+      <span className="text-faint">· {color === "w" ? "White" : "Black"}</span>
+    </div>
+  );
+}
 
 function Setup({
   mode,
@@ -64,6 +81,8 @@ function Setup({
   setBot,
   side,
   setSide,
+  players,
+  setPlayers,
   onStart,
 }: {
   mode: Mode;
@@ -72,6 +91,8 @@ function Setup({
   setBot: (b: Bot) => void;
   side: Side;
   setSide: (s: Side) => void;
+  players: Players;
+  setPlayers: (p: Players) => void;
   onStart: () => void;
 }) {
   const stats = useStats();
@@ -89,7 +110,7 @@ function Setup({
             {(
               [
                 { id: "bot", label: "Computer", icon: <Robot size={17} weight="duotone" /> },
-                { id: "pass", label: "Pass & play", icon: <UsersThree size={17} weight="duotone" /> },
+                { id: "pass", label: "Pass & play", icon: <PawnPairIcon size={19} /> },
               ] as const
             ).map((m) => (
               <button
@@ -102,7 +123,7 @@ function Setup({
                 {mode === m.id && (
                   <motion.span layoutId="play-mode" className="absolute inset-0 rounded-xl bg-surface-3 shadow-[inset_0_1px_0_var(--highlight)]" transition={{ type: "spring", duration: 0.35, bounce: 0.15 }} />
                 )}
-                <span className="relative">{m.icon}</span>
+                <span className="relative grid place-items-center">{m.icon}</span>
                 <span className="relative">{m.label}</span>
               </button>
             ))}
@@ -163,13 +184,66 @@ function Setup({
             })}
           </div>
         ) : (
-          <div className="glass mt-6 rounded-[26px] p-6">
-            <UsersThree size={30} weight="duotone" className="text-[#f1cd76]" />
-            <h2 className="mt-3 font-serif text-[26px] font-medium">Two players, one board.</h2>
-            <p className="mt-1.5 max-w-[48ch] text-[14.5px] leading-relaxed text-muted">
-              Play a friend on this device. When you&apos;re done, review the game together and see who really played better.
-            </p>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
+            className="glass @container relative mt-6 overflow-hidden rounded-[28px] p-6 md:p-8"
+          >
+            <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.16),transparent_70%)]" />
+            {/* Side by side only when the panel itself is wide enough */}
+            <div className="relative grid items-center gap-8 @2xl:grid-cols-[minmax(0,1fr)_minmax(240px,320px)]">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-[12px] font-semibold text-muted">
+                  Same device · No account needed
+                </span>
+                <h2 className="mt-4 font-serif text-[32px] font-medium leading-[1.05] tracking-tight">Two players, one board.</h2>
+                <p className="mt-2 max-w-[46ch] text-[14.5px] leading-relaxed text-muted">
+                  Sitting with a friend and no chess set? Play right here, then let Kibby show you both who really played better.
+                </p>
+                <ol className="mt-6 space-y-3">
+                  {[
+                    ["White goes first", "Whoever has White makes the first move."],
+                    ["Pass the device", "After each move, hand it to the other player."],
+                    ["Review it together", "When the game ends, open the free review with one tap."],
+                  ].map(([title, body], i) => (
+                    <motion.li
+                      key={title}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: 0.15 + i * 0.08, duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
+                      className="flex items-start gap-3"
+                    >
+                      <span
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] font-mono text-[14px] font-bold text-[#1b1406]"
+                        style={{
+                          background: "linear-gradient(155deg, #ffe5a3, #c98d22 80%)",
+                          boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.5), 0 8px 16px -8px #c98d22",
+                        }}
+                      >
+                        {i + 1}
+                      </span>
+                      <span>
+                        <span className="block text-[15px] font-semibold leading-tight">{title}</span>
+                        <span className="block text-[13px] text-muted">{body}</span>
+                      </span>
+                    </motion.li>
+                  ))}
+                </ol>
+              </div>
+
+              {/* The board at an angle, with a name at each end */}
+              <div className="mx-auto w-full max-w-[320px]">
+                <Seat color="b" name={players.b || "Player 2"} />
+                <div className="board-3d-stage my-2">
+                  <div className="board-3d rounded-[14px] p-[5px] shadow-[0_30px_60px_-24px_rgb(0_0_0/0.75)]" style={{ background: "var(--board-frame)" }}>
+                    <MiniBoard fen={START_FEN} />
+                  </div>
+                </div>
+                <Seat color="w" name={players.w || "Player 1"} />
+              </div>
+            </div>
+          </motion.div>
         )}
       </div>
 
@@ -195,11 +269,20 @@ function Setup({
               </>
             ) : (
               <>
-                <div className="drift grid h-24 w-24 place-items-center rounded-[30px] bg-gradient-to-br from-[#f1cd76] to-[#3f9459] text-white shadow-xl">
-                  <UsersThree size={44} weight="duotone" />
-                </div>
+                <motion.div
+                  animate={{ y: [0, -6, 0], rotate: [0, -2, 0] }}
+                  transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+                  className="relative grid h-24 w-24 place-items-center overflow-hidden rounded-[28px]"
+                  style={{
+                    background: "linear-gradient(155deg, #ffe5a3, #c98d22 78%)",
+                    boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -6px 12px rgb(0 0 0 / 0.18), 0 18px 36px -14px #c98d22",
+                  }}
+                >
+                  <span className="absolute inset-x-[8%] top-[5%] h-[45%] rounded-[22px] bg-gradient-to-b from-white/45 to-white/0" />
+                  <PawnPairIcon size={62} className="relative drop-shadow-[0_3px_3px_rgb(0_0_0/0.3)]" />
+                </motion.div>
                 <h2 className="mt-4 font-serif text-[30px] font-medium leading-none">Pass &amp; play</h2>
-                <p className="mt-3 max-w-[32ch] text-[14px] leading-relaxed text-muted">White moves first. Hand over the device after each move.</p>
+                <p className="mt-3 max-w-[32ch] text-[14px] leading-relaxed text-muted">Add your names so the review knows who&apos;s who. Optional.</p>
               </>
             )}
           </motion.div>
@@ -232,8 +315,25 @@ function Setup({
           </fieldset>
         )}
 
+        {mode === "pass" && (
+          <div className="mt-5 space-y-2">
+            {(["w", "b"] as const).map((c) => (
+              <label key={c} className="flex h-12 items-center gap-3 rounded-2xl border border-line bg-surface-2 px-3.5 focus-within:border-[rgb(220_170_72/0.55)]">
+                <span className={`h-4 w-4 shrink-0 rounded-full border border-line-strong ${c === "w" ? "bg-[#f4f1ea]" : "bg-[#1d1f22]"}`} />
+                <input
+                  value={players[c]}
+                  onChange={(e) => setPlayers({ ...players, [c]: e.target.value.slice(0, 24) })}
+                  placeholder={c === "w" ? "White player's name" : "Black player's name"}
+                  aria-label={c === "w" ? "White player's name" : "Black player's name"}
+                  className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
+                />
+              </label>
+            ))}
+          </div>
+        )}
+
         <button onClick={onStart} className="btn btn-gold mt-6 h-13 w-full py-3.5 text-[16px]">
-          Play {mode === "bot" ? bot.name.split(" ").at(-1) : "now"} <ArrowRight size={18} weight="bold" />
+          {mode === "bot" ? `Play ${bot.name.split(" ").at(-1)}` : "Start the game"} <ArrowRight size={18} weight="bold" />
         </button>
 
         {mode === "bot" && (
@@ -266,12 +366,14 @@ function Game({
   mode,
   bot,
   user,
+  players,
   onRematch,
   onExit,
 }: {
   mode: Mode;
   bot: Bot;
   user: Color;
+  players: Players;
   onRematch: () => void;
   onExit: () => void;
 }) {
@@ -328,7 +430,7 @@ function Game({
   const canInput = !result && !botTurn;
   const input = canInput ? game.inputFor(vsBot ? [user] : ["w", "b"]) : null;
 
-  const names = (vsBot ? { [user]: myName(), [botColor]: bot.name } : { w: "White", b: "Black" }) as Record<Color, string>;
+  const names = (vsBot ? { [user]: myName(), [botColor]: bot.name } : { w: players.w.trim() || "White", b: players.b.trim() || "Black" }) as Record<Color, string>;
 
   const takeback = () => {
     play("click");
@@ -508,11 +610,17 @@ function Game({
       <aside className="md:relative md:self-stretch">
         <div className="flex flex-col gap-3 rounded-[26px] border border-line bg-surface p-4 shadow-[var(--shadow)] md:absolute md:inset-0">
           <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
-            {vsBot ? <BotAvatar bot={bot} size={44} /> : <UsersThree size={36} weight="duotone" className="text-[#f1cd76]" />}
+            {vsBot ? <BotAvatar bot={bot} size={44} /> : <PawnPairIcon size={44} className="shrink-0" />}
             <div className="min-w-0">
-              <p className="truncate font-semibold">{vsBot ? bot.name : "Pass & play"}</p>
+              <p className="truncate font-semibold">{vsBot ? bot.name : `${names.w} vs ${names.b}`}</p>
               <p className="truncate text-[12.5px] text-muted">
-                {result ? `${headline} ${result.reason}` : game.turn === "w" ? "White to move" : "Black to move"}
+                {result
+                  ? `${headline} ${result.reason}`
+                  : !vsBot && players[game.turn].trim()
+                    ? `${names[game.turn]} (${game.turn === "w" ? "White" : "Black"}) to move`
+                    : game.turn === "w"
+                      ? "White to move"
+                      : "Black to move"}
               </p>
             </div>
           </div>
