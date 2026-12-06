@@ -5,7 +5,6 @@ import {
   ArrowRight,
   ArrowsDownUp,
   Check,
-  Crown,
   Cube,
   Flag,
   Robot,
@@ -105,6 +104,9 @@ function Setup({
   onStart: () => void;
 }) {
   const stats = useStats();
+  const tier = Math.max(0, LEVELS.findIndex((l) => bot.rating <= l.max));
+  const strength = Math.max(1, Math.round(bot.rating / 300));
+  const record = stats.bots[bot.id] ?? NO_SCORE;
   return (
     <div className="grid w-full items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
       <div className="min-w-0">
@@ -293,39 +295,64 @@ function Setup({
       </div>
 
       {/* Selected opponent */}
-      <aside className="glass sticky top-6 rounded-[28px] p-6">
+      <aside className="glass sticky top-6 overflow-hidden rounded-[28px]">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={mode === "bot" ? bot.id : "pass"}
-            initial={{ opacity: 0, y: 10, filter: "blur(4px)" }}
-            animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-            exit={{ opacity: 0, y: -8, filter: "blur(4px)" }}
-            transition={{ duration: 0.25, ease: [0.23, 1, 0.32, 1] }}
-            className="flex flex-col items-center text-center"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
           >
             {mode === "bot" ? (
               <>
-                <div className="drift">
-                  <BotAvatar bot={bot} size={112} />
-                </div>
-                <h2 className="mt-4 font-serif text-[30px] font-medium leading-none">{bot.name}</h2>
-                <p className="mt-2 font-mono text-[13px] text-[#f1cd76]">Rating {bot.rating}</p>
-                <div className="mt-3 h-1.5 w-44 overflow-hidden rounded-full bg-surface-3" aria-hidden>
-                  <motion.div
-                    initial={{ width: 0 }}
-                    animate={{ width: `${Math.max(6, (bot.rating / 3000) * 100)}%` }}
-                    transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
-                    className="h-full rounded-full"
-                    style={{ background: `linear-gradient(90deg, ${bot.colors[0]}, ${bot.colors[1]})` }}
+                {/* A banner in the bot's own colours, with a faint chessboard in it */}
+                <div className="relative h-32" style={{ background: `radial-gradient(130% 110% at 25% 0%, ${bot.colors[0]}, ${bot.colors[1]})` }}>
+                  <div
+                    className="absolute inset-0 opacity-[0.13]"
+                    style={{ backgroundImage: "repeating-conic-gradient(#000 0 25%, transparent 0 50%)", backgroundSize: "26px 26px" }}
                   />
+                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[rgb(0_0_0/0.35)] to-transparent" />
+                  <span className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white backdrop-blur">
+                    {LEVELS[tier].name}
+                    <span className="flex gap-0.5">
+                      {LEVELS.map((_, k) => (
+                        <span key={k} className={`h-1.5 w-1.5 rounded-full ${k <= tier ? "bg-white" : "bg-white/30"}`} />
+                      ))}
+                    </span>
+                  </span>
+                  <span className="absolute right-4 top-4 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 font-mono text-[12px] font-semibold text-[#f1cd76] backdrop-blur">
+                    {bot.rating}
+                  </span>
                 </div>
-                <p className="mt-3 max-w-[32ch] text-[14px] leading-relaxed text-muted">{bot.blurb}</p>
+                <div className="relative -mt-12 flex flex-col items-center px-6 text-center">
+                  <BotAvatar bot={bot} size={96} className="ring-4 ring-[var(--surface)]" />
+                  <h2 className="mt-3 font-serif text-[30px] font-medium leading-none">{bot.name}</h2>
+                  <p className="mt-2.5 max-w-[32ch] text-[14px] leading-relaxed text-muted">&ldquo;{bot.blurb}&rdquo;</p>
+                  {/* Strength as ten segments: easier to read than a number */}
+                  <div className="mt-4 w-full">
+                    <div className="mb-1.5 flex justify-between text-[12px]">
+                      <span className="font-semibold text-muted">Strength</span>
+                      <span className="font-mono text-faint">{strength} / 10</span>
+                    </div>
+                    <div className="grid grid-cols-10 gap-1" aria-hidden>
+                      {Array.from({ length: 10 }, (_, k) => (
+                        <motion.span
+                          key={k}
+                          initial={{ opacity: 0, scaleY: 0.4 }}
+                          animate={{ opacity: 1, scaleY: 1 }}
+                          transition={{ delay: k * 0.03, duration: 0.3 }}
+                          className="h-2 rounded-full"
+                          style={{ background: k < strength ? `linear-gradient(90deg, ${bot.colors[0]}, ${bot.colors[1]})` : "var(--surface-3)" }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </>
             ) : (
-              <>
-                <motion.div
-                  animate={{ y: [0, -6, 0], rotate: [0, -2, 0] }}
-                  transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+              <div className="flex flex-col items-center px-6 pt-6 text-center">
+                <div
                   className="relative grid h-24 w-24 place-items-center overflow-hidden rounded-[28px]"
                   style={{
                     background: "linear-gradient(155deg, #ffe5a3, #c98d22 78%)",
@@ -334,81 +361,97 @@ function Setup({
                 >
                   <span className="absolute inset-x-[8%] top-[5%] h-[45%] rounded-[22px] bg-gradient-to-b from-white/45 to-white/0" />
                   <PawnPairIcon size={62} className="relative drop-shadow-[0_3px_3px_rgb(0_0_0/0.3)]" />
-                </motion.div>
+                </div>
                 <h2 className="mt-4 font-serif text-[30px] font-medium leading-none">Pass &amp; play</h2>
                 <p className="mt-3 max-w-[32ch] text-[14px] leading-relaxed text-muted">Add your names so the review knows who&apos;s who. Optional.</p>
-              </>
+              </div>
             )}
           </motion.div>
         </AnimatePresence>
 
-        {mode === "bot" && (
-          <fieldset className="mt-6">
-            <legend className="mb-2 text-[13px] font-semibold text-muted">I play as</legend>
-            <div className="grid grid-cols-3 gap-2">
-              {(
-                [
-                  { id: "w", label: "White", icon: <Crown size={20} weight="fill" className="text-[#f4f1ea]" /> },
-                  { id: "random", label: "Random", icon: <Shuffle size={20} weight="bold" /> },
-                  { id: "b", label: "Black", icon: <Crown size={20} weight="fill" className="text-[#1d1f22] drop-shadow-[0_0_1px_rgb(255_255_255/0.6)]" /> },
-                ] as const
-              ).map((o) => (
-                <button
-                  key={o.id}
-                  onClick={() => (play("click"), setSide(o.id))}
-                  aria-pressed={side === o.id}
-                  className={`flex flex-col items-center gap-1.5 rounded-2xl border py-3 text-[13px] font-semibold transition-colors ${
-                    side === o.id ? "border-[rgb(220_170_72/0.55)] bg-[rgb(220_170_72/0.1)] text-text" : "border-line bg-surface-2 text-muted hover:text-text"
-                  }`}
-                >
-                  {o.icon}
-                  {o.label}
-                </button>
+        <div className="px-6 pb-6">
+          {mode === "bot" && (
+            <div className="mt-6">
+              <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-faint">Your colour</p>
+              <LayoutGroup id="side">
+                <div className="grid grid-cols-3 rounded-2xl border border-line bg-surface-2 p-1" role="radiogroup" aria-label="Your colour">
+                  {(
+                    [
+                      { id: "w", label: "White", icon: <span className="h-3.5 w-3.5 rounded-full border border-line-strong bg-[#f4f1ea]" /> },
+                      { id: "random", label: "Random", icon: <Shuffle size={15} weight="bold" /> },
+                      { id: "b", label: "Black", icon: <span className="h-3.5 w-3.5 rounded-full border border-line-strong bg-[#1d1f22]" /> },
+                    ] as const
+                  ).map((o) => (
+                    <button
+                      key={o.id}
+                      role="radio"
+                      aria-checked={side === o.id}
+                      onClick={() => (play("click"), setSide(o.id))}
+                      className={`relative flex h-11 items-center justify-center gap-2 rounded-xl text-[13px] font-semibold ${side === o.id ? "text-text" : "text-muted hover:text-text"}`}
+                    >
+                      {side === o.id && (
+                        <motion.span
+                          layoutId="side-pill"
+                          className="absolute inset-0 rounded-xl border border-[rgb(220_170_72/0.5)] bg-surface-3 shadow-[inset_0_1px_0_var(--highlight)]"
+                          transition={{ type: "spring", duration: 0.35, bounce: 0.15 }}
+                        />
+                      )}
+                      <span className="relative grid place-items-center">{o.icon}</span>
+                      <span className="relative">{o.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </LayoutGroup>
+            </div>
+          )}
+
+          {mode === "pass" && (
+            <div className="mt-5 space-y-2">
+              {(["w", "b"] as const).map((c) => (
+                <label key={c} className="flex h-12 items-center gap-3 rounded-2xl border border-line bg-surface-2 px-3.5 focus-within:border-[rgb(220_170_72/0.55)]">
+                  <span className={`h-4 w-4 shrink-0 rounded-full border border-line-strong ${c === "w" ? "bg-[#f4f1ea]" : "bg-[#1d1f22]"}`} />
+                  <input
+                    value={players[c]}
+                    onChange={(e) => setPlayers({ ...players, [c]: e.target.value.slice(0, 24) })}
+                    placeholder={c === "w" ? "White player's name" : "Black player's name"}
+                    aria-label={c === "w" ? "White player's name" : "Black player's name"}
+                    className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
+                  />
+                </label>
               ))}
             </div>
-          </fieldset>
-        )}
+          )}
 
-        {mode === "pass" && (
-          <div className="mt-5 space-y-2">
-            {(["w", "b"] as const).map((c) => (
-              <label key={c} className="flex h-12 items-center gap-3 rounded-2xl border border-line bg-surface-2 px-3.5 focus-within:border-[rgb(220_170_72/0.55)]">
-                <span className={`h-4 w-4 shrink-0 rounded-full border border-line-strong ${c === "w" ? "bg-[#f4f1ea]" : "bg-[#1d1f22]"}`} />
-                <input
-                  value={players[c]}
-                  onChange={(e) => setPlayers({ ...players, [c]: e.target.value.slice(0, 24) })}
-                  placeholder={c === "w" ? "White player's name" : "Black player's name"}
-                  aria-label={c === "w" ? "White player's name" : "Black player's name"}
-                  className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-faint"
-                />
-              </label>
-            ))}
-          </div>
-        )}
+          <button onClick={onStart} className="btn btn-gold mt-6 h-13 w-full py-3.5 text-[16px]">
+            {mode === "bot" ? `Play ${bot.name.split(" ").at(-1)}` : "Start the game"} <ArrowRight size={18} weight="bold" />
+          </button>
 
-        <button onClick={onStart} className="btn btn-gold mt-6 h-13 w-full py-3.5 text-[16px]">
-          {mode === "bot" ? `Play ${bot.name.split(" ").at(-1)}` : "Start the game"} <ArrowRight size={18} weight="bold" />
-        </button>
-
-        {mode === "bot" && (
-          <div className="mt-5 border-t border-line pt-4">
-          <p className="mb-2 text-center text-[12px] font-semibold text-muted">Your score vs {bot.name}</p>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            {[
-              ["Won", (stats.bots[bot.id] ?? NO_SCORE).won, "var(--l-best)"],
-              ["Drawn", (stats.bots[bot.id] ?? NO_SCORE).drawn, "var(--muted)"],
-              ["Lost", (stats.bots[bot.id] ?? NO_SCORE).lost, "var(--l-blunder)"],
-            ].map(([label, n, c]) => (
-              <div key={label as string}>
-                <p className="font-mono text-[20px] font-semibold tabular-nums" style={{ color: c as string }}>
-                  {n}
-                </p>
-                <p className="text-[11px] uppercase tracking-[0.08em] text-faint">{label}</p>
-              </div>
-            ))}
-          </div>
-          </div>
-        )}
+          {mode === "bot" && (
+            <div className="mt-4 rounded-2xl bg-surface-2 p-3.5">
+              <p className="text-[12.5px] font-semibold text-muted">Your record vs {bot.name.split(" ").at(-1)}</p>
+              {record.won + record.drawn + record.lost ? (
+                <>
+                  <div className="mt-2 flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+                    {(
+                      [
+                        [record.won, "var(--l-best)"],
+                        [record.drawn, "var(--faint)"],
+                        [record.lost, "var(--l-blunder)"],
+                      ] as const
+                    ).map(([n, c], k) => (n ? <span key={k} style={{ flex: n, background: c }} /> : null))}
+                  </div>
+                  <p className="mt-2 text-[12.5px]">
+                    <span className="font-semibold text-[var(--l-best)]">{record.won} won</span>
+                    <span className="text-faint"> · {record.drawn} drawn · </span>
+                    <span className="font-semibold text-[var(--l-blunder)]">{record.lost} lost</span>
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1 text-[12.5px] text-faint">No games yet. Your first one is waiting.</p>
+              )}
+            </div>
+          )}
+        </div>
       </aside>
     </div>
   );
