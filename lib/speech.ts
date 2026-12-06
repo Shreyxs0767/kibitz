@@ -8,11 +8,12 @@ import { useSyncExternalStore } from "react";
 import { audio } from "./sound";
 
 // The most human-sounding Kokoro voices first (Heart and Bella are its top-rated)
+/** `coach` picks which coach face goes with the voice (see components/review/Coach). */
 export const VOICES = [
-  { id: "af_heart", name: "Heart", blurb: "Bright and friendly" },
-  { id: "af_bella", name: "Bella", blurb: "Upbeat and lively" },
-  { id: "am_michael", name: "Michael", blurb: "Warm and calm" },
-  { id: "bf_emma", name: "Emma", blurb: "Clear, British" },
+  { id: "af_heart", name: "Heart", blurb: "Bright and friendly", coach: "female" },
+  { id: "af_bella", name: "Bella", blurb: "Upbeat and lively", coach: "female" },
+  { id: "am_michael", name: "Michael", blurb: "Warm and calm", coach: "male" },
+  { id: "bf_emma", name: "Emma", blurb: "Clear, British", coach: "female" },
 ] as const;
 export type VoiceId = (typeof VOICES)[number]["id"];
 
