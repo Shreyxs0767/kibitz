@@ -52,7 +52,7 @@ export function Glossary() {
       {letters.map((l) => (
         <section key={l} id={`letter-${l}`} className="scroll-mt-32">
           <h2 className="mb-3 font-serif text-[28px] font-medium text-gold">{l}</h2>
-          <div className="grid gap-3 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {shown
               .filter((t) => t.term[0].toUpperCase() === l)
               .map((t) => (

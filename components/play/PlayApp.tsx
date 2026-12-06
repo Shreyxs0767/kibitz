@@ -165,7 +165,7 @@ function Setup({
                       {group[0].rating}–{group.at(-1)!.rating}
                     </span>
                   </div>
-                  <div className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-3">
+                  <div className="grid grid-cols-1 gap-3 @lg:grid-cols-2 @4xl:grid-cols-3">
                     {group.map((b, i) => {
                       const on = b.id === bot.id;
                       const score = stats.bots[b.id];

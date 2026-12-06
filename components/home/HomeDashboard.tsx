@@ -233,7 +233,7 @@ export function HomeDashboard() {
               {error}
             </p>
           )}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {games === null
               ? Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton aspect-[4/5] rounded-[26px]" />)
               : games.slice(1, 9).map((g, i) => <GameCard key={g.id} game={g} side={sideIn(g)} index={i} onAnalyze={analyze} />)}
@@ -242,7 +242,7 @@ export function HomeDashboard() {
       )}
 
       {/* Training row */}
-      <div className="grid gap-5 md:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
         <motion.div {...rise(4)}>
           <DailyPuzzleCard />
         </motion.div>
