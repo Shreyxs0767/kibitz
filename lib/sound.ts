@@ -43,7 +43,7 @@ export function subscribeSound(cb: () => void) {
 }
 
 /** Recorded samples and how loud to play each (the files are quiet). */
-const SAMPLES = { move: 1.7, capture: 1.3, castle: 1.4, check: 2.6 } as const;
+const SAMPLES = { move: 1.7, capture: 1.3, castle: 1.4 } as const;
 type Sample = keyof typeof SAMPLES;
 const buffers: Partial<Record<Sample, AudioBuffer>> = {};
 let fetched: Promise<[Sample, ArrayBuffer][]> | null = null;
@@ -141,7 +141,10 @@ export function play(name: SoundName) {
       case "castle":
         return sample("castle", t);
       case "check":
-        return sample("check", t);
+        // The normal move, then a soft two-note chime instead of a sharp knock
+        sample("move", t);
+        tone(t + 0.04, 659.25, { gain: 0.045, length: 0.5 });
+        return tone(t + 0.04, 987.77, { gain: 0.018, length: 0.4 });
       case "promote":
         sample("move", t);
         return tone(t + 0.05, 1046.5, { gain: 0.05, length: 0.5 });

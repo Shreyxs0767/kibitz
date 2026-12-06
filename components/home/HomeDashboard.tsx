@@ -346,29 +346,50 @@ function GameCard({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, delay: index * 0.05, ease }}
     >
-      <SpotlightCard tilt className="group flex h-full flex-col p-3.5">
-        {end && <MiniBoard fen={end.fen} flipped={side === "b"} lastMove={end.last} />}
-        <div className="mt-3.5 flex items-center gap-2.5 px-1">
+      <SpotlightCard tilt className="group relative flex h-full flex-col overflow-hidden p-0">
+        {/* The result colours the card: a glow behind the board and a line along the top */}
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-[60%] opacity-70 transition-opacity duration-300 group-hover:opacity-100"
+          style={{ background: `radial-gradient(70% 80% at 50% 0%, color-mix(in srgb, ${o?.color ?? "var(--accent)"} 22%, transparent), transparent)` }}
+        />
+        <div className="absolute inset-x-6 top-0 h-[2px] rounded-full" style={{ background: o?.color ?? "var(--line-strong)" }} />
+
+        <div className="board-3d-stage relative px-6 pt-6">
+          {end && (
+            <div className="board-3d transition-transform duration-500 group-hover:-translate-y-1">
+              <MiniBoard fen={end.fen} flipped={side === "b"} lastMove={end.last} />
+            </div>
+          )}
           {o && (
             <span
-              className="grid h-7 w-7 shrink-0 place-items-center rounded-lg font-mono text-[12px] font-bold"
-              style={{ background: `color-mix(in srgb, ${o.color} 16%, transparent)`, color: o.color }}
-              aria-label={o.label}
+              className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] backdrop-blur"
+              style={{ background: `color-mix(in srgb, ${o.color} 22%, rgb(0 0 0 / 0.5))`, color: o.color }}
             >
-              {o.short}
+              {o.label}
             </span>
           )}
-          <p className="min-w-0 truncate text-[14px] font-semibold">
-            vs {opp.name}
-            {opp.rating ? <span className="font-normal text-muted"> ({opp.rating})</span> : null}
-          </p>
         </div>
-        <p className="mt-1 truncate px-1 text-[12px] text-faint">
-          {[game.speed, when(game.playedAt), game.opening].filter(Boolean).join(" · ")}
-        </p>
-        <button onClick={() => onAnalyze(game)} className="btn btn-primary mt-3.5 h-10 w-full text-[14px]">
-          Analyze
-        </button>
+
+        <div className="relative flex flex-1 flex-col px-4 pb-4">
+          <p className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
+            {side && <span className={`h-2.5 w-2.5 shrink-0 rounded-full border border-line-strong ${side === "w" ? "bg-[#f3efe4]" : "bg-[#1b1a17]"}`} />}
+            <span className="truncate">{[side === "w" ? "White" : side === "b" ? "Black" : null, game.speed, when(game.playedAt)].filter(Boolean).join(" · ")}</span>
+          </p>
+          <p className="mt-1.5 flex min-w-0 items-baseline gap-2">
+            <span className="truncate font-serif text-[21px] font-medium leading-tight">{opp.name}</span>
+            {opp.rating ? <span className="shrink-0 font-mono text-[12px] text-muted">{opp.rating}</span> : null}
+          </p>
+          {game.opening && <p className="mt-0.5 truncate text-[12.5px] text-muted">{game.opening}</p>}
+          <div className="mt-auto pt-3.5">
+            <button
+              onClick={() => onAnalyze(game)}
+              className="flex h-10 w-full items-center justify-between rounded-xl border border-line bg-surface-2 px-3.5 text-[13.5px] font-semibold transition-colors hover:border-[rgb(220_170_72/0.45)] hover:text-accent active:scale-[0.98]"
+            >
+              Review this game
+              <ArrowRight size={15} weight="bold" className="transition-transform duration-200 group-hover:translate-x-1" />
+            </button>
+          </div>
+        </div>
       </SpotlightCard>
     </motion.div>
   );

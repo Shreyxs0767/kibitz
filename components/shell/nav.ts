@@ -1,15 +1,17 @@
-import { BookOpen, Checkerboard, House, MagnifyingGlass, PuzzlePiece, type Icon } from "@phosphor-icons/react";
+import { BookOpen, House, MagnifyingGlass, PuzzlePiece } from "@phosphor-icons/react";
+import type { ComponentType } from "react";
+import { PawnIcon } from "./PawnIcon";
 
 export interface NavItem {
   href: string;
   label: string;
-  icon: Icon;
+  icon: ComponentType<{ size?: number; weight?: "fill" | "duotone"; className?: string }>;
 }
 
 export const NAV: NavItem[] = [
   { href: "/home", label: "Home", icon: House },
   { href: "/review", label: "Review", icon: MagnifyingGlass },
-  { href: "/play", label: "Play", icon: Checkerboard },
+  { href: "/play", label: "Play", icon: PawnIcon },
   { href: "/puzzles", label: "Puzzles", icon: PuzzlePiece },
   { href: "/learn", label: "Learn", icon: BookOpen },
 ];
