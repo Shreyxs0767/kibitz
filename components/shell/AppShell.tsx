@@ -1,6 +1,6 @@
 "use client";
 
-import { MagnifyingGlass } from "@phosphor-icons/react";
+import { CaretRight, Fire, MagnifyingGlass, PuzzlePiece } from "@phosphor-icons/react";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -62,6 +62,11 @@ export function Avatar({ name, size = 36, photo }: { name?: string; size?: numbe
       {initials}
     </span>
   );
+}
+
+/** A thin gold ring around the avatar, like a frame around a piece. */
+function GoldRing({ children }: { children: React.ReactNode }) {
+  return <span className="grid shrink-0 rounded-full p-[2px]" style={{ background: "conic-gradient(from 210deg, #f3d488, #c9922f, #6b4a12, #f3d488)" }}>{children}</span>;
 }
 
 function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
@@ -156,26 +161,58 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
         </nav>
       </LayoutGroup>
 
-      <div className="mt-auto flex flex-col gap-3 border-t border-line pt-4">
-        <div className={`flex items-center gap-1 ${rail ? "flex-col" : "flex-col xl:flex-row xl:px-1"}`}>
+      {/* Narrow sidebar and board pages: icons only */}
+      <div className={`mt-auto flex flex-col gap-3 border-t border-line pt-4 ${rail ? "" : "xl:hidden"}`}>
+        <div className="flex flex-col items-center gap-1">
           <SoundToggle />
           <ThemeToggle />
         </div>
         <Link
           href="/profile"
           onClick={() => play("click")}
-          className={`pressable flex items-center gap-3 rounded-2xl p-1.5 hover:bg-surface-2 ${align} ${
-            isActive(pathname, "/profile") ? "bg-surface-2" : ""
-          }`}
+          className={`pressable flex justify-center rounded-2xl p-1.5 hover:bg-surface-2 ${isActive(pathname, "/profile") ? "bg-surface-2" : ""}`}
           aria-label="Your profile"
         >
-          <Avatar name={name} photo={profile.photo} />
-          <span className={`min-w-0 ${rail ? "hidden" : "hidden xl:block"}`}>
-            <span className="block truncate text-[14px] font-semibold">{name}</span>
-            <span className="block text-[12px] text-muted">Puzzle rating {stats.puzzleRating}</span>
-          </span>
+          <GoldRing>
+            <Avatar name={name} photo={profile.photo} size={34} />
+          </GoldRing>
         </Link>
       </div>
+
+      {/* Wide sidebar: a small player card with your numbers and the toggles */}
+      {!rail && (
+        <div className="relative mt-auto hidden overflow-hidden rounded-[22px] border border-line p-1.5 xl:block" style={{ background: "linear-gradient(160deg, rgb(220 170 72 / 0.09), transparent 55%), var(--surface)" }}>
+          <div className="pointer-events-none absolute -left-8 -top-10 h-28 w-28 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.18),transparent_70%)]" />
+          <Link
+            href="/profile"
+            onClick={() => play("click")}
+            className={`pressable group relative flex items-center gap-3 rounded-2xl p-2 hover:bg-surface-2 ${isActive(pathname, "/profile") ? "bg-surface-2" : ""}`}
+            aria-label="Your profile"
+          >
+            <GoldRing>
+              <Avatar name={name} photo={profile.photo} size={40} />
+            </GoldRing>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-serif text-[17px] font-medium leading-tight">{name}</span>
+              <span className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[12px] text-muted" title="Your puzzle rating">
+                <PuzzlePiece size={13} weight="fill" className="text-accent" />
+                Puzzles <span className="font-mono font-semibold text-text">{stats.puzzleRating}</span>
+              </span>
+            </span>
+            <CaretRight size={14} weight="bold" className="shrink-0 text-faint transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-text" />
+          </Link>
+          <div className="relative mt-1 flex items-center justify-between border-t border-line px-2 pt-1">
+            <span className="flex items-center gap-1 text-[12px] text-muted" title="Puzzles solved in a row">
+              <Fire size={14} weight="fill" className={stats.streak ? "text-[#f0a07a]" : "text-faint"} />
+              <span className="font-mono font-semibold text-text">{stats.streak}</span> streak
+            </span>
+            <span className="flex">
+              <SoundToggle />
+              <ThemeToggle />
+            </span>
+          </div>
+        </div>
+      )}
     </aside>
   );
 }
