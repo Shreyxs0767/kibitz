@@ -40,7 +40,7 @@ export function ProfileView() {
       >
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.22),transparent_70%)]" />
         <div className="relative flex flex-wrap items-center gap-5">
-          <div className="drift flex shrink-0 flex-col items-center gap-1.5">
+          <div className="flex shrink-0 flex-col items-center gap-1.5">
             <button
               type="button"
               onClick={() => setPicking(true)}
