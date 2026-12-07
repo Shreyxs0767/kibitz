@@ -9,7 +9,7 @@ export interface RadarSeries {
   dashed?: boolean;
 }
 
-const W = 420;
+const W = 500;
 const H = 340;
 const CX = W / 2;
 const CY = H / 2 + 4;

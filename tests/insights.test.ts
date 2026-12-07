@@ -74,7 +74,7 @@ describe("gamesToAnalyse", () => {
     const a = `[White "A"]\n[Black "B"]\n\n1. e4 e5 *`;
     const b = `[White "C"]\n[Black "D"]\n\n1. d4 d5 *`;
     const c = `[White "E"]\n[Black "F"]\n\n1. c4 c5 *`;
-    recordInsight({ id: `${gameKey(parsePgn(b))}|w`, date: 0, title: "", side: "w", accuracy: null, phase: { opening: null, middlegame: null, endgame: null }, errors: 0, weak: {} });
+    recordInsight({ id: `${gameKey(parsePgn(b))}|w`, date: 0, title: "", side: "w", accuracy: null, phase: { opening: null, middlegame: null, endgame: null }, errors: 0, weak: {}, result: "win" });
     const todo = gamesToAnalyse([
       { pgn: a, side: "w" },
       { pgn: b, side: "w" },
@@ -82,6 +82,9 @@ describe("gamesToAnalyse", () => {
       { pgn: c, side: "b" },
     ]);
     expect(todo.map((t) => t.game.headers.White)).toEqual(["A", "E"]);
+    // A record saved before the skill fields existed gets re-checked, without counting as a new review
+    recordInsight({ id: `${gameKey(parsePgn(a))}|w`, date: 0, title: "", side: "w", accuracy: null, phase: { opening: null, middlegame: null, endgame: null }, errors: 0, weak: {} });
+    expect(gamesToAnalyse([{ pgn: a, side: "w" }])).toMatchObject([{ fresh: false }]);
     vi.unstubAllGlobals();
   });
 });

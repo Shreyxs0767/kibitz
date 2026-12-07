@@ -12,7 +12,7 @@ import { buildReview, type Review } from "@/lib/analysis/review";
 import { readShareHash } from "@/lib/share";
 import { HANDOFF_KEY } from "@/lib/handoff";
 import { profileStore, recordInsight, saveMistakes, statsStore } from "@/lib/profile";
-import { gameKey, gamePlayedAt, insightFrom } from "@/lib/analysis/weakness";
+import { gameKey, insightFrom } from "@/lib/analysis/weakness";
 import { play } from "@/lib/sound";
 import { trackPieces } from "@/lib/board/pieces";
 import { AnalysisCancelled, analyseGame, DEPTHS, StockfishEngine, type DepthName } from "@/lib/engine/engine";
@@ -104,7 +104,7 @@ export function ReviewApp() {
       saveMistakes(mistakesFrom(review, title, mine.length ? mine : ["w", "b"]));
       // Only games where we know your side count towards the weakness dashboard
       const gameId = gameKey(game);
-      for (const c of mine) recordInsight(insightFrom(review, c, `${gameId}|${c}`, title, gamePlayedAt(game)));
+      for (const c of mine) recordInsight(insightFrom(review, c, `${gameId}|${c}`, title, game));
       statsStore.set((s) => ({ ...s, reviews: s.reviews + 1 }));
     } catch (e) {
       setStage(

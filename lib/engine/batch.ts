@@ -1,7 +1,7 @@
 import { mistakesFrom } from "@/lib/analysis/mistakes";
 import { buildReview } from "@/lib/analysis/review";
 import type { Color } from "@/lib/analysis/types";
-import { gameKey, gamePlayedAt, insightFrom } from "@/lib/analysis/weakness";
+import { gameKey, insightFrom, isComplete } from "@/lib/analysis/weakness";
 import { parsePgn, type GameRecord } from "@/lib/game/parse";
 import { loadOpeningBook } from "@/lib/openings/book";
 import { insightsStore, recordInsight, saveMistakes, statsStore } from "@/lib/profile";
@@ -22,14 +22,17 @@ export interface BatchProgress {
   engines: number;
 }
 
-/** Recent games not already on the weakness dashboard. */
-export function gamesToAnalyse(items: RecentGame[]): { game: GameRecord; side: Color }[] {
-  const seen = new Set(insightsStore.get().map((g) => g.id));
-  const out: { game: GameRecord; side: Color }[] = [];
+/** Recent games not on the dashboard yet, or saved before it tracked everything the skill profile needs. */
+export function gamesToAnalyse(items: RecentGame[]): { game: GameRecord; side: Color; fresh: boolean }[] {
+  const all = insightsStore.get();
+  const known = new Set(all.map((g) => g.id));
+  const done = new Set(all.filter(isComplete).map((g) => g.id));
+  const out: { game: GameRecord; side: Color; fresh: boolean }[] = [];
   for (const { pgn, side } of items) {
     try {
       const game = parsePgn(pgn);
-      if (game.moves.length && !seen.has(`${gameKey(game)}|${side}`)) out.push({ game, side });
+      const id = `${gameKey(game)}|${side}`;
+      if (game.moves.length && !done.has(id)) out.push({ game, side, fresh: !known.has(id) });
     } catch {
       // a broken PGN from the site: skip it rather than stop the batch
     }
@@ -74,7 +77,7 @@ export async function analyseRecent(
       try {
         while (next < todo.length && !ctrl.signal.aborted) {
           const i = next++;
-          const { game, side } = todo[i];
+          const { game, side, fresh } = todo[i];
           const analyses = await analyseGame(engine, game, {
             depth: DEPTHS.fast,
             signal: ctrl.signal,
@@ -87,8 +90,9 @@ export async function analyseRecent(
           const review = buildReview(game, analyses, book);
           const title = `${game.headers.White ?? "White"} vs ${game.headers.Black ?? "Black"}`;
           saveMistakes(mistakesFrom(review, title, [side]));
-          recordInsight(insightFrom(review, side, `${gameKey(game)}|${side}`, title, gamePlayedAt(game)));
-          statsStore.set((s) => ({ ...s, reviews: s.reviews + 1 }));
+          recordInsight(insightFrom(review, side, `${gameKey(game)}|${side}`, title, game));
+          // A re-check of a game already reviewed isn't a new review
+          if (fresh) statsStore.set((s) => ({ ...s, reviews: s.reviews + 1 }));
           added++;
           report();
         }

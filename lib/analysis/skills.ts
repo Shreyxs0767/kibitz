@@ -2,7 +2,7 @@ import type { Color } from "./types";
 import type { GameInsight, WeaknessId } from "./weakness";
 import { colorOf, outcomeFor, type GameSummary } from "@/lib/import/types";
 
-export type SkillId = "opening" | "middlegame" | "endgame" | "tactics" | "safety" | "consistency";
+export type SkillId = "opening" | "middlegame" | "endgame" | "tactics" | "safety" | "consistency" | "conversion" | "resourcefulness" | "time";
 
 export const SKILLS: Record<SkillId, { name: string; about: string; theme: string }> = {
   opening: { name: "Opening", about: "Accuracy in the first phase of the game", theme: "opening" },
@@ -11,7 +11,13 @@ export const SKILLS: Record<SkillId, { name: string; about: string; theme: strin
   tactics: { name: "Tactics", about: "Spotting forks, mates and wins your opponent allows", theme: "fork" },
   safety: { name: "Safety", about: "Not hanging pieces or walking into forks and mates", theme: "hangingPiece" },
   consistency: { name: "Consistency", about: "How steady your accuracy is from game to game", theme: "advantage" },
+  conversion: { name: "Conversion", about: "Winning the games where you got a winning position", theme: "crushing" },
+  resourcefulness: { name: "Resourcefulness", about: "Saving the games where you were losing", theme: "equality" },
+  time: { name: "Time management", about: "Keeping enough time on your clock", theme: "dash" },
 };
+
+/** Winning chances at or above this count as "winning"; at or below 100 minus it, "losing". */
+const DECISIVE = 80;
 
 export interface Skill {
   id: SkillId;
@@ -34,13 +40,19 @@ export function skillProfile(games: GameInsight[]): Skill[] {
   // Standard deviation of accuracy: 0 points of spread scores 100, 25+ scores 0
   const spread = mean === null || accs.length < 3 ? null : Math.sqrt(avg(accs.map((a) => (a - mean) ** 2))!);
   const round = (x: number | null) => (x === null ? null : Math.round(Math.max(0, Math.min(100, x))));
+  // Share (%) of `subset` where `good` holds; null if the subset is empty
+  const share = <T,>(subset: T[], good: (x: T) => boolean) => (subset.length ? (subset.filter(good).length / subset.length) * 100 : null);
+  const known = games.filter((g) => g.result !== undefined && g.result !== null);
   return [
     { id: "opening", score: round(phase("opening")) },
     { id: "tactics", score: round(fromRate(perGame(games, ["missedFork", "missedMate", "missedWin"]), 1.5)) },
+    { id: "conversion", score: round(share(known.filter((g) => (g.peak ?? 0) >= DECISIVE), (g) => g.result === "win")) },
     { id: "endgame", score: round(phase("endgame")) },
-    { id: "consistency", score: round(spread === null ? null : 100 - spread * 4) },
+    { id: "time", score: round(avg(games.flatMap((g) => (typeof g.time === "number" ? [g.time] : [])))) },
     { id: "safety", score: round(fromRate(perGame(games, ["hanging", "allowedFork", "allowedMate"]), 1)) },
+    { id: "resourcefulness", score: round(share(known.filter((g) => (g.low ?? 100) <= 100 - DECISIVE), (g) => g.result !== "loss")) },
     { id: "middlegame", score: round(phase("middlegame")) },
+    { id: "consistency", score: round(spread === null ? null : 100 - spread * 4) },
   ];
 }
 

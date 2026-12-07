@@ -32,6 +32,28 @@ export interface GameInsight {
   /** Inaccuracies, mistakes, misses and blunders. */
   errors: number;
   weak: Partial<Record<WeaknessId, number>>;
+  /** Added later: missing on older records, which get re-checked to fill them in. */
+  result?: "win" | "loss" | "draw" | null;
+  /** Your best and worst winning chances during the game (%), final position left out. */
+  peak?: number;
+  low?: number;
+  /** 0–100 for how well you used your clock; null when the PGN has no clocks. */
+  time?: number | null;
+}
+
+/** Whether a record has everything the skill profile reads. */
+export const isComplete = (g: GameInsight) => g.result !== undefined;
+
+/**
+ * 100 if you never ran short of time; less for each move made in time trouble
+ * (under a tenth of your starting clock); 0 if you lost on time.
+ */
+export function timeScore(game: GameRecord, side: Color, result: GameInsight["result"]): number | null {
+  const clocks = game.moves.filter((m) => m.color === side && m.clock !== undefined).map((m) => m.clock!);
+  if (clocks.length < 5) return null;
+  if (result === "loss" && /time/i.test(game.headers.Termination ?? "")) return 0;
+  const low = Math.max(clocks[0], ...clocks.slice(0, 3)) * 0.1;
+  return Math.round(100 * (1 - clocks.filter((c) => c < low).length / clocks.length));
 }
 
 const BAD: Label[] = ["inaccuracy", "mistake", "miss", "blunder"];
@@ -102,7 +124,7 @@ export function insightTime(g: GameInsight): number {
 }
 
 /** The dashboard record for `side` in a finished review. */
-export function insightFrom(review: Review, side: Color, id: string, title: string, played?: number | null): GameInsight {
+export function insightFrom(review: Review, side: Color, id: string, title: string, game?: GameRecord): GameInsight {
   const weak: Partial<Record<WeaknessId, number>> = {};
   let errors = 0;
   for (const m of review.moves) {
@@ -111,7 +133,28 @@ export function insightFrom(review: Review, side: Color, id: string, title: stri
     for (const w of weaknessesOf(m)) weak[w] = (weak[w] ?? 0) + 1;
   }
   const p = review.players[side];
-  return { id, date: Date.now(), ...(played ? { played } : {}), title, side, accuracy: p.accuracy, phase: p.phaseAccuracy, errors, weak };
+  const played = game ? gamePlayedAt(game) : null;
+  const res = game?.headers.Result;
+  const result = res === "1/2-1/2" ? "draw" : res === "1-0" || res === "0-1" ? ((res === "1-0") === (side === "w") ? "win" : "loss") : null;
+  // Your winning chances through the game, leaving out the final position (a mate or a resignation says nothing new)
+  const yours = review.whiteWinPercents.slice(0, -1).map((w) => (side === "w" ? w : 100 - w));
+  return {
+    id,
+    date: Date.now(),
+    ...(played ? { played } : {}),
+    title,
+    side,
+    accuracy: p.accuracy,
+    phase: p.phaseAccuracy,
+    errors,
+    weak,
+    ...(game && {
+      result,
+      peak: Math.round(Math.max(50, ...yours)),
+      low: Math.round(Math.min(50, ...yours)),
+      time: timeScore(game, side, result),
+    }),
+  };
 }
 
 /** Totals over the newest `n` games: each weakness, most frequent first, and average accuracy per phase. */

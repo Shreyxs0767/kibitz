@@ -264,7 +264,7 @@ export function HomeDashboard() {
 
       {/* Six skills on one chart, then you against any player */}
       <motion.section {...rise(3)}>
-        <SkillProfile />
+        <SkillProfile fetchMore={linked ? fetchMine : undefined} />
       </motion.section>
       {linked && (
         <motion.section {...rise(3)}>

@@ -110,7 +110,7 @@ export function HeadToHead({ accounts }: { accounts: Partial<Record<Site, string
 
       {result && (
         <div className="mt-6 grid items-center gap-6 xl:grid-cols-2">
-          <div className="mx-auto w-full max-w-[440px]">
+          <div className="mx-auto w-full max-w-[500px]">
             <Radar
               label={`Win rates: ${result.you.name} against ${result.them.name}`}
               showValues={false}
