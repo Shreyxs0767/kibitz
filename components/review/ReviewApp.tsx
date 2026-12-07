@@ -155,7 +155,7 @@ export function ReviewApp() {
           device and Kibby explains each one in plain English. No account, no daily limit.
         </p>
 
-        <div className="rise-in glass relative mt-8 overflow-hidden rounded-xl p-4 sm:p-6" style={{ animationDelay: "180ms" }}>
+        <div className="rise-in glass relative mt-8 overflow-hidden rounded-[22px] p-4 sm:p-6" style={{ animationDelay: "180ms" }}>
           <div className="relative">
           <ImportPanel onReview={(text, side) => start(text, side)} error={stage.error}>
             <fieldset className="border-t border-line pt-5">
@@ -189,7 +189,7 @@ export function ReviewApp() {
                               <span
                                 key={b}
                                 className="w-[4px] rounded-full transition-colors duration-200"
-                                style={{ height: 4 + b * 3, background: b <= DEPTH_BARS[d] ? (on ? "#f1cd76" : "var(--muted)") : "var(--line-strong)" }}
+                                style={{ height: 4 + b * 3, background: b <= DEPTH_BARS[d] ? (on ? "#e4e4e7" : "var(--muted)") : "var(--line-strong)" }}
                               />
                             ))}
                           </span>

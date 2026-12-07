@@ -289,7 +289,7 @@ function Trainer({ mode }: { mode: string }) {
       </section>
 
       <aside className="md:relative md:self-stretch">
-        <div className="flex flex-col gap-3.5 panel bg-surface p-4 md:absolute md:inset-0">
+        <div className="flex flex-col gap-3.5 panel p-4 md:absolute md:inset-0">
           <div className="flex items-center justify-between">
             <div>
               <Link href="/puzzles" className="text-[13px] text-muted hover:text-text">
@@ -553,7 +553,7 @@ function Dash({ seconds, smart = false }: { seconds: number; smart?: boolean }) 
           {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")}
         </motion.p>
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-3">
-          <div className="h-full rounded-full bg-[#f1cd76] transition-[width] duration-300" style={{ width: `${(left / seconds) * 100}%` }} />
+          <div className="h-full rounded-full bg-text transition-[width] duration-300" style={{ width: `${(left / seconds) * 100}%` }} />
         </div>
         <div className="grid w-full grid-cols-2 gap-2">
           <div className="rounded-2xl bg-surface-2 p-3">

@@ -53,7 +53,7 @@ async function drawCard(review: Review, game: GameRecord, side: Color): Promise<
   g.fillStyle = "#a9b0aa";
   g.font = `600 30px ${sans}`;
   g.fillText("MY GAME REVIEW", 90, 150);
-  g.fillStyle = "#f1cd76";
+  g.fillStyle = "#e4e4e7";
   g.font = `700 44px ${sans}`;
   g.fillText("KIBITZ", 90, 210);
 
@@ -65,7 +65,7 @@ async function drawCard(review: Review, game: GameRecord, side: Color): Promise<
   g.font = `400 32px ${sans}`;
   g.fillText(clip(g, `vs ${opp}${game.headers.Result && game.headers.Result !== "*" ? ` · ${game.headers.Result}` : ""}`, W - 180), 90, 385);
 
-  g.fillStyle = "#f1cd76";
+  g.fillStyle = "#e4e4e7";
   g.font = `500 200px ${serif}`;
   g.fillText(f.accuracy, 80, 620);
   g.fillStyle = "#a9b0aa";

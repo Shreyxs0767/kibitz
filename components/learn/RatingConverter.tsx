@@ -14,7 +14,7 @@ export function RatingConverter() {
 
   return (
     <div className="mx-auto w-full max-w-[960px] space-y-6 pb-10">
-      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}>
+      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }} className="hero">
         <h1 className="page-title">Rating converter</h1>
         <p className="mt-1 max-w-[56ch] text-[15px] leading-relaxed text-muted">
           Every site has its own scale. Enter a rating and see roughly where the same strength lands elsewhere.
@@ -38,7 +38,7 @@ export function RatingConverter() {
                   aria-pressed={from === p.id}
                   className={`pressable relative rounded-full px-3.5 py-2 text-[13.5px] font-medium ${from === p.id ? "text-[#1a1608]" : "bg-surface-2 text-muted hover:text-text"}`}
                 >
-                  {from === p.id && <motion.span layoutId="pool" className="absolute inset-0 rounded-full bg-[#f1cd76]" transition={{ type: "spring", duration: 0.4, bounce: 0.15 }} />}
+                  {from === p.id && <motion.span layoutId="pool" className="absolute inset-0 rounded-full bg-text" transition={{ type: "spring", duration: 0.4, bounce: 0.15 }} />}
                   <span className="relative">{p.name}</span>
                 </button>
               ))}
@@ -67,7 +67,7 @@ export function RatingConverter() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 + i * 0.04, duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-              className="panel bg-surface p-5"
+              className="panel p-5"
             >
               <p className="text-[12px] font-medium text-faint">{p.name}</p>
               <div className="mt-3 h-[40px] overflow-hidden">

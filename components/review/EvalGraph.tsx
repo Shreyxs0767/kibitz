@@ -100,7 +100,7 @@ export function EvalGraph({
         style={{ left: `${xAt(ply)}%`, transition: "left 160ms var(--ease-out)" }}
       />
       <div
-        className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-accent shadow-[0_0_0_4px_rgb(220_170_72/0.25)]"
+        className="absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-[var(--surface)] bg-accent shadow-[0_0_0_4px_rgb(255_255_255/0.25)]"
         style={{ left: `${xAt(ply)}%`, top: `${yAt(whiteWin[ply])}%`, transition: "left 160ms var(--ease-out), top 160ms var(--ease-out)" }}
       />
       {hover !== null && hover !== ply && (

@@ -13,13 +13,16 @@ export const TONES = {
 
 export type Tone = keyof typeof TONES;
 
-/** A tone's colour for a glyph on a plain surface: its light shade in dark mode, its deep shade in light mode. */
+/** A glyph's colour: the soft tint on dark, the deep one on light (light-dark follows the page's color-scheme). */
 export const ink = (light: string, dark: string) => `light-dark(${dark}, ${light})`;
+
+/** Sets --tone for an .icon-chip, so it picks up a feature's colour. */
+export const toneVar = (tone: Tone) => ({ "--tone": ink(TONES[tone][0], TONES[tone][1]) }) as CSSProperties;
 
 /** An icon tile's look: flat grey, or lit gold when it is the selected one. */
 export const tile = (on: boolean): CSSProperties =>
   on
-    ? { background: "var(--accent-soft)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent)", color: "var(--gold)" }
+    ? { background: "var(--primary-soft)", boxShadow: "inset 0 0 0 1px var(--line-strong)", color: "var(--text)" }
     : { background: "var(--surface-2)", boxShadow: "inset 0 0 0 1px var(--line)", color: "var(--muted)" };
 
 /** A flat tile with a line icon in the feature's colour: the icon for each feature. */

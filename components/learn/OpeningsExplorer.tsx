@@ -133,7 +133,7 @@ export function OpeningsExplorer() {
         </section>
 
         <aside className="space-y-4">
-          <div className="panel bg-surface p-4">
+          <div className="panel p-4">
             <div className="flex items-baseline justify-between px-1">
               <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
                 <BookOpen size={17} className="text-muted" /> Master moves
@@ -176,7 +176,7 @@ export function OpeningsExplorer() {
           </div>
 
           {result && result.topGames.length > 0 && (
-            <div className="panel bg-surface p-4">
+            <div className="panel p-4">
               <h2 className="flex items-center gap-1.5 px-1 text-[15px] font-semibold">
                 <Trophy size={17} className="text-muted" /> Top games
               </h2>
@@ -247,7 +247,7 @@ function Icon({ label, onClick, disabled, active, children }: { label: string; o
       aria-label={label}
       title={label}
       className={`pressable grid h-10 w-10 shrink-0 place-items-center rounded-xl disabled:pointer-events-none disabled:opacity-35 ${
-        active ? "bg-[rgb(241_205_118/0.16)] text-gold" : "bg-surface-2 text-muted hover:text-text"
+        active ? "bg-primary-soft text-gold" : "bg-surface-2 text-muted hover:text-text"
       }`}
     >
       {children}

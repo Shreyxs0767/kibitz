@@ -247,8 +247,8 @@ function MoveComment({ move, compact, line, onLine }: { move: ReviewMove; compac
       </p>
       {move.bestLine && <WhyBox move={move} compact={compact} line={line} onLine={onLine} />}
       {lesson && (
-        <p className={`mt-3 flex gap-2.5 rounded-xl border-l-2 border-gold bg-[#f1cd76]/[0.07] py-2.5 pl-3 pr-3 leading-relaxed text-text/90 ${compact ? "text-[13px]" : "text-[13.5px]"}`}>
-          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#f1cd76]/[0.16]">
+        <p className={`mt-3 flex gap-2.5 rounded-xl border-l-2 border-gold bg-primary-soft py-2.5 pl-3 pr-3 leading-relaxed text-text/90 ${compact ? "text-[13px]" : "text-[13.5px]"}`}>
+          <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-surface-3">
             <Lightbulb size={14} className="text-muted" />
           </span>
           <span>

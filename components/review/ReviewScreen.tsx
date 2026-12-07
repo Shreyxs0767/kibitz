@@ -613,7 +613,7 @@ export function ReviewScreen({
         aria-pressed={tilt}
         aria-label="3D board (T)"
         title="3D board (T)"
-        className={`pressable grid h-11 flex-1 place-items-center rounded-xl ${tilt ? "bg-[rgb(220_170_72/0.16)] text-gold" : "text-muted hover:bg-surface-3 hover:text-text"}`}
+        className={`pressable grid h-11 flex-1 place-items-center rounded-xl ${tilt ? "bg-primary-soft text-gold" : "text-muted hover:bg-surface-3 hover:text-text"}`}
       >
         <Cube size={19} strokeWidth={tilt ? 2.5 : 2} />
       </button>

@@ -4,6 +4,7 @@ import { ArrowRight, Heart, RotateCcw, Search, Shuffle, Timer, Zap } from "lucid
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
+import { toneVar } from "@/components/ui/FeatureIcon";
 import { useMistakes, useStats, useTraining } from "@/lib/profile";
 import { fetchDaily, THEME_GROUPS, THEMES, themeName, weakestThemes, type Puzzle } from "@/lib/puzzles/lichess";
 
@@ -25,20 +26,20 @@ export function PuzzlesHome() {
   }, []);
 
   const modes = [
-    { href: "/puzzles/mistakes", icon: RotateCcw, name: "Your mistakes", about: open ? `${open} position${open === 1 ? "" : "s"} from your reviews` : "Review a game and its mistakes land here", stat: open, unit: "open" },
-    { href: "/puzzles/smart-dash", icon: Timer, name: "Smart Dash", about: "Two minutes on your weak spots", stat: training.bestSmartDash, unit: "best" },
-    { href: "/puzzles/dash", icon: Zap, name: "Puzzle Dash", about: "Three minutes, as many as you can. Misses cost time", stat: stats.bestDash, unit: "best" },
-    { href: "/puzzles/mix", icon: Shuffle, name: "Healthy mix", about: "Random puzzles near your rating, any theme" },
+    { href: "/puzzles/mistakes", icon: RotateCcw, tone: "red" as const, name: "Your mistakes", about: open ? `${open} position${open === 1 ? "" : "s"} from your reviews` : "Review a game and its mistakes land here", stat: open, unit: "open" },
+    { href: "/puzzles/smart-dash", icon: Timer, tone: "blue" as const, name: "Smart Dash", about: "Two minutes on your weak spots", stat: training.bestSmartDash, unit: "best" },
+    { href: "/puzzles/dash", icon: Zap, tone: "gold" as const, name: "Puzzle Dash", about: "Three minutes, as many as you can. Misses cost time", stat: stats.bestDash, unit: "best" },
+    { href: "/puzzles/mix", icon: Shuffle, tone: "green" as const, name: "Healthy mix", about: "Random puzzles near your rating, any theme" },
   ];
 
   return (
     <div className="w-full space-y-12 pb-10">
-      <header className="flex flex-wrap items-end justify-between gap-6">
+      <header className="hero flex flex-wrap items-end justify-between gap-6">
         <div>
           <h1 className="page-title">Puzzles</h1>
           <p className="mt-1 max-w-[56ch] text-[15px] text-muted">Real-game puzzles by theme, a daily challenge, timed dashes, and a shuffle built from your own mistakes.</p>
         </div>
-        <dl className="flex divide-x divide-line panel">
+        <dl className="flex divide-x divide-line rounded-xl border border-line bg-[var(--primary-soft)]">
           {[
             ["Rating", stats.puzzleRating],
             ["Streak", stats.streak],
@@ -54,9 +55,9 @@ export function PuzzlesHome() {
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         {/* Smart Shuffle: the main thing to do here */}
-        <Link href="/puzzles/smart" className="group flex flex-col panel p-6 transition-colors hover:border-line-strong">
+        <Link href="/puzzles/smart" className="group flex flex-col panel p-6">
           <p className="text-[13px] text-muted">Made for you</p>
-          <h2 className="mt-1 text-[24px] font-semibold tracking-[-0.02em]">Smart Shuffle</h2>
+          <h2 className="mt-1 font-serif text-[30px] font-medium leading-tight">Smart Shuffle</h2>
           <p className="mt-2 max-w-[46ch] text-[14px] leading-relaxed text-muted">
             Your own mistakes, mixed with puzzles on the themes you miss most. Three wrong moves and the run ends.
           </p>
@@ -77,7 +78,7 @@ export function PuzzlesHome() {
         </Link>
 
         {/* Daily puzzle */}
-        <Link href="/puzzles/daily" className="group flex items-center gap-5 panel p-6 transition-colors hover:border-line-strong">
+        <Link href="/puzzles/daily" className="group flex items-center gap-5 panel p-6">
           <div className="min-w-0 flex-1">
             <p className="text-[13px] text-muted">{/* daily only arrives in the browser, so the date never renders on the server */}
               {daily ? new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }) : "Today"}</p>
@@ -100,7 +101,7 @@ export function PuzzlesHome() {
           {modes.map((m) => (
             <li key={m.href}>
               <Link href={m.href} className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-2">
-                <span className="icon-chip">
+                <span className="icon-chip" style={toneVar(m.tone)}>
                   <m.icon size={17} />
                 </span>
                 <span className="min-w-0 flex-1">

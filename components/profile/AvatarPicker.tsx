@@ -207,7 +207,7 @@ function Choice({ label, on, onClick, children }: { label: string; on: boolean; 
     >
       {children}
       {on && (
-        <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-[#f1cd76] text-[#1b1406]">
+        <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-text text-[#1b1406]">
           <Check size={11} />
         </span>
       )}

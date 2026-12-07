@@ -5,10 +5,11 @@ import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { Wordmark } from "@/components/Logo";
+import { LogoMark, Wordmark } from "@/components/Logo";
 import { SoundToggle } from "@/components/SoundToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AvatarArt, AvatarPicker, AVATARS } from "@/components/profile/AvatarPicker";
+import { toneVar } from "@/components/ui/FeatureIcon";
 import { startCloudSync } from "@/lib/cloud";
 import { useProfile } from "@/lib/profile";
 import { play, warmSounds } from "@/lib/sound";
@@ -18,27 +19,38 @@ import { openQuickSearch, QuickSearch } from "./QuickSearch";
 const slide = { type: "spring", duration: 0.35, bounce: 0.1 } as const;
 
 /**
- * The app frame: a slim top bar with plain text tabs on laptops,
- * and a top bar plus bottom tabs on phones. Pages sit in one centred column.
+ * The app frame: a frosted left sidebar on laptops (a slim icon rail on board pages),
+ * and a top bar plus bottom tabs on phones.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const wide = isBoardPage(pathname);
+  const rail = isBoardPage(pathname);
+  const [picking, setPicking] = useState(false);
+  const closePicker = useCallback(() => setPicking(false), []);
+  const openPicker = () => {
+    play("click");
+    setPicking(true);
+  };
   useEffect(() => {
     startCloudSync();
     warmSounds();
   }, []);
 
   return (
-    <div className="flex min-h-dvh w-full flex-col">
-      <TopBar pathname={pathname} />
-      <main
-        className={`mx-auto flex w-full flex-1 flex-col px-4 pb-28 pt-5 md:px-8 md:pb-16 md:pt-8 ${wide ? "max-w-[1440px]" : "max-w-[1200px]"}`}
-      >
-        {children}
-      </main>
+    <div className="flex min-h-dvh w-full">
+      <Backdrop />
+      <Sidebar pathname={pathname} rail={rail} onAvatar={openPicker} />
+      <div className={`flex min-w-0 flex-1 flex-col ${rail ? "md:pl-[76px]" : "md:pl-[240px]"}`}>
+        <MobileTop onAvatar={openPicker} />
+        <main
+          className={`mx-auto flex w-full flex-1 flex-col px-4 pb-28 pt-5 md:px-10 md:pb-16 md:pt-10 ${rail ? "max-w-[1440px]" : "max-w-[1180px]"}`}
+        >
+          {children}
+        </main>
+      </div>
       <MobileTabs pathname={pathname} />
       <QuickSearch />
+      <AvatarPicker open={picking} onClose={closePicker} />
     </div>
   );
 }
@@ -62,15 +74,19 @@ export function Avatar({ name, size = 36, photo, avatar }: { name?: string; size
   );
 }
 
-/** Your avatar; clicking it opens the avatar picker. A pencil shows on hover. */
-function AvatarButton({ size, onClick, className = "" }: { size: number; onClick: () => void; className?: string }) {
+function useName() {
   const profile = useProfile();
-  const name = profile.displayName || profile.chesscom || profile.lichess || "Guest";
+  return { profile, name: profile.displayName || profile.chesscom || profile.lichess || "Guest" };
+}
+
+/** Your avatar; clicking it opens the avatar picker. A pencil shows on hover. */
+function AvatarButton({ size, onClick }: { size: number; onClick: () => void }) {
+  const { profile, name } = useName();
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`pressable group/avatar relative rounded-full ring-1 ring-line-strong focus-visible:ring-2 focus-visible:ring-accent ${className}`}
+      className="pressable group/avatar relative shrink-0 rounded-full ring-1 ring-line-strong focus-visible:ring-2 focus-visible:ring-text"
       aria-label="Change profile picture"
       title="Change profile picture"
     >
@@ -82,79 +98,142 @@ function AvatarButton({ size, onClick, className = "" }: { size: number; onClick
   );
 }
 
-function TopBar({ pathname }: { pathname: string }) {
-  const [picking, setPicking] = useState(false);
-  const closePicker = useCallback(() => setPicking(false), []);
-  const openPicker = () => {
-    play("click");
-    setPicking(true);
-  };
-
+/** Three slow, soft colour pools behind everything, so the glass always has something to frost. */
+function Backdrop() {
+  const orb = "absolute rounded-full";
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] backdrop-blur-md">
-      <div className="mx-auto flex h-14 w-full max-w-[1440px] items-center gap-6 px-4 md:px-8">
-        <Link href="/" className="shrink-0 rounded-lg" aria-label="Kibitz home page">
-          <Wordmark />
-        </Link>
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <div className={`${orb} drift -left-[12%] -top-[20%] h-[70vh] w-[60vw]`} style={{ background: "radial-gradient(closest-side, var(--orb-a), transparent)" }} />
+      <div className={`${orb} drift-slow -right-[10%] top-[25%] h-[65vh] w-[50vw]`} style={{ background: "radial-gradient(closest-side, var(--orb-b), transparent)" }} />
+      <div className={`${orb} drift left-[20%] -bottom-[25%] h-[60vh] w-[55vw]`} style={{ background: "radial-gradient(closest-side, var(--orb-c), transparent)" }} />
+    </div>
+  );
+}
 
-        <LayoutGroup id="topnav">
-          <nav aria-label="Main" className="hidden h-full items-stretch gap-1 md:flex">
-            {NAV.map(({ href, label }) => {
-              const active = isActive(pathname, href);
-              return (
-                <Link
-                  key={href}
-                  href={href}
-                  onClick={() => !active && play("click")}
-                  aria-current={active ? "page" : undefined}
-                  className={`relative flex items-center px-3 text-[14px] transition-colors duration-150 ${
-                    active ? "text-text" : "text-muted hover:text-text"
-                  }`}
-                >
-                  {label}
-                  {active && (
-                    <motion.span layoutId="topnav-line" transition={slide} className="absolute inset-x-3 -bottom-px h-px bg-text" />
-                  )}
-                </Link>
-              );
-            })}
-          </nav>
-        </LayoutGroup>
+function Sidebar({ pathname, rail, onAvatar }: { pathname: string; rail: boolean; onAvatar: () => void }) {
+  const { name } = useName();
+  const onProfile = isActive(pathname, "/profile");
+  // On board pages the rail slides out to the full sidebar while the pointer (or keyboard focus) is on it
+  const [open, setOpen] = useState(false);
+  const slim = rail && !open;
+  return (
+    <aside
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onFocus={() => setOpen(true)}
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
+      className={`glass fixed inset-y-0 left-0 z-40 hidden flex-col !border-y-0 !border-l-0 py-5 transition-[width] duration-200 ease-[var(--ease-out)] md:flex ${
+        slim ? "w-[76px] items-center px-3" : "w-[240px] px-4"
+      } ${rail && open ? "!shadow-[24px_0_60px_-20px_rgb(0_0_0/0.5)]" : ""}`}
+    >
+      <Link href="/" className={`rounded-lg ${slim ? "" : "px-2"}`} aria-label="Kibitz home page">
+        {slim ? <LogoMark size={30} /> : <Wordmark />}
+      </Link>
 
-        <div className="ml-auto flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={openQuickSearch}
-            aria-label="Search Kibitz (Command K)"
-            className="hidden h-9 w-56 items-center gap-2 rounded-lg border border-line px-3 text-[13.5px] text-faint transition-colors hover:border-line-strong hover:text-muted lg:flex"
-          >
-            <Search size={15} className="shrink-0" />
+      <button
+        type="button"
+        onClick={openQuickSearch}
+        aria-label="Search Kibitz (Command K)"
+        title="Search (⌘K)"
+        className={`glass mt-6 flex h-10 items-center gap-2.5 rounded-xl text-[13.5px] text-faint transition-colors hover:text-text ${
+          slim ? "w-10 justify-center" : "w-full px-3"
+        }`}
+      >
+        <Search size={16} className="shrink-0" />
+        {!slim && (
+          <>
             <span className="flex-1 text-left">Search</span>
-            <kbd className="rounded border border-line px-1.5 py-px font-mono text-[11px]">⌘K</kbd>
-          </button>
-          <button
-            type="button"
-            onClick={openQuickSearch}
-            aria-label="Search Kibitz"
-            className="pressable grid h-9 w-9 place-items-center rounded-full text-muted hover:text-text lg:hidden"
-          >
-            <Search size={18} />
-          </button>
+            <kbd className="rounded-md border border-line px-1.5 py-px font-mono text-[11px]">⌘K</kbd>
+          </>
+        )}
+      </button>
+
+      <LayoutGroup id="sidenav">
+        <nav aria-label="Main" className={`mt-6 flex flex-col gap-1 ${slim ? "items-center" : ""}`}>
+          {NAV.map(({ href, label, icon: Icon, tone, hint }) => {
+            const active = isActive(pathname, href);
+            return (
+              <Link
+                key={href}
+                href={href}
+                aria-current={active ? "page" : undefined}
+                style={toneVar(tone)}
+                className={`group/nav relative flex h-10 items-center gap-3 rounded-xl text-[14px] font-medium transition-colors ${
+                  slim ? "w-10 justify-center" : "px-3"
+                } ${active ? "text-text" : "text-muted hover:bg-[var(--primary-soft)] hover:text-text"}`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="sidenav-pill"
+                    transition={slide}
+                    className="absolute inset-0 rounded-xl border border-line-strong bg-[var(--primary-soft)] shadow-[inset_0_1px_0_var(--glass-edge)]"
+                  />
+                )}
+                <Icon
+                  size={18}
+                  strokeWidth={active ? 2.2 : 1.8}
+                  className={`relative shrink-0 transition-colors group-hover/nav:text-[color:var(--tone)] ${active ? "text-[color:var(--tone)]" : ""}`}
+                />
+                {!slim && <span className="relative whitespace-nowrap">{label}</span>}
+                {/* Hover card: what's behind the link */}
+                <span
+                  role="presentation"
+                  className="glass !bg-surface/95 pointer-events-none absolute left-full top-1/2 z-50 ml-4 flex -translate-x-1 -translate-y-1/2 items-center gap-3 whitespace-nowrap rounded-xl py-2.5 pl-2.5 pr-4 opacity-0 transition-[opacity,transform] duration-150 group-hover/nav:translate-x-0 group-hover/nav:opacity-100"
+                >
+                  <span className="icon-chip !h-8 !w-8">
+                    <Icon size={16} />
+                  </span>
+                  <span>
+                    <span className="block text-[13.5px] font-semibold text-text">{label}</span>
+                    <span className="block text-[12px] font-normal text-muted">{hint}</span>
+                  </span>
+                </span>
+              </Link>
+            );
+          })}
+        </nav>
+      </LayoutGroup>
+
+      <div className={`mt-auto flex flex-col gap-3 ${slim ? "items-center" : ""}`}>
+        <div className={`flex gap-1 ${slim ? "flex-col" : "px-1"}`}>
           <SoundToggle />
           <ThemeToggle />
-          <Link
-            href="/profile"
-            onClick={() => play("click")}
-            className={`hidden h-9 items-center rounded-lg px-3 text-[14px] transition-colors sm:flex ${
-              isActive(pathname, "/profile") ? "text-text" : "text-muted hover:text-text"
-            }`}
-          >
-            Profile
-          </Link>
-          <AvatarButton size={30} onClick={openPicker} className="ml-1" />
+        </div>
+        <div className={`flex items-center gap-3 border-t border-line pt-4 ${slim ? "flex-col" : "px-1"}`}>
+          <AvatarButton size={34} onClick={onAvatar} />
+          {!slim && (
+            <Link href="/profile" className="min-w-0 flex-1">
+              <span className={`block truncate text-[14px] font-medium ${onProfile ? "text-text" : ""}`}>{name}</span>
+              <span className="block text-[12px] text-faint hover:text-muted">View profile</span>
+            </Link>
+          )}
         </div>
       </div>
-      <AvatarPicker open={picking} onClose={closePicker} />
+    </aside>
+  );
+}
+
+function MobileTop({ onAvatar }: { onAvatar: () => void }) {
+  return (
+    <header className="sticky top-0 z-30 border-b border-line bg-[var(--sidebar)] backdrop-blur-2xl md:hidden">
+      <div className="flex h-14 items-center gap-1.5 px-4">
+        <Link href="/" className="mr-auto rounded-lg" aria-label="Kibitz home page">
+          <Wordmark />
+        </Link>
+        <button
+          type="button"
+          onClick={openQuickSearch}
+          aria-label="Search Kibitz"
+          className="pressable grid h-9 w-9 place-items-center rounded-full text-muted hover:text-text"
+        >
+          <Search size={18} />
+        </button>
+        <SoundToggle />
+        <ThemeToggle />
+        <span className="ml-1">
+          <AvatarButton size={30} onClick={onAvatar} />
+        </span>
+      </div>
     </header>
   );
 }
@@ -163,7 +242,7 @@ function MobileTabs({ pathname }: { pathname: string }) {
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-[color-mix(in_srgb,var(--bg)_92%,transparent)] px-2 pb-[max(env(safe-area-inset-bottom),6px)] pt-1 backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-[var(--sidebar)] px-2 pb-[max(env(safe-area-inset-bottom),6px)] pt-1 backdrop-blur-2xl md:hidden"
     >
       {NAV.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href);

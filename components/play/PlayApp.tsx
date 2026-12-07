@@ -103,13 +103,15 @@ function Setup({
   return (
     <div className="grid w-full items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
       <div className="min-w-0">
-        <h1 className="page-title">Play</h1>
-        <p className="mt-1 max-w-[52ch] text-[15px] leading-relaxed text-muted">
-          Seventeen bots, from someone who just learned the rules to full engine strength, or pass the device to a friend. Every game opens in a free review.
-        </p>
+        <header className="hero">
+          <h1 className="page-title">Play</h1>
+          <p className="mt-1 max-w-[52ch] text-[15px] leading-relaxed text-muted">
+            Seventeen bots, from someone who just learned the rules to full engine strength, or pass the device to a friend. Every game opens in a free review.
+          </p>
+        </header>
 
         <LayoutGroup>
-          <div className="mt-6 inline-flex rounded-lg border border-line p-0.5" role="tablist">
+          <div className="glass mt-6 inline-flex rounded-xl p-1" role="tablist">
             {(
               [
                 { id: "bot", label: "Computer", icon: <Robot size={17} /> },
@@ -170,8 +172,8 @@ function Setup({
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: li * 0.06 + i * 0.03, duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
                           whileTap={{ scale: 0.98 }}
-                          className={`group relative flex items-start gap-3.5 overflow-hidden rounded-xl border p-3.5 text-left transition-colors ${
-                            on ? "border-text bg-surface" : "border-line hover:border-line-strong"
+                          className={`glass group relative flex items-start gap-3.5 overflow-hidden rounded-2xl p-3.5 text-left transition-colors ${
+                            on ? "!border-text" : "hover:!border-line-strong"
                           }`}
                         >
                           <BotAvatar
@@ -372,7 +374,7 @@ function Setup({
           {mode === "pass" && (
             <div className="mt-5 space-y-2">
               {(["w", "b"] as const).map((c) => (
-                <label key={c} className="flex h-12 items-center gap-3 rounded-2xl border border-line bg-surface-2 px-3.5 focus-within:border-[rgb(220_170_72/0.55)]">
+                <label key={c} className="flex h-12 items-center gap-3 rounded-2xl border border-line bg-surface-2 px-3.5 focus-within:border-line-strong">
                   <span className={`h-4 w-4 shrink-0 rounded-full border border-line-strong ${c === "w" ? "bg-[#f4f1ea]" : "bg-[#1d1f22]"}`} />
                   <input
                     value={players[c]}
@@ -605,7 +607,7 @@ function Game({
                 Thinking
                 <span className="flex gap-0.5">
                   {[0, 1, 2].map((i) => (
-                    <motion.span key={i} className="h-1 w-1 rounded-full bg-[#f1cd76]" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }} />
+                    <motion.span key={i} className="h-1 w-1 rounded-full bg-text" animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 0.9, repeat: Infinity, delay: i * 0.15 }} />
                   ))}
                 </span>
               </>
@@ -698,7 +700,7 @@ function Game({
       </section>
 
       <aside className="md:relative md:self-stretch">
-        <div className="flex flex-col gap-3 panel bg-surface p-4 md:absolute md:inset-0">
+        <div className="flex flex-col gap-3 panel p-4 md:absolute md:inset-0">
           <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
             {vsBot ? <BotAvatar bot={bot} size={44} /> : <PawnPairIcon size={44} className="shrink-0" />}
             <div className="min-w-0">
@@ -803,7 +805,7 @@ function Captured({ pieces, color, lead, fallback }: { pieces: PieceType[]; colo
 
 function MoveButton({ san, active, onClick }: { san: string; active: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} className={`justify-self-start rounded-md px-1.5 py-0.5 text-left hover:bg-surface-3 ${active ? "bg-[rgb(220_170_72/0.14)] font-semibold text-gold" : ""}`}>
+    <button onClick={onClick} className={`justify-self-start rounded-md px-1.5 py-0.5 text-left hover:bg-surface-3 ${active ? "bg-primary-soft font-semibold text-gold" : ""}`}>
       {san}
     </button>
   );
@@ -832,7 +834,7 @@ function Tool({
       title={label}
       className={`pressable flex h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-semibold disabled:pointer-events-none disabled:opacity-35 ${
         active
-          ? "bg-[rgb(220_170_72/0.16)] text-gold"
+          ? "bg-primary-soft text-gold"
           : danger
             ? "bg-surface-2 text-muted hover:bg-[rgb(232_92_74/0.12)] hover:text-[var(--l-blunder)]"
             : "bg-surface-2 text-muted hover:bg-surface-3 hover:text-text"

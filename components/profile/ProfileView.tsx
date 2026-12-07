@@ -52,7 +52,7 @@ export function ProfileView() {
               <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
                 <Camera size={24} />
               </span>
-              <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full bg-[#f1cd76] text-[#1b1406] ring-2 ring-[var(--surface)]">
+              <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full bg-text text-[#1b1406] ring-2 ring-[var(--surface)]">
                 <PencilSimple size={13} />
               </span>
             </button>
@@ -84,18 +84,18 @@ export function ProfileView() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile i={1} icon={<Brain size={18} />} tone="var(--gold)" label="Puzzle rating" value={stats.puzzleRating} />
-        <Tile i={2} icon={<Trophy size={18} />} tone="var(--l-best)" label="Puzzles solved" value={stats.puzzlesSolved} sub={`${stats.puzzlesFailed} missed`} />
-        <Tile i={3} icon={<Fire size={18} />} tone="var(--ember)" label="Current streak" value={stats.streak} />
-        <Tile i={4} icon={<Lightning size={18} />} tone="var(--gold)" label="Best dash" value={stats.bestDash} />
-        <Tile i={5} icon={<CheckCircle size={18} />} tone="var(--l-great)" label="Games reviewed" value={stats.reviews} />
-        <Tile i={6} icon={<Robot size={18} />} tone="var(--l-book)" label="Bot games" value={played} sub={`${stats.bot.won}W · ${stats.bot.drawn}D · ${stats.bot.lost}L`} />
-        <Tile i={7} icon={<ShieldCheck size={18} />} tone="var(--l-blunder)" label="Mistakes fixed" value={fixed} sub={`of ${mistakes.length} saved`} className="col-span-2" />
+        <Tile i={1} icon={<Brain size={18} />} tone="var(--muted)" label="Puzzle rating" value={stats.puzzleRating} />
+        <Tile i={2} icon={<Trophy size={18} />} tone="var(--muted)" label="Puzzles solved" value={stats.puzzlesSolved} sub={`${stats.puzzlesFailed} missed`} />
+        <Tile i={3} icon={<Fire size={18} />} tone="var(--muted)" label="Current streak" value={stats.streak} />
+        <Tile i={4} icon={<Lightning size={18} />} tone="var(--muted)" label="Best dash" value={stats.bestDash} />
+        <Tile i={5} icon={<CheckCircle size={18} />} tone="var(--muted)" label="Games reviewed" value={stats.reviews} />
+        <Tile i={6} icon={<Robot size={18} />} tone="var(--muted)" label="Bot games" value={played} sub={`${stats.bot.won}W · ${stats.bot.drawn}D · ${stats.bot.lost}L`} />
+        <Tile i={7} icon={<ShieldCheck size={18} />} tone="var(--muted)" label="Mistakes fixed" value={fixed} sub={`of ${mistakes.length} saved`} className="col-span-2" />
       </div>
 
       {/* Score against each bot */}
       {BOTS.some((b) => stats.bots[b.id]) && (
-        <section className="panel bg-surface p-6">
+        <section className="panel p-6">
           <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Your score vs each bot</h2>
           <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {BOTS.filter((b) => stats.bots[b.id]).map((b) => {
@@ -119,7 +119,7 @@ export function ProfileView() {
       )}
 
       {/* Linked accounts */}
-      <section className="panel bg-surface p-6">
+      <section className="panel p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Linked accounts</h2>
@@ -163,7 +163,7 @@ export function ProfileView() {
       <VoiceSection />
 
       {/* Data */}
-      <section className="panel bg-surface p-6">
+      <section className="panel p-6">
         <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Your data</h2>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
           Reviews run on your device and your progress is stored in this browser. Without signing in, clearing your browser data or
@@ -223,7 +223,7 @@ function Tile({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: i * 0.04, duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-      className={`panel bg-surface p-4 ${className}`}
+      className={`panel p-4 ${className}`}
     >
       <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-faint">
         <span style={{ color: tone }}>{icon}</span>
@@ -257,7 +257,7 @@ function VoiceSection() {
   const voice = useVoice();
   if (!voice.supported) return null;
   return (
-    <section className="panel bg-surface p-6">
+    <section className="panel p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Kibby&apos;s voice</h2>
@@ -283,7 +283,7 @@ function VoiceSection() {
               }}
               aria-pressed={active}
               className={`pressable flex items-center justify-between rounded-xl border p-4 text-left disabled:opacity-50 ${
-                active ? "border-gold/60 bg-[#f1cd76]/[0.07]" : "border-line bg-surface-2/60 hover:border-line-strong"
+                active ? "border-line-strong bg-primary-soft" : "border-line bg-surface-2/60 hover:border-line-strong"
               }`}
             >
               <span>
@@ -337,7 +337,7 @@ function CloudSection() {
   }[cloud.status];
 
   return (
-    <section className="relative overflow-hidden panel bg-surface p-6">
+    <section className="relative overflow-hidden panel p-6">
       <div className="relative">
         <h2 className="flex items-center gap-2 text-[22px] font-semibold tracking-[-0.02em]">
           <CloudArrowUp size={24} className="text-[var(--l-best)]" /> Sync across devices

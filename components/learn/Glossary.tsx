@@ -19,7 +19,7 @@ export function Glossary() {
 
   return (
     <div className="mx-auto w-full max-w-[960px] space-y-6 pb-10">
-      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}>
+      <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }} className="hero">
         <h1 className="page-title">Glossary</h1>
         <p className="mt-1 max-w-[56ch] text-[15px] leading-relaxed text-muted">
           {GLOSSARY.length} terms in plain English. Tap Practise to train any tactic with real puzzles.

@@ -11,12 +11,12 @@ export default function OpengraphImage() {
     (
       <div style={{ display: "flex", width: "100%", height: "100%", background: "#0b0e0c", color: "#eef0f2", padding: 72, alignItems: "center", gap: 64 }}>
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
-          <div style={{ display: "flex", fontSize: 28, color: "#f1cd76", letterSpacing: 4, textTransform: "uppercase" }}>Kibitz Chess</div>
+          <div style={{ display: "flex", fontSize: 28, color: "#e4e4e7", letterSpacing: 4, textTransform: "uppercase" }}>Kibitz Chess</div>
           <div style={{ display: "flex", fontSize: 76, fontWeight: 700, lineHeight: 1.05, marginTop: 24 }}>Free chess game review</div>
           <div style={{ display: "flex", fontSize: 32, color: "#a9b0aa", marginTop: 28, lineHeight: 1.35 }}>
             Unlimited reviews. Stockfish 19 in your browser. Every move explained.
           </div>
-          <div style={{ display: "flex", marginTop: 40, fontSize: 26, color: "#0b0e0c", background: "#f1cd76", borderRadius: 999, padding: "14px 30px", alignSelf: "flex-start" }}>
+          <div style={{ display: "flex", marginTop: 40, fontSize: 26, color: "#0b0e0c", background: "#e4e4e7", borderRadius: 999, padding: "14px 30px", alignSelf: "flex-start" }}>
             No account · No daily limit · Free forever
           </div>
         </div>
