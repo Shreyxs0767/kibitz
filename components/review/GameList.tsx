@@ -41,7 +41,7 @@ export function GameList({
   onPick: (game: GameSummary, side: Color | null) => void;
 }) {
   return (
-    <ul className="quiet-scroll -mx-1 max-h-[340px] space-y-1 overflow-y-auto px-1" aria-label="Games">
+    <ul className="quiet-scroll -mx-1 max-h-[340px] space-y-1.5 overflow-y-auto px-1" aria-label="Games">
       {games.map((g, i) => {
         const side = sideOf(g);
         const outcome = side ? outcomeFor(g.result, side) : null;
@@ -49,7 +49,10 @@ export function GameList({
         const meta = [g.speed && g.speed[0].toUpperCase() + g.speed.slice(1), when(g.playedAt), g.opening].filter(Boolean);
         return (
           <li key={g.id} className="rise-in" style={{ animationDelay: `${Math.min(i, 10) * 25}ms`, animationDuration: "350ms" }}>
-            <div className="group relative flex items-center gap-3 rounded-xl border border-transparent px-2.5 py-2 transition-colors duration-150 hover:border-line hover:bg-surface-2">
+            <div
+              className="group relative flex items-center gap-3 overflow-hidden rounded-xl border border-line bg-surface-2/40 px-2.5 py-2 transition-colors duration-150 hover:border-line-strong hover:bg-surface-2"
+              style={o ? { backgroundImage: `linear-gradient(90deg, color-mix(in srgb, ${o.color} 9%, transparent), transparent 45%)` } : undefined}
+            >
               {o ? (
                 <span
                   className="grid h-8 w-8 shrink-0 place-items-center rounded-lg font-mono text-[13px] font-bold"

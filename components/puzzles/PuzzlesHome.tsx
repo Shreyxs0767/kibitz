@@ -1,10 +1,30 @@
 "use client";
 
-import { ArrowRight, Heart, RotateCcw, Search, Shuffle, Timer, Zap } from "lucide-react";
+import { ArrowRight, Brain, CalendarDays, CircleCheck, Clock, Crosshair, Crown, Flag, Flame, Heart, Puzzle as PuzzleIcon, RotateCcw, Search, Shuffle, Sparkles, Timer, TrendingUp, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
-import { toneVar } from "@/components/ui/FeatureIcon";
+import { toneVar, type Tone } from "@/components/ui/FeatureIcon";
+
+/** An icon and colour for each group of themes. */
+const GROUP_LOOK: Record<string, [typeof Flag, Tone]> = {
+  Tactics: [Crosshair, "orange"],
+  Checkmates: [Crown, "red"],
+  Strategy: [Brain, "violet"],
+  "Pawns and special moves": [TrendingUp, "green"],
+  Endgames: [Flag, "teal"],
+  "Phase and length": [Clock, "blue"],
+};
+
+/** A coloured call-to-action pill inside a linked card. */
+function Cta({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex h-9 items-center gap-1.5 self-start rounded-lg px-3.5 text-[14px] font-semibold text-[var(--tone)] transition-colors [background:color-mix(in_srgb,var(--tone)_15%,transparent)] group-hover:[background:color-mix(in_srgb,var(--tone)_24%,transparent)]">
+      {children}
+      <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+    </span>
+  );
+}
 import { useMistakes, useStats, useTraining } from "@/lib/profile";
 import { fetchDaily, THEME_GROUPS, THEMES, themeName, weakestThemes, type Puzzle } from "@/lib/puzzles/lichess";
 
@@ -39,15 +59,20 @@ export function PuzzlesHome() {
           <h1 className="page-title">Puzzles</h1>
           <p className="mt-1 max-w-[56ch] text-[15px] text-muted">Real-game puzzles by theme, a daily challenge, timed dashes, and a shuffle built from your own mistakes.</p>
         </div>
-        <dl className="flex divide-x divide-line rounded-xl border border-line bg-[var(--primary-soft)]">
-          {[
-            ["Rating", stats.puzzleRating],
-            ["Streak", stats.streak],
-            ["Solved", stats.puzzlesSolved],
-          ].map(([label, value]) => (
-            <div key={label} className="px-5 py-3">
-              <dt className="text-[12px] text-faint">{label}</dt>
-              <dd className="font-mono text-[20px] font-medium tabular-nums">{value}</dd>
+        <dl className="grid grid-cols-3 gap-2.5">
+          {(
+            [
+              ["Rating", stats.puzzleRating, PuzzleIcon, "orange"],
+              ["Streak", stats.streak, Flame, "red"],
+              ["Solved", stats.puzzlesSolved, CircleCheck, "green"],
+            ] as const
+          ).map(([label, value, Icon, tone]) => (
+            <div key={label} className="tinted flex min-w-[104px] flex-col rounded-xl border border-line px-4 py-3" style={toneVar(tone)}>
+              <span className="icon-chip !h-7 !w-7 !rounded-lg" aria-hidden>
+                <Icon size={15} />
+              </span>
+              <dt className="order-last mt-1 text-[12px] font-medium text-muted">{label}</dt>
+              <dd className="mt-2.5 font-mono text-[22px] font-medium leading-none tabular-nums">{value}</dd>
             </div>
           ))}
         </dl>
@@ -55,40 +80,55 @@ export function PuzzlesHome() {
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         {/* Smart Shuffle: the main thing to do here */}
-        <Link href="/puzzles/smart" className="group flex flex-col panel p-6">
-          <p className="text-[13px] text-muted">Made for you</p>
-          <h2 className="mt-1 font-serif text-[30px] font-medium leading-tight">Smart Shuffle</h2>
+        <Link href="/puzzles/smart" className="tinted group flex flex-col panel p-6" style={toneVar("violet")}>
+          <div className="flex items-center gap-3">
+            <span className="icon-chip !h-10 !w-10">
+              <Sparkles size={19} />
+            </span>
+            <span className="rounded-full px-2.5 py-1 text-[12px] font-semibold text-[var(--tone)] [background:color-mix(in_srgb,var(--tone)_14%,transparent)]">
+              Made for you
+            </span>
+          </div>
+          <h2 className="mt-4 font-serif text-[30px] font-medium leading-tight">Smart Shuffle</h2>
           <p className="mt-2 max-w-[46ch] text-[14px] leading-relaxed text-muted">
             Your own mistakes, mixed with puzzles on the themes you miss most. Three wrong moves and the run ends.
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3 text-[13px] text-muted">
-            <span className="flex gap-1" aria-label="Three lives">
+          <div className="mt-5 flex flex-wrap gap-2 text-[13px]">
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-line bg-surface-2/60 px-3 py-1.5" aria-label="Three lives">
               {[0, 1, 2].map((i) => (
-                <Heart key={i} size={14} className="text-[var(--l-blunder)]" />
+                <Heart key={i} size={14} className="fill-[var(--l-blunder)] text-[var(--l-blunder)]" />
               ))}
+              <span className="ml-1 text-muted">3 lives</span>
             </span>
-            <span>
-              Best run <span className="font-mono text-text">{training.bestShuffle}</span>
+            <span className="rounded-lg border border-line bg-surface-2/60 px-3 py-1.5 text-muted">
+              Best run <span className="font-mono font-medium text-text">{training.bestShuffle}</span>
             </span>
-            {weak[0] && <span>Working on {themeName(weak[0])}</span>}
+            {weak[0] && (
+              <span className="rounded-lg border border-line bg-surface-2/60 px-3 py-1.5 text-muted">
+                Working on <span className="font-medium text-text">{themeName(weak[0])}</span>
+              </span>
+            )}
           </div>
-          <span className="btn btn-primary mt-6 h-10 self-start rounded-lg px-4 text-[14px]">
-            Start a run <ArrowRight size={15} />
+          <span className="mt-auto pt-6">
+            <Cta>Start a run</Cta>
           </span>
         </Link>
 
         {/* Daily puzzle */}
-        <Link href="/puzzles/daily" className="group flex items-center gap-5 panel p-6">
+        <Link href="/puzzles/daily" className="tinted group flex items-center gap-5 panel p-6" style={toneVar("orange")}>
           <div className="min-w-0 flex-1">
+            <span className="icon-chip !h-10 !w-10 mb-4">
+              <CalendarDays size={19} />
+            </span>
             <p className="text-[13px] text-muted">{/* daily only arrives in the browser, so the date never renders on the server */}
               {daily ? new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }) : "Today"}</p>
             <h2 className="mt-1 font-serif text-[25px] font-medium leading-tight">Daily puzzle</h2>
             <p className="mt-1 text-[14px] text-muted">{daily?.rating ? `Rated ${daily.rating}` : "A fresh one every day."}</p>
-            <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-medium">
-              Solve it <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+            <span className="mt-5 flex">
+              <Cta>Solve it</Cta>
             </span>
           </div>
-          <div className="w-[96px] shrink-0 overflow-hidden rounded-md sm:w-[132px]">
+          <div className="w-[110px] shrink-0 overflow-hidden rounded-lg shadow-lg ring-1 ring-line sm:w-[160px]">
             {daily ? <MiniBoard fen={daily.fenBefore} flipped={daily.fenBefore.split(" ")[1] === "w"} /> : <div className="skeleton aspect-square w-full" />}
           </div>
         </Link>
@@ -143,26 +183,45 @@ export function PuzzlesHome() {
           {THEME_GROUPS.map((g) => {
             const list = shown.filter((t) => t.group === g);
             if (!list.length) return null;
+            const [GroupIcon, tone] = GROUP_LOOK[g] ?? [PuzzleIcon, "blue"];
             return (
-              <div key={g}>
-                <h3 className="mb-2 flex items-baseline gap-2 text-[15px] font-semibold">
-                  {g} <span className="font-mono text-[12px] font-normal text-faint">{list.length}</span>
+              <div key={g} style={toneVar(tone)}>
+                <h3 className="mb-3 flex items-center gap-2.5 text-[16px] font-semibold">
+                  <span className="icon-chip !h-8 !w-8 !rounded-lg">
+                    <GroupIcon size={16} />
+                  </span>
+                  {g}
+                  <span className="rounded-full px-2 py-0.5 font-mono text-[11.5px] font-medium text-[var(--tone)] [background:color-mix(in_srgb,var(--tone)_14%,transparent)]">
+                    {list.length}
+                  </span>
                 </h3>
-                <ul className="grid border-t border-line sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-3">
+                <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                   {list.map((t) => {
                     const record = training.themes[t.id];
                     const solved = record ? record.tried - record.missed : 0;
                     return (
-                      <li key={t.id} className="border-b border-line">
-                        <Link href={`/puzzles/${t.id}`} className="group flex items-center gap-3 py-3">
+                      <li key={t.id}>
+                        <Link
+                          href={`/puzzles/${t.id}`}
+                          className="group relative flex h-full items-center gap-3 overflow-hidden rounded-xl border border-line bg-surface-2/40 py-3 pl-4 pr-3.5 transition-colors hover:border-line-strong hover:bg-surface-2"
+                        >
+                          {/* The group's colour as a thin stripe down the left edge */}
+                          <span className="absolute inset-y-2.5 left-0 w-[3px] rounded-r-full bg-[var(--tone)] opacity-70 transition-opacity group-hover:opacity-100" />
                           <span className="min-w-0 flex-1">
-                            <span className="block text-[14.5px] font-medium underline-offset-4 group-hover:underline">{t.name}</span>
+                            <span className="block text-[14.5px] font-medium">{t.name}</span>
                             <span className="block truncate text-[12.5px] text-faint">{t.blurb}</span>
+                            {record && record.tried > 0 && (
+                              <span className="mt-2 block h-1 overflow-hidden rounded-full bg-surface-3">
+                                <span className="block h-full rounded-full bg-[var(--tone)]" style={{ width: `${(solved / record.tried) * 100}%` }} />
+                              </span>
+                            )}
                           </span>
-                          {record && record.tried > 0 && (
+                          {record && record.tried > 0 ? (
                             <span className="font-mono text-[12px] tabular-nums text-muted" title={`${solved} solved of ${record.tried}`}>
                               {solved}/{record.tried}
                             </span>
+                          ) : (
+                            <ArrowRight size={14} className="shrink-0 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-text" />
                           )}
                         </Link>
                       </li>

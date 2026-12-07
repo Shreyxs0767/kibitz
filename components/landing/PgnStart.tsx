@@ -7,6 +7,7 @@ import type { Color } from "@/lib/analysis/types";
 import { GameConfirm } from "@/components/review/GameConfirm";
 import { GameList } from "@/components/review/GameList";
 import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
+import { toneVar } from "@/components/ui/FeatureIcon";
 import { OPERA_GAME } from "@/lib/game/samples";
 import { queueReview } from "@/lib/handoff";
 import { checkPgn, describeGame, DRAFT_KEY, type GameFacts } from "@/lib/import/pgnCheck";
@@ -16,9 +17,9 @@ import type { GameSummary } from "@/lib/import/types";
 
 type Tab = "paste" | "upload" | "import";
 const TABS: { id: Tab; label: string; icon: typeof ClipboardText }[] = [
+  { id: "import", label: "Chess.com · Lichess", icon: LinkSimple },
   { id: "paste", label: "Paste PGN", icon: ClipboardText },
   { id: "upload", label: "Upload PGN", icon: FileArrowUp },
-  { id: "import", label: "Import game", icon: LinkSimple },
 ];
 const MAX_FILE = 5 * 1024 * 1024;
 
@@ -28,7 +29,7 @@ const MAX_FILE = 5 * 1024 * 1024;
  */
 export function PgnStart({ id }: { id: string }) {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("paste");
+  const [tab, setTab] = useState<Tab>("import");
   const [pgn, setPgn] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [many, setMany] = useState<GameSummary[] | null>(null);
@@ -200,18 +201,21 @@ export function PgnStart({ id }: { id: string }) {
               <div className="grid gap-2 sm:grid-cols-3">
                 {(
                   [
-                    ["chesscom", "Chess.com", "By username", PawnIcon],
-                    ["lichess", "Lichess", "Username or game link", KnightGlyph],
-                    ["bots", "Kibitz bots", "Games you played here", Robot],
+                    ["chesscom", "Chess.com", "By username", PawnIcon, "green"],
+                    ["lichess", "Lichess", "Username or game link", KnightGlyph, "blue"],
+                    ["bots", "Kibitz bots", "Games you played here", Robot, "violet"],
                   ] as const
-                ).map(([from, name, hint, Icon]) => (
+                ).map(([from, name, hint, Icon, tone]) => (
                   <button
                     key={from}
                     type="button"
                     onClick={() => router.push(`/review?from=${from}`)}
-                    className="pressable flex items-center gap-3 rounded-xl bg-surface-2 p-3 text-left hover:bg-surface-3 sm:flex-col sm:items-start"
+                    style={toneVar(tone)}
+                    className="tinted pressable flex items-center gap-3 rounded-xl border border-line p-3 text-left transition-colors hover:border-line-strong sm:flex-col sm:items-start"
                   >
-                    <Icon size={22} className="text-muted" />
+                    <span className="icon-chip">
+                      <Icon size={19} />
+                    </span>
                     <span>
                       <span className="block text-[14px] font-semibold">{name}</span>
                       <span className="block text-[12.5px] text-faint">{hint}</span>

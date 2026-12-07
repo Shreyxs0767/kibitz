@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Search } from "lucide-react";
+import { ArrowLeft, Link2, Pencil, Search } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -45,6 +45,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <main
           className={`mx-auto flex w-full flex-1 flex-col px-4 pb-28 pt-5 md:px-10 md:pb-16 md:pt-10 ${rail ? "max-w-[1440px]" : "max-w-[1180px]"}`}
         >
+          <BackLink pathname={pathname} />
           {children}
         </main>
       </div>
@@ -52,6 +53,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <QuickSearch />
       <AvatarPicker open={picking} onClose={closePicker} />
     </div>
+  );
+}
+
+/** On a page inside a section (a puzzle mode, a Learn tool, your profile), a way back to where it came from. */
+function BackLink({ pathname }: { pathname: string }) {
+  const parent = NAV.find((n) => pathname.startsWith(`${n.href}/`)) ?? (pathname === "/profile" ? NAV[0] : null);
+  if (!parent) return null;
+  return (
+    <Link
+      href={parent.href}
+      onClick={() => play("click")}
+      className="-ml-2 mb-3 inline-flex h-9 w-fit items-center gap-1.5 rounded-lg px-2.5 text-[13.5px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
+    >
+      <ArrowLeft size={15} /> Back to {parent.label}
+    </Link>
   );
 }
 
@@ -111,16 +127,21 @@ function Backdrop() {
 }
 
 function Sidebar({ pathname, rail, onAvatar }: { pathname: string; rail: boolean; onAvatar: () => void }) {
-  const { name } = useName();
+  const { name, profile } = useName();
+  const linked = !!(profile.chesscom || profile.lichess);
   const onProfile = isActive(pathname, "/profile");
   // On board pages the rail slides out to the full sidebar while the pointer (or keyboard focus) is on it
-  const [open, setOpen] = useState(false);
+  // Remembers which page it was opened on: a click that moves to a new page folds the rail at once,
+  // and it only opens again when the pointer leaves and comes back
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+  const setOpen = (on: boolean) => setOpenOn(on ? pathname : null);
   const slim = rail && !open;
   return (
     <aside
       onMouseEnter={() => setOpen(true)}
       onMouseLeave={() => setOpen(false)}
-      onFocus={() => setOpen(true)}
+      onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
       className={`glass fixed inset-y-0 left-0 z-40 hidden flex-col !border-y-0 !border-l-0 py-5 transition-[width] duration-200 ease-[var(--ease-out)] md:flex ${
         slim ? "w-[76px] items-center px-3" : "w-[240px] px-4"
@@ -178,7 +199,7 @@ function Sidebar({ pathname, rail, onAvatar }: { pathname: string; rail: boolean
                 {/* Hover card: what's behind the link */}
                 <span
                   role="presentation"
-                  className="glass !bg-surface/95 pointer-events-none absolute left-full top-1/2 z-50 ml-4 flex -translate-x-1 -translate-y-1/2 items-center gap-3 whitespace-nowrap rounded-xl py-2.5 pl-2.5 pr-4 opacity-0 transition-[opacity,transform] duration-150 group-hover/nav:translate-x-0 group-hover/nav:opacity-100"
+                  className={`glass !bg-surface/95 pointer-events-none absolute ${active ? "hidden" : ""} left-full top-1/2 z-50 ml-4 flex -translate-x-1 -translate-y-1/2 items-center gap-3 whitespace-nowrap rounded-xl py-2.5 pl-2.5 pr-4 opacity-0 transition-[opacity,transform] duration-150 group-hover/nav:translate-x-0 group-hover/nav:opacity-100`}
                 >
                   <span className="icon-chip !h-8 !w-8">
                     <Icon size={16} />
@@ -195,6 +216,24 @@ function Sidebar({ pathname, rail, onAvatar }: { pathname: string; rail: boolean
       </LayoutGroup>
 
       <div className={`mt-auto flex flex-col gap-3 ${slim ? "items-center" : ""}`}>
+        {!linked && (
+          <Link
+            href="/home?link=1"
+            onClick={() => window.dispatchEvent(new Event("kibitz:link"))}
+            title={slim ? "Link Chess.com or Lichess" : undefined}
+            className={`glass flex items-center gap-3 rounded-xl text-left transition-colors hover:!border-text ${slim ? "h-10 w-10 justify-center" : "p-3"}`}
+          >
+            <span className="icon-chip !h-8 !w-8" style={toneVar("green")}>
+              <Link2 size={16} />
+            </span>
+            {!slim && (
+              <span className="min-w-0">
+                <span className="block text-[13.5px] font-semibold">Link your account</span>
+                <span className="block text-[12px] text-muted">Chess.com or Lichess</span>
+              </span>
+            )}
+          </Link>
+        )}
         <div className={`flex gap-1 ${slim ? "flex-col" : "px-1"}`}>
           <SoundToggle />
           <ThemeToggle />

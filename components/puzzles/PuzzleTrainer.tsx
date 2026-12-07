@@ -21,6 +21,7 @@ import {
   mainTheme,
   puzzleFen,
   recordThemes,
+  THEMES,
   themeName,
   weakestThemes,
   type Puzzle,
@@ -152,10 +153,11 @@ function PuzzleBoard({
   return (
     <div className="board-3d-stage">
       <div
-        className={`${tilt ? "board-3d" : "board-flat"} rounded-[14px] p-[5px] shadow-[0_1px_0_var(--highlight)_inset,0_30px_60px_-24px_rgb(0_0_0/0.75)]`}
+        className={`board-flat rounded-[14px] p-[5px] shadow-[0_1px_0_var(--highlight)_inset,0_30px_60px_-24px_rgb(0_0_0/0.75)]`}
         style={{ background: "var(--board-frame)" }}
       >
         <Board
+          view3d={tilt}
           pieces={game.pieces}
           flipped={user === "b"}
           lastMove={game.lastMove}
@@ -197,6 +199,8 @@ function Trainer({ mode }: { mode: string }) {
   const [hint, setHint] = useState(false);
   const [reveal, setReveal] = useState(0);
   const [tilt, setTilt] = useState(false);
+  // Puzzles finished in this visit, newest first: fills the side panel and shows how the session is going
+  const [session, setSession] = useState<{ n: number; rating: number | null; clean: boolean }[]>([]);
   const puzzle = queue[idx] as Puzzle | undefined;
 
   // Lichess puzzles: today's daily first, then themed batches, topped up as you go
@@ -225,6 +229,7 @@ function Trainer({ mode }: { mode: string }) {
   const finish = (clean: boolean) => {
     if (!puzzle) return;
     setResult(clean);
+    setSession((s) => [{ n: s.length + 1, rating: puzzle.rating, clean }, ...s]);
     if (puzzle.source === "lichess" && puzzle.rating) {
       const before = statsStore.get().puzzleRating;
       ratePuzzle(puzzle.rating, clean);
@@ -357,7 +362,43 @@ function Trainer({ mode }: { mode: string }) {
             Solved <span className="font-mono font-semibold text-text">{stats.puzzlesSolved}</span>
           </div>
 
-          <div className="mt-auto space-y-2">
+          {THEMES.find((t) => t.id === mode && t.group) && (
+            <div className="rounded-2xl border border-line bg-[var(--primary-soft)] p-3.5">
+              <p className="text-[12px] font-medium text-faint">About this theme</p>
+              <p className="mt-1 text-[14px] leading-relaxed text-muted">{THEMES.find((t) => t.id === mode)!.blurb}</p>
+            </div>
+          )}
+
+          <div className="flex min-h-[140px] flex-1 flex-col overflow-hidden rounded-2xl border border-line bg-[var(--primary-soft)]">
+            <div className="flex items-center justify-between px-3.5 pb-2 pt-3">
+              <p className="text-[12px] font-medium text-faint">This session</p>
+              {session.length > 0 && (
+                <p className="font-mono text-[12px] text-muted">
+                  {session.filter((x) => x.clean).length}/{session.length} solved
+                </p>
+              )}
+            </div>
+            {session.length === 0 ? (
+              <p className="px-3.5 pb-3.5 text-[13.5px] leading-relaxed text-muted">Each puzzle you finish lands here, with a tick or a cross.</p>
+            ) : (
+              <ul className="quiet-scroll min-h-0 flex-1 divide-y divide-line overflow-y-auto">
+                {session.map((x) => (
+                  <li key={x.n} className="flex items-center gap-3 px-3.5 py-2 text-[13.5px]">
+                    <span
+                      className="grid h-6 w-6 place-items-center rounded-full"
+                      style={{ background: `color-mix(in srgb, ${x.clean ? "var(--l-best)" : "var(--l-blunder)"} 18%, transparent)`, color: x.clean ? "var(--l-best)" : "var(--l-blunder)" }}
+                    >
+                      {x.clean ? <Check size={14} strokeWidth={3} /> : <X size={14} strokeWidth={3} />}
+                    </span>
+                    <span className="flex-1">Puzzle {x.n}</span>
+                    {x.rating && <span className="font-mono text-[12.5px] tabular-nums text-muted">{x.rating}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          <div className="space-y-2">
             {result === null ? (
               <div className="grid grid-cols-3 gap-2">
                 <button onClick={() => (play("click"), setHint(true))} disabled={phase !== "play" || hint} className="btn btn-ghost h-11 text-[13px]">

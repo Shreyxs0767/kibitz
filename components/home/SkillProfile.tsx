@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BookOpen, Crosshair, Flag, Gauge, LifeBuoy, ShieldCheck, Swords, Timer, Trophy } from "lucide-react";
+import { ink, TONES, toneVar, type Tone } from "@/components/ui/FeatureIcon";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Radar } from "@/components/ui/Radar";
@@ -8,7 +9,21 @@ import { gradeOf, type Grade, SKILLS, skillProfile } from "@/lib/analysis/skills
 import { isComplete } from "@/lib/analysis/weakness";
 import { analyseRecent, type BatchProgress } from "@/lib/engine/batch";
 import { useInsights } from "@/lib/profile";
+import type { SkillId } from "@/lib/analysis/skills";
 import type { FetchMine } from "./Weaknesses";
+
+/** An icon and colour for each skill. */
+const LOOK: Record<SkillId, [typeof Flag, Tone]> = {
+  opening: [BookOpen, "blue"],
+  middlegame: [Swords, "violet"],
+  endgame: [Flag, "teal"],
+  tactics: [Crosshair, "orange"],
+  safety: [ShieldCheck, "green"],
+  consistency: [Gauge, "gold"],
+  conversion: [Trophy, "gold"],
+  resourcefulness: [LifeBuoy, "red"],
+  time: [Timer, "blue"],
+};
 
 const GRADES: Record<Grade, { label: string; color: string }> = {
   strong: { label: "Strong", color: "var(--l-best)" },
@@ -26,6 +41,10 @@ export function SkillProfile({ fetchMore }: { fetchMore?: FetchMine }) {
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), []);
   if (all.length < 3) return null;
+  const scored = skills.filter((s): s is typeof s & { score: number } => s.score !== null);
+  const overall = scored.length ? Math.round(scored.reduce((a, s) => a + s.score, 0) / scored.length) : null;
+  const best = scored.reduce<(typeof scored)[number] | null>((a, s) => (!a || s.score > a.score ? s : a), null);
+  const worst = scored.reduce<(typeof scored)[number] | null>((a, s) => (!a || s.score < a.score ? s : a), null);
 
   // Games checked before conversion, resourcefulness and time were tracked: fetch them again and re-check
   async function fillIn() {
@@ -84,12 +103,27 @@ export function SkillProfile({ fetchMore }: { fetchMore?: FetchMine }) {
       )}
 
       <div className="grid overflow-hidden panel lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-        <div className="flex items-center justify-center border-b border-line p-6 lg:border-b-0 lg:border-r">
-          <div className="w-full max-w-[440px]">
+        <div className="flex flex-col border-b border-line p-6 lg:border-b-0 lg:border-r">
+          {/* Headline numbers: overall score, best and weakest skill */}
+          <dl className="grid grid-cols-3 gap-2.5">
+            {(
+              [
+                ["Overall", overall ?? "—", "blue"],
+                ["Best", best ? SKILLS[best.id].name : "—", "green"],
+                ["Work on", worst ? SKILLS[worst.id].name : "—", "red"],
+              ] as const
+            ).map(([k, v, tone]) => (
+              <div key={k} className="tinted flex flex-col rounded-xl border border-line px-3.5 py-3" style={toneVar(tone)}>
+                <dt className="order-last mt-1 text-[12px] font-medium text-muted">{k}</dt>
+                <dd className="text-[15px] font-semibold leading-tight [overflow-wrap:anywhere] text-[var(--tone)]">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <div className="mx-auto mt-4 flex w-full max-w-[440px] flex-1 items-center">
             <Radar
               label={`Your ${skills.length} skills, scored 0 to 100`}
               axes={skills.map((s) => ({ name: SKILLS[s.id].name }))}
-              series={[{ values: skills.map((s) => s.score), color: "var(--gold)" }]}
+              series={[{ values: skills.map((s) => s.score), color: ink(...TONES.blue) }]}
             />
           </div>
         </div>
@@ -98,13 +132,29 @@ export function SkillProfile({ fetchMore }: { fetchMore?: FetchMine }) {
             const grade = s.score === null ? null : GRADES[gradeOf(s.score)];
             return (
               <li key={s.id}>
-                <Link href={`/puzzles/${SKILLS[s.id].theme}`} className="group flex items-center gap-4 px-5 py-3 transition-colors hover:bg-surface-2">
+                <Link
+                  href={`/puzzles/${SKILLS[s.id].theme}`}
+                  className="group flex items-center gap-4 px-5 py-3 transition-colors hover:bg-surface-2"
+                  style={toneVar(LOOK[s.id][1])}
+                >
+                  <span className="icon-chip">
+                    {(() => {
+                      const Icon = LOOK[s.id][0];
+                      return <Icon size={17} />;
+                    })()}
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14.5px] font-medium">{SKILLS[s.id].name}</span>
                     <span className="block truncate text-[12.5px] text-faint">{SKILLS[s.id].about}</span>
+                    <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-surface-3">
+                      <span className="block h-full rounded-full bg-[var(--tone)]" style={{ width: `${s.score ?? 0}%` }} />
+                    </span>
                   </span>
                   {grade && (
-                    <span className="hidden w-20 text-right text-[12.5px] sm:block" style={{ color: grade.color }}>
+                    <span
+                      className="hidden h-6 shrink-0 items-center rounded-full px-2.5 text-[12px] font-semibold sm:inline-flex"
+                      style={{ color: grade.color, background: `color-mix(in srgb, ${grade.color} 14%, transparent)` }}
+                    >
                       {grade.label}
                     </span>
                   )}

@@ -168,7 +168,7 @@ export function ShareLinkButton({ game, side, ply = 0, label = "Copy link" }: { 
     }
   }
   return (
-    <button onClick={share} className="btn btn-ghost h-10 px-4 text-[13.5px]" title="Anyone with the link can open this review">
+    <button onClick={share} className="btn btn-ghost h-9 px-3 text-[13px]" title="Anyone with the link can open this review">
       {copied ? <Check size={16} className="text-[var(--l-best)]" /> : <LinkSimple size={16} />}
       <span aria-live="polite">{copied ? "Link copied" : label}</span>
     </button>

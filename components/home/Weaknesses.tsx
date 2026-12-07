@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, BookOpen, Crown, Flag, GitFork, ShieldAlert, Swords, Trophy } from "lucide-react";
+import { toneVar, type Tone } from "@/components/ui/FeatureIcon";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -13,11 +14,23 @@ import { useInsights } from "@/lib/profile";
 import { play } from "@/lib/sound";
 
 const WINDOWS = [10, 50, 100] as const;
-const PHASES: [Phase, string][] = [
-  ["opening", "Opening"],
-  ["middlegame", "Middlegame"],
-  ["endgame", "Endgame"],
+const PHASES: [Phase, string, Tone][] = [
+  ["opening", "Opening", "blue"],
+  ["middlegame", "Middlegame", "violet"],
+  ["endgame", "Endgame", "teal"],
 ];
+/** An icon and colour for each kind of mistake. */
+const LOOK: Record<WeaknessId, [typeof Flag, Tone]> = {
+  hanging: [ShieldAlert, "red"],
+  missedFork: [GitFork, "violet"],
+  allowedFork: [GitFork, "orange"],
+  allowedMate: [Crown, "red"],
+  missedMate: [Crown, "gold"],
+  missedWin: [Trophy, "gold"],
+  opening: [BookOpen, "blue"],
+  middlegame: [Swords, "violet"],
+  endgame: [Flag, "teal"],
+};
 
 /** Fetches up to `want` of your games from your linked accounts, newest first. */
 export type FetchMine = (want: number, signal: AbortSignal) => Promise<RecentGame[]>;
@@ -124,7 +137,7 @@ export function Weaknesses({ recent = [], fetchMore }: { recent?: RecentGame[]; 
 
         <div className="flex flex-col gap-5">
           {advice && (
-            <div className="panel p-5">
+            <div className="tinted panel p-5" style={toneVar("green")}>
               <div className="flex items-center gap-2.5">
                 <Coach mood="thinking" size={28} />
                 <p className="text-[14px] font-medium">Kibby says</p>
@@ -141,8 +154,8 @@ export function Weaknesses({ recent = [], fetchMore }: { recent?: RecentGame[]; 
               {s.accuracy !== null && <p className="font-mono text-[13px] text-muted">avg {s.accuracy.toFixed(1)}%</p>}
             </div>
             <ul className="mt-4 space-y-3">
-              {PHASES.map(([p, label]) => (
-                <PhaseBar key={p} value={s.phase[p]} label={label} weak={weakest?.[0] === p} />
+              {PHASES.map(([p, label, tone]) => (
+                <PhaseBar key={p} value={s.phase[p]} label={label} tone={tone} weak={weakest?.[0] === p} />
               ))}
             </ul>
             <Trend values={s.trend} />
@@ -155,10 +168,13 @@ export function Weaknesses({ recent = [], fetchMore }: { recent?: RecentGame[]; 
 
 function WeaknessRow({ id, rank, count, perGame, share }: { id: WeaknessId; rank: number; count: number; perGame: number; share: number }) {
   const info = WEAKNESSES[id];
+  const [Icon, tone] = LOOK[id];
   return (
-    <li>
-      <Link href={`/puzzles/${info.theme}`} className="group flex items-center gap-4 px-5 py-3.5 transition-colors duration-150 hover:bg-surface-2">
-        <span className="w-4 font-mono text-[12px] text-faint">{rank + 1}</span>
+    <li style={toneVar(tone)}>
+      <Link href={`/puzzles/${info.theme}`} className={`group flex items-center gap-4 px-5 py-3.5 transition-colors duration-150 hover:bg-surface-2 ${rank === 0 ? "tinted" : ""}`}>
+        <span className="icon-chip">
+          <Icon size={17} />
+        </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-3">
             <span className="truncate text-[14.5px] font-medium">
@@ -167,12 +183,12 @@ function WeaknessRow({ id, rank, count, perGame, share }: { id: WeaknessId; rank
             </span>
             <span className="shrink-0 font-mono text-[12.5px] text-muted">{perGame.toFixed(1)} / game</span>
           </span>
-          <span className="mt-2 block h-1 overflow-hidden rounded-full bg-surface-3">
-            <span className="block h-full rounded-full" style={{ width: `${share * 100}%`, background: rank === 0 ? "var(--l-blunder)" : "var(--muted)" }} />
+          <span className="mt-2 block h-1.5 overflow-hidden rounded-full bg-surface-3">
+            <span className="block h-full rounded-full bg-[var(--tone)]" style={{ width: `${share * 100}%` }} />
           </span>
           {rank === 0 && <span className="mt-2 block text-[13px] leading-relaxed text-muted">{info.tip}</span>}
         </span>
-        <span className="hidden w-8 text-right font-mono text-[12px] text-faint sm:block">{count}×</span>
+        <span className="hidden w-16 whitespace-nowrap text-right font-mono text-[12px] text-faint sm:block">#{rank + 1} · {count}×</span>
         <ArrowRight size={14} className="shrink-0 text-faint transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-text" />
       </Link>
     </li>
@@ -180,9 +196,9 @@ function WeaknessRow({ id, rank, count, perGame, share }: { id: WeaknessId; rank
 }
 
 /** One phase's accuracy as a label, a number and a thin bar. */
-function PhaseBar({ value, label, weak }: { value: number | null; label: string; weak: boolean }) {
+function PhaseBar({ value, label, weak, tone }: { value: number | null; label: string; weak: boolean; tone: Tone }) {
   return (
-    <li>
+    <li style={toneVar(weak ? "orange" : tone)}>
       <div className="flex items-baseline justify-between text-[13.5px]">
         <span className={weak ? "font-medium text-text" : "text-muted"}>
           {label}
@@ -190,8 +206,8 @@ function PhaseBar({ value, label, weak }: { value: number | null; label: string;
         </span>
         <span className="font-mono">{value === null ? "—" : Math.round(value)}</span>
       </div>
-      <span className="mt-1.5 block h-1 overflow-hidden rounded-full bg-surface-3">
-        <span className="block h-full rounded-full" style={{ width: `${value ?? 0}%`, background: weak ? "var(--l-mistake)" : "var(--text)" }} />
+      <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-3">
+        <span className="block h-full rounded-full bg-[var(--tone)]" style={{ width: `${value ?? 0}%` }} />
       </span>
     </li>
   );
@@ -329,6 +345,7 @@ function Trend({ values }: { values: (number | null)[] }) {
   const half = Math.floor(vs.length / 2);
   const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
   const delta = mean(vs.slice(half)) - mean(vs.slice(0, half));
+  const color = delta >= 0 ? "var(--l-best)" : "var(--l-mistake)";
   return (
     <div className="mt-5 border-t border-line pt-4">
       <div className="flex items-baseline justify-between">
@@ -339,7 +356,14 @@ function Trend({ values }: { values: (number | null)[] }) {
         </p>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-3 h-14 w-full overflow-visible" preserveAspectRatio="none" role="img" aria-label="Accuracy per game, oldest to newest">
-        <path d={`M${line}`} fill="none" stroke="var(--text)" strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        <defs>
+          <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={color} stopOpacity="0.28" />
+            <stop offset="1" stopColor={color} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={`M${line} L${x(pts[pts.length - 1][0])},${H} L${x(pts[0][0])},${H} Z`} fill="url(#trend-fill)" />
+        <path d={`M${line}`} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
       </svg>
       <div className="mt-1 flex justify-between text-[12px] text-faint">
         <span>Oldest</span>

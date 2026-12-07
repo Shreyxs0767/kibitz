@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, ChevronRight as CaretRight, CircleCheck as CheckCircle, Globe, Sprout as Plant, Sword, Trophy } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Coach } from "@/components/review/Coach";
 import { fetchChessComPlayer, fetchLichessPlayer, type PlayerCard } from "@/lib/import/players";
 import { profileStore, type Profile } from "@/lib/profile";
@@ -15,9 +16,13 @@ const ORDER: Record<Step, number> = { ask: 0, connect: 1, level: 1, done: 2 };
  * First-visit setup, shown over the Home page: have you played online?
  * If yes, link Chess.com / Lichess usernames (public data only, no passwords).
  */
-export function Onboarding({ onClose }: { onClose: () => void }) {
-  const [step, setStep] = useState<Step>("ask");
-  const [draft, setDraft] = useState<Partial<Profile>>({});
+export function Onboarding({ onClose, start = "ask" }: { onClose: () => void; start?: Step }) {
+  const [step, setStep] = useState<Step>(start);
+  // Start from the names already linked, so "Change" shows them
+  const [draft, setDraft] = useState<Partial<Profile>>(() => {
+    const { chesscom, lichess } = profileStore.get();
+    return { chesscom, lichess };
+  });
 
   const go = (s: Step) => {
     play("click");
@@ -31,7 +36,8 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
   };
   const skip = onClose;
 
-  return (
+  // Rendered on <body>: a blurred or moving parent would otherwise pin this "fixed" layer inside itself
+  return createPortal(
     <motion.div
       className="fixed inset-0 z-50 grid place-items-center bg-[rgb(6_8_7/0.72)] p-4 backdrop-blur-md"
       initial={{ opacity: 0 }}
@@ -140,7 +146,8 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
           </motion.div>
         </AnimatePresence>
       </motion.div>
-    </motion.div>
+    </motion.div>,
+    document.body,
   );
 }
 

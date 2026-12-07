@@ -1,6 +1,7 @@
 "use client";
 
-import { ChevronDown as CaretDown } from "lucide-react";
+import { BookOpen, ChevronDown as CaretDown, Flag, Swords } from "lucide-react";
+import { toneVar } from "@/components/ui/FeatureIcon";
 import { useState } from "react";
 import type { Review } from "@/lib/analysis/review";
 import { LABEL_NAMES, type Color, type Label, type Phase } from "@/lib/analysis/types";
@@ -9,6 +10,13 @@ import { LabelBadge, labelColor } from "./LabelBadge";
 import { Avatar } from "./PlayerStrip";
 
 const ROWS: Label[] = ["brilliant", "great", "best", "excellent", "good", "book", "inaccuracy", "mistake", "miss", "blunder"];
+/** An icon and colour for each phase, the same as on Home. */
+const PHASE_LOOK: Record<Phase, [typeof Flag, "blue" | "violet" | "teal"]> = {
+  opening: [BookOpen, "blue"],
+  middlegame: [Swords, "violet"],
+  endgame: [Flag, "teal"],
+};
+
 const PHASES: { id: Phase; label: string }[] = [
   { id: "opening", label: "Opening" },
   { id: "middlegame", label: "Middlegame" },
@@ -36,15 +44,15 @@ export function Summary({ review }: { review: Review }) {
             >
               <div className="relative flex w-full min-w-0 items-center justify-center gap-1.5">
                 <Avatar name={p.name} color={c} size={20} />
-                <span className="truncate text-[13px] font-semibold">{p.name}</span>
+                <span className="truncate text-[14.5px] font-semibold">{p.name}</span>
               </div>
               <div className="relative mt-2">
-                <AccuracyRing value={p.accuracy} size={84} />
+                <AccuracyRing value={p.accuracy} size={100} />
               </div>
-              <p className="relative mt-0.5 text-[10.5px] font-medium text-faint">Accuracy</p>
+              <p className="relative mt-0.5 text-[12px] font-medium text-faint">Accuracy</p>
               <div className="relative mt-2.5 w-full border-t border-line pt-2 text-center">
-                <p className="whitespace-nowrap text-[10.5px] font-medium text-faint">Played like</p>
-                <p className="text-[17px] font-semibold leading-tight tabular-nums text-gold">{p.estimatedRating ?? "—"}</p>
+                <p className="whitespace-nowrap text-[12px] font-medium text-faint">Played like</p>
+                <p className="text-[21px] font-semibold leading-tight tabular-nums text-gold">{p.estimatedRating ?? "—"}</p>
               </div>
             </div>
           );
@@ -54,15 +62,23 @@ export function Summary({ review }: { review: Review }) {
       {/* Phases */}
       <Section title="By phase" delay={140} review={review}>
         {PHASES.map((ph) => (
-          <div key={ph.id} className="grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem] items-center gap-1.5 rounded-xl px-2 py-1.5">
-            <span className="truncate text-[13px] text-muted">{ph.label}</span>
+          <div key={ph.id} className="grid grid-cols-[minmax(0,1fr)_3.4rem_3.4rem] items-center gap-1.5 rounded-xl px-2 py-1.5">
+            <span className="flex min-w-0 items-center gap-2" style={toneVar(PHASE_LOOK[ph.id][1])}>
+              <span className="icon-chip !h-[22px] !w-[22px] !rounded-md">
+                {(() => {
+                  const Icon = PHASE_LOOK[ph.id][0];
+                  return <Icon size={13} />;
+                })()}
+              </span>
+              <span className="truncate text-[14.5px] font-medium">{ph.label}</span>
+            </span>
             {COLORS.map((c) => {
               const acc = review.players[c].phaseAccuracy[ph.id];
               const tone = accuracyTone(acc);
               return (
                 <span
                   key={c}
-                  className="rounded-lg py-1 text-center font-mono text-[13px] font-semibold tabular-nums"
+                  className="rounded-lg py-1 text-center font-mono text-[14.5px] font-semibold tabular-nums"
                   style={{
                     background: acc === null ? "transparent" : `color-mix(in srgb, ${tone} 16%, transparent)`,
                     color: acc === null ? "var(--faint)" : tone,
@@ -83,10 +99,10 @@ export function Summary({ review }: { review: Review }) {
           const b = review.players.b.counts[l];
           const none = w + b === 0;
           return (
-            <div key={l} className={`grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem] items-center gap-1.5 rounded-xl px-2 py-1 ${none ? "opacity-40" : ""}`}>
+            <div key={l} className={`grid grid-cols-[minmax(0,1fr)_3.4rem_3.4rem] items-center gap-1.5 rounded-xl px-2 py-1 ${none ? "opacity-40" : ""}`}>
               <span className="flex min-w-0 items-center gap-2">
-                <LabelBadge label={l} size={20} />
-                <span className="truncate text-[13px] font-medium" style={{ color: none ? undefined : labelColor(l) }}>
+                <LabelBadge label={l} size={22} />
+                <span className="truncate text-[14.5px] font-medium" style={{ color: none ? undefined : labelColor(l) }}>
                   {LABEL_NAMES[l]}
                 </span>
               </span>
@@ -114,8 +130,8 @@ export function Summary({ review }: { review: Review }) {
 function Section({ title, delay, review, children }: { title: string; delay: number; review: Review; children: React.ReactNode }) {
   return (
     <div className="rise-in rounded-2xl border border-line bg-surface-2 p-1.5 shadow-[inset_0_1px_0_var(--highlight)]" style={{ animationDelay: `${delay}ms` }}>
-      <div className="grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem] items-center gap-1.5 px-2 pb-1 pt-1.5">
-        <span className="text-[10.5px] font-medium text-faint">{title}</span>
+      <div className="grid grid-cols-[minmax(0,1fr)_3.4rem_3.4rem] items-center gap-1.5 px-2 pb-1 pt-1.5">
+        <span className="text-[12px] font-medium text-faint">{title}</span>
         {COLORS.map((c) => (
           <span key={c} className="grid place-items-center" title={review.players[c].name}>
             <Avatar name={review.players[c].name} color={c} size={18} />
@@ -130,7 +146,7 @@ function Section({ title, delay, review, children }: { title: string; delay: num
 function Count({ n, label }: { n: number; label: Label }) {
   return (
     <span
-      className="grid h-7 place-items-center rounded-lg font-mono text-[13px] font-semibold tabular-nums"
+      className="grid h-8 place-items-center rounded-lg font-mono text-[14.5px] font-semibold tabular-nums"
       style={n ? { background: `color-mix(in srgb, ${labelColor(label)} 16%, transparent)`, color: labelColor(label) } : { color: "var(--faint)" }}
     >
       {n}

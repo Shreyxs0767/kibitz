@@ -100,10 +100,11 @@ export function OpeningsExplorer() {
         <section className="mx-auto w-full md:max-w-[max(360px,calc(100dvh-14rem))]">
           <div className="board-3d-stage">
             <div
-              className={`${tilt ? "board-3d" : "board-flat"} rounded-[14px] p-[5px]`}
+              className={`board-flat rounded-[14px] p-[5px]`}
               style={{ background: "var(--board-frame)" }}
             >
               <Board
+                view3d={tilt}
                 pieces={game.pieces}
                 flipped={flipped}
                 lastMove={game.lastMove}

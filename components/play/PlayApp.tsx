@@ -1,6 +1,7 @@
 "use client";
 
-import { RotateCcw as ArrowCounterClockwise, ArrowRight, ArrowDownUp as ArrowsDownUp, ChevronsLeft as CaretDoubleLeft, ChevronsRight as CaretDoubleRight, ChevronLeft as CaretLeft, ChevronRight as CaretRight, Check, Box as Cube, Flag, Bot as Robot, Shuffle } from "lucide-react";
+import { RotateCcw as ArrowCounterClockwise, ArrowLeft, ArrowRight, ArrowDownUp as ArrowsDownUp, ChevronsLeft as CaretDoubleLeft, ChevronsRight as CaretDoubleRight, ChevronLeft as CaretLeft, ChevronRight as CaretRight, Check, Box as Cube, Crown, Flag, Flame, Bot as Robot, Shuffle, Sprout, TrendingUp } from "lucide-react";
+import { toneVar, type Tone } from "@/components/ui/FeatureIcon";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -55,6 +56,14 @@ export function PlayApp({ initialBot }: { initialBot?: string }) {
 }
 
 /* ------------------------------------------------------------------ setup */
+
+/** Each tier's icon and colour (same order as LEVELS). */
+const TIER_LOOK: [typeof Crown, Tone][] = [
+  [Sprout, "green"],
+  [TrendingUp, "blue"],
+  [Flame, "orange"],
+  [Crown, "red"],
+];
 
 /** Who each tier is for, in plain words (same order as LEVELS). */
 const TIER_HINTS = [
@@ -141,21 +150,29 @@ function Setup({
               const min = li ? LEVELS[li - 1].max : 0;
               const group = BOTS.filter((b) => b.rating > min && b.rating <= level.max);
               return (
-                <section key={level.name}>
+                <section key={level.name} style={toneVar(TIER_LOOK[li][1])}>
                   {/* Tier header: who it's for, and how hard, in plain words */}
-                  <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-                    <div>
-                      <h2 className="flex items-center gap-2.5 text-[22px] font-semibold tracking-[-0.02em] leading-none">
-                        {level.name}
-                        <span className="flex gap-1" aria-label={`Difficulty ${li + 1} of ${LEVELS.length}`}>
-                          {LEVELS.map((_, k) => (
-                            <span key={k} className={`h-2 w-2 rounded-full ${k <= li ? "bg-text" : "bg-surface-3"}`} />
-                          ))}
-                        </span>
-                      </h2>
-                      <p className="mt-1.5 text-[13px] text-muted">{TIER_HINTS[li]}</p>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                    <div className="flex items-center gap-3">
+                      <span className="icon-chip !h-10 !w-10">
+                        {(() => {
+                          const Icon = TIER_LOOK[li][0];
+                          return <Icon size={19} />;
+                        })()}
+                      </span>
+                      <div>
+                        <h2 className="flex items-center gap-2.5 text-[22px] font-semibold tracking-[-0.02em] leading-none">
+                          {level.name}
+                          <span className="flex gap-1" aria-label={`Difficulty ${li + 1} of ${LEVELS.length}`}>
+                            {LEVELS.map((_, k) => (
+                              <span key={k} className={`h-2 w-2 rounded-full ${k <= li ? "bg-[var(--tone)]" : "bg-surface-3"}`} />
+                            ))}
+                          </span>
+                        </h2>
+                        <p className="mt-1.5 text-[13px] text-muted">{TIER_HINTS[li]}</p>
+                      </div>
                     </div>
-                    <span className="font-mono text-[12px] text-faint">
+                    <span className="rounded-full px-2.5 py-1 font-mono text-[12px] text-[var(--tone)] [background:color-mix(in_srgb,var(--tone)_14%,transparent)]">
                       {group[0].rating}–{group.at(-1)!.rating}
                     </span>
                   </div>
@@ -173,8 +190,11 @@ function Setup({
                           transition={{ delay: li * 0.06 + i * 0.03, duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
                           whileTap={{ scale: 0.98 }}
                           className={`glass group relative flex items-start gap-3.5 overflow-hidden rounded-2xl p-3.5 text-left transition-colors ${
-                            on ? "!border-text" : "hover:!border-line-strong"
+                            on ? "!border-[var(--tone)]" : "hover:!border-line-strong"
                           }`}
+                          style={{
+                            backgroundImage: `linear-gradient(120deg, color-mix(in srgb, ${b.colors[0]} ${on ? 26 : 12}%, transparent), transparent 65%)`,
+                          }}
                         >
                           <BotAvatar
                             bot={b}
@@ -184,7 +204,11 @@ function Setup({
                             <span className="flex items-center gap-2">
                               <span className="truncate text-[15px] font-semibold">{b.name}</span>
                               <span className="shrink-0 font-mono text-[12px] tabular-nums text-faint">{b.rating}</span>
-                              {on && <Check size={15} className="ml-auto shrink-0" />}
+                              {on && (
+                                <span className="ml-auto grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[var(--tone)] text-bg">
+                                  <Check size={13} strokeWidth={3} />
+                                </span>
+                              )}
                             </span>
                             <span className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-muted">{b.blurb}</span>
                             {/* Strength, out of full engine strength */}
@@ -192,7 +216,7 @@ function Setup({
                               <span className="h-1 flex-1 overflow-hidden rounded-full bg-surface-3">
                                 <span
                                   className="block h-full rounded-full"
-                                  style={{ width: `${Math.max(6, (b.rating / 3000) * 100)}%`, background: "var(--muted)" }}
+                                  style={{ width: `${Math.max(6, (b.rating / 3000) * 100)}%`, background: "var(--tone)" }}
                                 />
                               </span>
                               {score && (
@@ -216,12 +240,13 @@ function Setup({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-            className="glass @container relative mt-6 overflow-hidden rounded-xl p-6 md:p-8"
+            className="glass tinted @container relative mt-6 overflow-hidden rounded-xl p-6 md:p-8"
+            style={toneVar("teal")}
           >
             {/* Side by side only when the panel itself is wide enough */}
             <div className="relative grid items-center gap-8 @2xl:grid-cols-[minmax(0,1fr)_minmax(240px,320px)]">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-[12px] font-semibold text-muted">
+                <span className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold text-[var(--tone)] [background:color-mix(in_srgb,var(--tone)_14%,transparent)]">
                   Same device · No account needed
                 </span>
                 <h2 className="mt-4 text-[22px] font-semibold tracking-[-0.02em] leading-[1.05]">Two players, one board.</h2>
@@ -229,11 +254,13 @@ function Setup({
                   Sitting with a friend and no chess set? Play right here, then let Kibby show you both who really played better.
                 </p>
                 <ol className="mt-6 space-y-3">
-                  {[
-                    ["White goes first", "Whoever has White makes the first move."],
-                    ["Pass the device", "After each move, hand it to the other player."],
-                    ["Review it together", "When the game ends, open the free review with one tap."],
-                  ].map(([title, body], i) => (
+                  {(
+                    [
+                      ["White goes first", "Whoever has White makes the first move.", "blue"],
+                      ["Pass the device", "After each move, hand it to the other player.", "violet"],
+                      ["Review it together", "When the game ends, open the free review with one tap.", "green"],
+                    ] as const
+                  ).map(([title, body, tone], i) => (
                     <motion.li
                       key={title}
                       initial={{ opacity: 0, x: -10 }}
@@ -242,7 +269,8 @@ function Setup({
                       className="flex items-start gap-3"
                     >
                       <span
-                        className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line-strong font-mono text-[13px] text-muted"
+                        className="icon-chip !h-8 !w-8 !rounded-full font-mono text-[13px] font-semibold"
+                        style={toneVar(tone)}
                       >
                         {i + 1}
                       </span>
@@ -271,7 +299,7 @@ function Setup({
       </div>
 
       {/* Selected opponent */}
-      <aside className="glass sticky top-6 overflow-hidden rounded-xl">
+      <aside className="glass sticky top-6 overflow-hidden rounded-xl" style={toneVar(mode === "bot" ? TIER_LOOK[tier][1] : "teal")}>
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={mode === "bot" ? bot.id : "pass"}
@@ -283,12 +311,17 @@ function Setup({
             {mode === "bot" ? (
               <>
                 {/* A banner in the bot's own colours, with a faint chessboard in it */}
-                <div className="relative h-24 border-b border-line bg-surface-2">
+                <div
+                  className="relative h-24 border-b border-line bg-surface-2"
+                  style={{
+                    backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${bot.colors[0]} 45%, transparent), color-mix(in srgb, ${bot.colors[1]} 30%, transparent))`,
+                  }}
+                >
                   <span className="absolute left-4 top-4 flex items-center gap-1.5 text-[12px] text-muted">
                     {LEVELS[tier].name}
                     <span className="flex gap-0.5">
                       {LEVELS.map((_, k) => (
-                        <span key={k} className={`h-1.5 w-1.5 rounded-full ${k <= tier ? "bg-text" : "bg-line-strong"}`} />
+                        <span key={k} className={`h-1.5 w-1.5 rounded-full ${k <= tier ? "bg-text" : "bg-text/25"}`} />
                       ))}
                     </span>
                   </span>
@@ -314,7 +347,7 @@ function Setup({
                           animate={{ opacity: 1, scaleY: 1 }}
                           transition={{ delay: k * 0.03, duration: 0.3 }}
                           className="h-2 rounded-full"
-                          style={{ background: k < strength ? "var(--text)" : "var(--surface-3)" }}
+                          style={{ background: k < strength ? "var(--tone)" : "var(--surface-3)" }}
                         />
                       ))}
                     </div>
@@ -322,14 +355,14 @@ function Setup({
                 </div>
               </>
             ) : (
-              <div className="flex flex-col items-center px-6 pt-6 text-center">
-                <div
-                  className="grid h-20 w-20 place-items-center panel bg-surface-2 text-text"
-                >
-                  <PawnPairIcon size={48} />
+              <div className="flex flex-col items-center text-center">
+                {/* A teal banner, like the bot's, with the two-player mark on it */}
+                <div className="h-24 w-full border-b border-line [background:linear-gradient(135deg,color-mix(in_srgb,var(--tone)_35%,transparent),color-mix(in_srgb,var(--tone)_10%,transparent))]" />
+                <div className="icon-chip -mt-10 !h-20 !w-20 !rounded-2xl bg-surface ring-4 ring-[var(--surface)]">
+                  <PawnPairIcon size={44} />
                 </div>
                 <h2 className="mt-4 text-[22px] font-semibold tracking-[-0.02em] leading-none">Pass &amp; play</h2>
-                <p className="mt-3 max-w-[32ch] text-[14px] leading-relaxed text-muted">Add your names so the review knows who&apos;s who. Optional.</p>
+                <p className="mt-3 max-w-[32ch] px-6 text-[14px] leading-relaxed text-muted">Add your names so the review knows who&apos;s who. Optional.</p>
               </div>
             )}
           </motion.div>
@@ -640,14 +673,26 @@ function Game({
 
   return (
     <div className="grid w-full items-start gap-4 md:grid-cols-[minmax(0,1fr)_330px] md:gap-6">
-      <section className="relative mx-auto w-full md:max-w-[max(360px,calc(100dvh-11rem))]">
+      {/* Back to the bot list; a game in progress asks first, since it isn't saved */}
+      <button
+        onClick={() => {
+          if (!result && game.history.length > 0 && !window.confirm("Leave this game? It won't be saved.")) return;
+          play("click");
+          onExit();
+        }}
+        className="-ml-2 inline-flex h-9 w-fit items-center gap-1.5 rounded-lg px-2.5 text-[13.5px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text md:col-span-2"
+      >
+        <ArrowLeft size={15} /> {vsBot ? "Back to bots" : "Back to Play"}
+      </button>
+      <section className="relative mx-auto w-full md:max-w-[max(360px,calc(100dvh-14rem))]">
         {strip(top)}
         <div className="board-3d-stage my-1.5">
           <div
-            className={`${tilt ? "board-3d" : "board-flat"} rounded-[10px] p-[4px]`}
+            className={`board-flat rounded-[10px] p-[4px]`}
             style={{ background: "var(--board-frame)" }}
           >
             <Board
+              view3d={tilt}
               pieces={shownPieces}
               flipped={flipped}
               lastMove={shownMove ? { from: shownMove.from, to: shownMove.to } : null}

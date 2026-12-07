@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight, Link as LinkIcon } from "lucide-react";
+import { ArrowRight, Bot as BotIcon, CircleCheck, Clock, Flag, Hash, FileSearch, Flame, Link as LinkIcon, Puzzle, Target, Zap } from "lucide-react";
+import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
 import { Chess } from "chess.js";
 import { AnimatePresence } from "motion/react";
 import Link from "next/link";
@@ -26,6 +27,8 @@ import { colorOf, outcomeFor, type GameSummary } from "@/lib/import/types";
 import { profileStore, useMistakes, useProfile, useStats } from "@/lib/profile";
 import { play } from "@/lib/sound";
 import { Onboarding } from "./Onboarding";
+import { toneVar, type Tone } from "@/components/ui/FeatureIcon";
+import { Segmented } from "./Weaknesses";
 import { PlayerComparison } from "./PlayerComparison";
 import { SkillProfile } from "./SkillProfile";
 import { Weaknesses } from "./Weaknesses";
@@ -72,9 +75,20 @@ export function HomeDashboard() {
   const mistakes = useMistakes();
   const router = useRouter();
   const [reopen, setReopen] = useState(false);
+  // The sidebar's "Link account" button: /home?link=1 from another page, or an event when already here
+  useEffect(() => {
+    const open = () => setReopen(true);
+    if (new URLSearchParams(location.search).has("link")) {
+      open();
+      history.replaceState(null, "", "/home");
+    }
+    window.addEventListener("kibitz:link", open);
+    return () => window.removeEventListener("kibitz:link", open);
+  }, []);
   const [games, setGames] = useState<GameSummary[] | null>(null);
   const [cards, setCards] = useState<PlayerCard[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [site, setSite] = useState<"all" | "chesscom" | "lichess">("all");
 
   const linked = !!(profile.chesscom || profile.lichess);
   const name = profile.displayName || profile.chesscom || profile.lichess;
@@ -111,9 +125,8 @@ export function HomeDashboard() {
       const ok = res.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
       const failed = res.find((r) => r.status === "rejected") as
         PromiseRejectedResult | undefined;
-      setGames(
-        ok.sort((a, b) => (b.playedAt ?? 0) - (a.playedAt ?? 0)).slice(0, 12),
-      );
+      // Up to 12 per site, so the Chess.com / Lichess filter still has a full list
+      setGames(ok.sort((a, b) => (b.playedAt ?? 0) - (a.playedAt ?? 0)));
       setError(
         ok.length === 0 && failed ? (failed.reason as Error).message : null,
       );
@@ -183,6 +196,7 @@ export function HomeDashboard() {
       <AnimatePresence>
         {showSetup && (
           <Onboarding
+            start={reopen ? "connect" : "ask"}
             onClose={() => {
               profileStore.set((p) => ({ ...p, onboarded: true }));
               setReopen(false);
@@ -226,17 +240,34 @@ export function HomeDashboard() {
         </div>
 
         {/* Your numbers in one strip */}
-        <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-line bg-[var(--primary-soft)] sm:grid-cols-3 lg:grid-cols-6">
-          <Metric label="Games reviewed" value={stats.reviews} />
+        <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+          <Metric label="Games reviewed" value={stats.reviews} icon={FileSearch} tone="blue" />
           <Metric
             label={unrated ? "Puzzle rating (start)" : "Puzzle rating"}
             value={stats.puzzleRating}
+            icon={Puzzle}
+            tone="orange"
           />
-          <Metric label="Puzzle streak" value={stats.streak} />
-          <Metric label="Puzzles solved" value={stats.puzzlesSolved} />
-          <Metric label="Best dash" value={stats.bestDash} />
-          <Metric label="Bot wins" value={stats.bot.won} />
+          <Metric label="Puzzle streak" value={stats.streak} icon={Flame} tone="red" />
+          <Metric label="Puzzles solved" value={stats.puzzlesSolved} icon={CircleCheck} tone="green" />
+          <Metric label="Best dash" value={stats.bestDash} icon={Zap} tone="gold" />
+          <Metric label="Bot wins" value={stats.bot.won} icon={BotIcon} tone="violet" />
         </dl>
+
+        {mounted && !linked && (
+          <div className="flex flex-wrap items-center gap-4 rounded-xl border border-line-strong bg-[var(--primary-soft)] p-4">
+            <span className="icon-chip" style={toneVar("green")}>
+              <LinkIcon size={17} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-semibold">Link your Chess.com or Lichess account</p>
+              <p className="text-[13.5px] text-muted">Your games show up here and on Review, ready to analyse. Just your username, no password.</p>
+            </div>
+            <button onClick={() => setReopen(true)} className="btn btn-primary h-10 px-4 text-[14px]">
+              Link account <ArrowRight size={15} />
+            </button>
+          </div>
+        )}
       </header>
 
       {/* Latest game and ratings */}
@@ -378,12 +409,19 @@ export function HomeDashboard() {
           <SectionHead
             title="Recent games"
             action={
-              <Link
-                href="/review"
-                className="text-[14px] text-muted hover:text-text"
-              >
-                All games
-              </Link>
+              profile.chesscom && profile.lichess ? (
+                <Segmented
+                  options={["all", "chesscom", "lichess"] as const}
+                  value={site}
+                  onChange={setSite}
+                  label="Which site's games"
+                  render={(o) => ({ all: "All games", chesscom: "Chess.com", lichess: "Lichess" })[o]}
+                />
+              ) : (
+                <Link href="/review" className="text-[14px] text-muted hover:text-text">
+                  All games
+                </Link>
+              )
             }
           />
           {error && (
@@ -403,7 +441,9 @@ export function HomeDashboard() {
                   />
                 ))
               : games
-                  .slice(1, 9)
+                  // The newest game is already featured above
+                  .filter((g, i) => (site === "all" ? i > 0 : g.source === site))
+                  .slice(0, 8)
                   .map((g) => (
                     <GameRow
                       key={g.id}
@@ -423,16 +463,10 @@ export function HomeDashboard() {
           <DailyPuzzleCard />
           <Link
             href="/puzzles/mistakes"
-            className="group flex flex-col panel p-5 transition-colors hover:border-line-strong"
+            className="tinted group flex flex-col panel p-5 transition-colors hover:border-line-strong"
+            style={toneVar("red")}
           >
-            <div className="flex items-baseline justify-between">
-              <h3 className="text-[16px] font-semibold">Your mistakes</h3>
-              {open.length > 0 && (
-                <span className="font-mono text-[13px] text-muted">
-                  {open.length} open
-                </span>
-              )}
-            </div>
+            <CardHead icon={Target} title="Your mistakes" note={open.length > 0 ? `${open.length} open` : undefined} />
             <p className="mt-1 text-[14px] leading-relaxed text-muted">
               {open.length
                 ? "Positions from your reviews, waiting for a second try."
@@ -451,19 +485,24 @@ export function HomeDashboard() {
               ))}
             </ul>
             {mistakes.length > 0 && (
-              <p className="mt-3 text-[13px] text-faint">
-                {mistakes.length - open.length} of {mistakes.length} solved
-              </p>
+              <div className="mt-4">
+                <div className="flex justify-between text-[13px] text-muted">
+                  <span>Solved</span>
+                  <span className="font-mono">
+                    {mistakes.length - open.length} / {mistakes.length}
+                  </span>
+                </div>
+                <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-surface-3">
+                  <span
+                    className="block h-full rounded-full bg-[var(--tone)]"
+                    style={{ width: `${((mistakes.length - open.length) / mistakes.length) * 100}%` }}
+                  />
+                </span>
+              </div>
             )}
-            <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-medium">
-              Train them{" "}
-              <ArrowRight
-                size={14}
-                className="transition-transform duration-200 group-hover:translate-x-0.5"
-              />
-            </span>
+            <CardCta>Train them</CardCta>
           </Link>
-          <BotCard bot={bot} />
+          <BotCard bot={bot} record={stats.bots[bot.id]} />
         </div>
       </section>
     </div>
@@ -473,12 +512,14 @@ export function HomeDashboard() {
 function Panel({
   children,
   className = "",
+  style,
 }: {
   children: React.ReactNode;
   className?: string;
+  style?: React.CSSProperties;
 }) {
   return (
-    <section className={`overflow-hidden panel ${className}`}>
+    <section className={`overflow-hidden panel ${className}`} style={style}>
       {children}
     </section>
   );
@@ -516,11 +557,17 @@ function SectionHead({
   );
 }
 
-function Metric({ label, value }: { label: string; value: number }) {
+function Metric({ label, value, icon: Icon, tone }: { label: string; value: number; icon: typeof Flame; tone: Tone }) {
   return (
-    <div className="-mb-px -mr-px border-b border-r border-line px-5 py-4">
-      <dt className="text-[13px] text-faint">{label}</dt>
-      <dd className="mt-1 font-mono text-[22px] font-medium tabular-nums tracking-tight">
+    <div
+      className="tinted flex flex-col rounded-xl border border-line px-4 py-3.5"
+      style={toneVar(tone)}
+    >
+      <span className="icon-chip !h-8 !w-8 !rounded-lg" aria-hidden>
+        <Icon size={16} />
+      </span>
+      <dt className="order-last mt-1.5 truncate text-[12.5px] font-medium text-muted">{label}</dt>
+      <dd className="mt-3 font-mono text-[26px] font-medium leading-none tabular-nums tracking-tight">
         {value}
       </dd>
     </div>
@@ -555,9 +602,18 @@ const POINTS: Record<string, [string, string]> = {
 };
 
 /** A small result tag: coloured dot and word. */
-function Result({ outcome }: { outcome: keyof typeof OUTCOME | null }) {
+function Result({ outcome, pill = false }: { outcome: keyof typeof OUTCOME | null; pill?: boolean }) {
   if (!outcome) return null;
   const o = OUTCOME[outcome];
+  if (pill)
+    return (
+      <span
+        className="inline-flex h-6 items-center rounded-full px-2.5 text-[12.5px] font-semibold"
+        style={{ color: o.color, background: `color-mix(in srgb, ${o.color} 14%, transparent)` }}
+      >
+        {o.label}
+      </span>
+    );
   return (
     <span
       className="inline-flex items-center gap-1.5 text-[13px] font-medium"
@@ -600,27 +656,32 @@ function FeaturedGame({
       you: !!side,
     },
   ];
-  const facts = [
+  const facts = (
     [
-      game.speed && game.speed[0].toUpperCase() + game.speed.slice(1),
-      timeControl(game.pgn),
-    ]
-      .filter(Boolean)
-      .join(" · "),
-    `${fullMoves(game.pgn)} moves`,
-    howItEnded(game.pgn),
-  ].filter(Boolean) as string[];
+      [
+        Clock,
+        [game.speed && game.speed[0].toUpperCase() + game.speed.slice(1), timeControl(game.pgn)]
+          .filter(Boolean)
+          .join(" · "),
+      ],
+      [Hash, `${fullMoves(game.pgn)} moves`],
+      [Flag, howItEnded(game.pgn)],
+    ] as const
+  ).filter(([, t]) => t);
+  const tone = outcome ? OUTCOME[outcome].color : "var(--muted)";
+  const lichess = game.source === "lichess";
   return (
-    <Panel>
-      <PanelHead
-        title="Latest game"
-        action={
-          <span className="text-[13px] text-faint">{when(game.playedAt)}</span>
-        }
-      />
+    <Panel className="tinted" style={{ "--tone": tone } as React.CSSProperties}>
+      <div className="flex items-center gap-3 border-b border-line px-5 py-3.5">
+        <span className="icon-chip" style={toneVar(lichess ? "blue" : "green")} title={lichess ? "Lichess" : "Chess.com"}>
+          {lichess ? <KnightGlyph size={17} /> : <PawnIcon size={17} />}
+        </span>
+        <h2 className="flex-1 text-[15px] font-semibold">Latest game</h2>
+        <span className="text-[13px] text-faint">{when(game.playedAt)}</span>
+      </div>
       <div className="flex flex-col gap-6 p-5 sm:flex-row sm:items-start md:p-6">
         {end && (
-          <div className="mx-auto w-full max-w-[220px] shrink-0 sm:mx-0 sm:w-[38%]">
+          <div className="mx-auto w-full max-w-[240px] shrink-0 overflow-hidden rounded-lg shadow-[0_12px_30px_-12px_rgb(0_0_0/0.5)] sm:mx-0 sm:w-[40%]">
             <MiniBoard
               fen={end.fen}
               flipped={side === "b"}
@@ -629,18 +690,20 @@ function FeaturedGame({
           </div>
         )}
         <div className="flex min-w-0 flex-1 flex-col self-stretch">
-          <Result outcome={outcome} />
+          <span>
+            <Result outcome={outcome} pill />
+          </span>
           <h3 className="mt-1 text-[24px] font-semibold leading-tight tracking-[-0.02em] [overflow-wrap:anywhere]">
             vs {opp.name}
           </h3>
           {game.opening && (
             <p className="mt-1 text-[14px] text-muted">{game.opening}</p>
           )}
-          <ul className="mt-4 divide-y divide-line border-y border-line">
+          <ul className="mt-4 space-y-2">
             {rows.map((r) => (
               <li
                 key={r.color}
-                className="flex items-center gap-3 py-2.5 text-[14px]"
+                className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-[14px] ${r.you ? "border-line-strong bg-surface-2" : "border-line"}`}
               >
                 <span
                   className="h-3.5 w-3.5 shrink-0 rounded-[4px] border border-line-strong"
@@ -662,19 +725,31 @@ function FeaturedGame({
                     {r.p.rating}
                   </span>
                 ) : null}
-                <span className="w-5 text-right font-mono font-semibold">
+                <span
+                  className="grid h-7 w-7 place-items-center rounded-md font-mono text-[13px] font-semibold"
+                  style={{
+                    color: r.pts === "1" ? "var(--l-best)" : r.pts === "0" ? "var(--l-blunder)" : "var(--l-forced)",
+                    background: `color-mix(in srgb, ${r.pts === "1" ? "var(--l-best)" : r.pts === "0" ? "var(--l-blunder)" : "var(--l-forced)"} 14%, transparent)`,
+                  }}
+                >
                   {r.pts}
                 </span>
               </li>
             ))}
           </ul>
           {facts.length > 0 && (
-            <p className="mt-3 text-[13px] text-faint">{facts.join(" · ")}</p>
+            <ul className="mt-3 flex flex-wrap gap-1.5">
+              {facts.map(([Icon, t]) => (
+                <li key={t} className="inline-flex h-7 items-center gap-1.5 rounded-full border border-line px-2.5 text-[12.5px] text-muted">
+                  <Icon size={13} /> {t}
+                </li>
+              ))}
+            </ul>
           )}
           <div className="mt-auto pt-6">
             <button
               onClick={() => onAnalyze(game)}
-              className="btn btn-primary h-10 px-4 text-[14px]"
+              className="btn btn-primary h-11 w-full px-4 text-[14px] sm:w-auto"
             >
               Review this game <ArrowRight size={15} />
             </button>
@@ -698,9 +773,16 @@ function GameRow({
   const outcome = side ? outcomeFor(game.result, side) : null;
   const opp = side === "b" ? game.white : game.black;
   return (
-    <div className="flex items-center gap-4 border-b border-line px-4 py-3 last:border-b-0 hover:bg-surface-2">
-      <span className="w-14 shrink-0">
-        <Result outcome={outcome} />
+    <div className="flex items-center gap-4 border-b border-line px-4 py-3 transition-colors last:border-b-0 hover:bg-surface-2">
+      <span
+        className="icon-chip"
+        style={toneVar(game.source === "lichess" ? "blue" : "green")}
+        title={game.source === "lichess" ? "Lichess" : "Chess.com"}
+      >
+        {game.source === "lichess" ? <KnightGlyph size={17} /> : <PawnIcon size={17} />}
+      </span>
+      <span className="w-16 shrink-0">
+        <Result outcome={outcome} pill />
       </span>
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline gap-2 text-[14px]">
@@ -762,16 +844,10 @@ function DailyPuzzleCard() {
   return (
     <Link
       href="/puzzles/daily"
-      className="group flex flex-col panel p-5 transition-colors hover:border-line-strong"
+      className="tinted group flex flex-col panel p-5 transition-colors hover:border-line-strong"
+      style={toneVar("orange")}
     >
-      <div className="flex items-baseline justify-between">
-        <h3 className="text-[16px] font-semibold">Daily puzzle</h3>
-        {puzzle && (
-          <span className="font-mono text-[13px] text-muted">
-            {puzzle.rating}
-          </span>
-        )}
-      </div>
+      <CardHead icon={Puzzle} title="Daily puzzle" note={puzzle ? String(puzzle.rating) : undefined} />
       <p className="mt-1 text-[14px] text-muted">
         {puzzle
           ? `${puzzle.flipped ? "Black" : "White"} to move`
@@ -788,19 +864,13 @@ function DailyPuzzleCard() {
           <div className="skeleton aspect-square rounded-md" />
         )}
       </div>
-      <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-medium">
-        Solve it{" "}
-        <ArrowRight
-          size={14}
-          className="transition-transform duration-200 group-hover:translate-x-0.5"
-        />
-      </span>
+      <CardCta>Solve it</CardCta>
     </Link>
   );
 }
 
 /** The suggested bot: avatar, name, level and a one-line description. */
-function BotCard({ bot }: { bot: (typeof BOTS)[number] }) {
+function BotCard({ bot, record }: { bot: (typeof BOTS)[number]; record?: { won: number; lost: number; drawn: number } }) {
   const tier = Math.max(
     0,
     LEVELS.findIndex((l) => bot.rating <= l.max),
@@ -808,9 +878,10 @@ function BotCard({ bot }: { bot: (typeof BOTS)[number] }) {
   return (
     <Link
       href={`/play?bot=${bot.id}`}
-      className="group flex flex-col panel p-5 transition-colors hover:border-line-strong"
+      className="tinted group flex flex-col panel p-5 transition-colors hover:border-line-strong"
+      style={toneVar("violet")}
     >
-      <h3 className="text-[16px] font-semibold">A good match for you</h3>
+      <CardHead icon={BotIcon} title="A good match for you" />
       <p className="mt-1 text-[14px] text-muted">Based on your ratings.</p>
       <div className="mt-5 flex items-center gap-3.5">
         <BotAvatar bot={bot} size={56} />
@@ -825,18 +896,51 @@ function BotCard({ bot }: { bot: (typeof BOTS)[number] }) {
       <p className="mt-4 line-clamp-3 text-[14px] leading-relaxed text-muted">
         {bot.blurb}
       </p>
-      <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-medium">
+      {/* Your score against this bot so far, or the bot ladder level */}
+      <dl className="mt-5 grid grid-cols-3 gap-2 text-center">
+        {(
+          [
+            ["Won", record?.won ?? 0, "var(--l-best)"],
+            ["Drawn", record?.drawn ?? 0, "var(--muted)"],
+            ["Lost", record?.lost ?? 0, "var(--l-mistake)"],
+          ] as const
+        ).map(([k, v, c]) => (
+          <div key={k} className="flex flex-col-reverse rounded-lg border border-line bg-surface-2/60 py-2">
+            <dt className="text-[12px] text-faint">{k}</dt>
+            <dd className="font-mono text-[18px] font-medium" style={{ color: c }}>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <CardCta>
         {/* "Dr. Okafor", not "Dr." */}
-        Play{" "}
-        {/\.$/.test(bot.name.split(" ")[0])
-          ? bot.name
-          : bot.name.split(" ")[0]}{" "}
-        <ArrowRight
-          size={14}
-          className="transition-transform duration-200 group-hover:translate-x-0.5"
-        />
-      </span>
+        Play {/\.$/.test(bot.name.split(" ")[0]) ? bot.name : bot.name.split(" ")[0]}
+      </CardCta>
     </Link>
+  );
+}
+
+/** A training card's title row: tinted icon, title and an optional small number. */
+function CardHead({ icon: Icon, title, note }: { icon: typeof Flame; title: string; note?: string }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="icon-chip">
+        <Icon size={17} />
+      </span>
+      <h3 className="flex-1 text-[16px] font-semibold">{title}</h3>
+      {note && <span className="font-mono text-[13px] text-muted">{note}</span>}
+    </div>
+  );
+}
+
+/** The card's call to action, in the card's own colour. */
+function CardCta({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="mt-auto pt-5">
+      <span className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[14px] font-semibold text-[var(--tone)] transition-colors [background:color-mix(in_srgb,var(--tone)_14%,transparent)] group-hover:[background:color-mix(in_srgb,var(--tone)_22%,transparent)]">
+        {children}
+        <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+      </span>
+    </span>
   );
 }
 
@@ -852,16 +956,21 @@ function RatingRow({
   rating: number;
   best?: boolean;
 }) {
+  // Our own marks for each site (no Chess.com or Lichess logos): a puzzle piece, a pawn, a knight
+  const [Icon, tone] = site === "Chess.com" ? [PawnIcon, "green" as const] : site === "Lichess" ? [KnightGlyph, "blue" as const] : [Puzzle, "orange" as const];
   return (
-    <li className="flex items-center justify-between gap-3 px-5 py-3">
-      <div className="min-w-0">
+    <li className="flex items-center gap-3 px-5 py-3">
+      <span className="icon-chip" style={toneVar(tone)}>
+        <Icon size={17} />
+      </span>
+      <div className="min-w-0 flex-1">
         <p className="text-[14px] font-medium">
           {label}
           {best && (
             <span className="ml-2 text-[12px] font-normal text-gold">best</span>
           )}
         </p>
-        <p className="text-[12.5px] text-faint">{site}</p>
+        <p className="text-[12.5px] font-medium text-muted">{site}</p>
       </div>
       <p className="font-mono text-[20px] font-medium tabular-nums tracking-tight">
         {rating}

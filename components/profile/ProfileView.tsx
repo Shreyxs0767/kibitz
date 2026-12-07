@@ -1,6 +1,8 @@
 "use client";
 
-import { Brain, Camera, CircleCheck as CheckCircle, CloudCheck, CloudOff as CloudSlash, CloudUpload as CloudArrowUp, Mail as EnvelopeSimple, Flame as Fire, HardDrive as HardDrives, LogOut as SignOut, Zap as Lightning, Link as LinkSimple, Pencil as PencilSimple, Bot as Robot, ShieldCheck, Trash2 as Trash, Trophy } from "lucide-react";
+import { Brain, Camera, CircleCheck as CheckCircle, CloudCheck, CloudOff as CloudSlash, CloudUpload as CloudArrowUp, Mail as EnvelopeSimple, Flame as Fire, HardDrive as HardDrives, LogOut as SignOut, Zap as Lightning, Link as LinkSimple, Pencil as PencilSimple, Bot as Robot, ShieldCheck, Trash2 as Trash, Trophy, AudioLines, Play as PlayIcon, Database } from "lucide-react";
+import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
+import { toneVar, type Tone } from "@/components/ui/FeatureIcon";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Connect } from "@/components/home/Onboarding";
@@ -84,32 +86,46 @@ export function ProfileView() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile i={1} icon={<Brain size={18} />} tone="var(--muted)" label="Puzzle rating" value={stats.puzzleRating} />
-        <Tile i={2} icon={<Trophy size={18} />} tone="var(--muted)" label="Puzzles solved" value={stats.puzzlesSolved} sub={`${stats.puzzlesFailed} missed`} />
-        <Tile i={3} icon={<Fire size={18} />} tone="var(--muted)" label="Current streak" value={stats.streak} />
-        <Tile i={4} icon={<Lightning size={18} />} tone="var(--muted)" label="Best dash" value={stats.bestDash} />
-        <Tile i={5} icon={<CheckCircle size={18} />} tone="var(--muted)" label="Games reviewed" value={stats.reviews} />
-        <Tile i={6} icon={<Robot size={18} />} tone="var(--muted)" label="Bot games" value={played} sub={`${stats.bot.won}W · ${stats.bot.drawn}D · ${stats.bot.lost}L`} />
-        <Tile i={7} icon={<ShieldCheck size={18} />} tone="var(--muted)" label="Mistakes fixed" value={fixed} sub={`of ${mistakes.length} saved`} className="col-span-2" />
+        <Tile i={1} icon={<Brain size={18} />} tone="orange" label="Puzzle rating" value={stats.puzzleRating} />
+        <Tile i={2} icon={<Trophy size={18} />} tone="gold" label="Puzzles solved" value={stats.puzzlesSolved} sub={`${stats.puzzlesFailed} missed`} />
+        <Tile i={3} icon={<Fire size={18} />} tone="red" label="Current streak" value={stats.streak} />
+        <Tile i={4} icon={<Lightning size={18} />} tone="gold" label="Best dash" value={stats.bestDash} />
+        <Tile i={5} icon={<CheckCircle size={18} />} tone="blue" label="Games reviewed" value={stats.reviews} />
+        <Tile i={6} icon={<Robot size={18} />} tone="violet" label="Bot games" value={played} sub={`${stats.bot.won}W · ${stats.bot.drawn}D · ${stats.bot.lost}L`} />
+        <Tile i={7} icon={<ShieldCheck size={18} />} tone="green" label="Mistakes fixed" value={fixed} sub={`of ${mistakes.length} saved`} className="col-span-2" />
       </div>
 
       {/* Score against each bot */}
       {BOTS.some((b) => stats.bots[b.id]) && (
         <section className="panel p-6">
-          <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Your score vs each bot</h2>
+          <H icon={<Robot size={18} />} tone="violet">Your score vs each bot</H>
           <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {BOTS.filter((b) => stats.bots[b.id]).map((b) => {
               const s = stats.bots[b.id];
               return (
-                <li key={b.id} className="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
+                <li
+                  key={b.id}
+                  className="flex items-center gap-3 rounded-xl border border-line px-3 py-2.5"
+                  style={{ backgroundImage: `linear-gradient(110deg, color-mix(in srgb, ${b.colors[0]} 16%, transparent), transparent 60%)` }}
+                >
                   <BotAvatar bot={b} size={36} round />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-semibold">{b.name}</span>
                     <span className="font-mono text-[12px] text-faint">{b.rating}</span>
                   </span>
-                  <span className="font-mono text-[13px] tabular-nums">
-                    <span className="text-[var(--l-best)]">{s.won}W</span> <span className="text-muted">{s.drawn}D</span>{" "}
-                    <span className="text-[var(--l-blunder)]">{s.lost}L</span>
+                  <span className="flex gap-1.5 font-mono text-[12.5px] font-semibold tabular-nums">
+                    {(
+                      [
+                        [s.won, "W", "var(--l-best)"],
+                        [s.drawn, "D", "var(--muted)"],
+                        [s.lost, "L", "var(--l-blunder)"],
+                      ] as const
+                    ).map(([n, k, c]) => (
+                      <span key={k} className="rounded-md px-2 py-1" style={{ color: c, background: `color-mix(in srgb, ${c} 14%, transparent)` }}>
+                        {n}
+                        {k}
+                      </span>
+                    ))}
                   </span>
                 </li>
               );
@@ -122,7 +138,7 @@ export function ProfileView() {
       <section className="panel p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Linked accounts</h2>
+            <H icon={<LinkSimple size={18} />} tone="green">Linked accounts</H>
             <p className="mt-1 text-[14px] text-muted">We read your public games and ratings. Nothing is posted anywhere.</p>
           </div>
           {!linking && (
@@ -163,8 +179,8 @@ export function ProfileView() {
       <VoiceSection />
 
       {/* Data */}
-      <section className="panel p-6">
-        <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Your data</h2>
+      <section className="tinted panel p-6" style={toneVar("red")}>
+        <H icon={<Database size={18} />} tone="red">Your data</H>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
           Reviews run on your device and your progress is stored in this browser. Without signing in, clearing your browser data or
           using another device starts fresh. Your theme, sound and voice settings stay as they are after a reset.
@@ -201,6 +217,16 @@ export function ProfileView() {
   );
 }
 
+/** A section title with its own coloured icon. */
+function H({ icon, tone, children }: { icon: ReactNode; tone: Tone; children: ReactNode }) {
+  return (
+    <h2 className="flex items-center gap-3 text-[22px] font-semibold tracking-[-0.02em]" style={toneVar(tone)}>
+      <span className="icon-chip">{icon}</span>
+      {children}
+    </h2>
+  );
+}
+
 function Tile({
   i,
   icon,
@@ -212,7 +238,7 @@ function Tile({
 }: {
   i: number;
   icon: ReactNode;
-  tone: string;
+  tone: Tone;
   label: string;
   value: number;
   sub?: string;
@@ -223,13 +249,14 @@ function Tile({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: i * 0.04, duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-      className={`panel p-4 ${className}`}
+      className={`tinted panel p-4 ${className}`}
+      style={toneVar(tone)}
     >
-      <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-faint">
-        <span style={{ color: tone }}>{icon}</span>
+      <p className="flex items-center gap-2 text-[12.5px] font-medium text-muted">
+        <span className="icon-chip !h-8 !w-8 !rounded-lg">{icon}</span>
         {label}
       </p>
-      <p className="mt-2 font-mono text-[30px] font-semibold leading-none tabular-nums">{value}</p>
+      <p className="mt-3 font-mono text-[30px] font-semibold leading-none tabular-nums">{value}</p>
       {sub && <p className="mt-1.5 text-[12.5px] text-muted">{sub}</p>}
     </motion.div>
   );
@@ -237,10 +264,16 @@ function Tile({
 
 function Account({ site, username, onUnlink }: { site: string; username?: string; onUnlink: () => void }) {
   return (
-    <div className={`flex items-center gap-3 rounded-xl p-4 ${username ? "bg-surface-2" : "border border-dashed border-line-strong"}`}>
-      <span className="grid h-11 w-11 place-items-center rounded-xl bg-surface-3 font-semibold text-muted">{site[0]}</span>
+    <div
+      className={`flex items-center gap-3 rounded-xl p-4 ${username ? "tinted border border-line" : "border border-dashed border-line-strong"}`}
+      style={toneVar(site === "Lichess" ? "blue" : "green")}
+    >
+      <span className="icon-chip !h-11 !w-11 !rounded-xl">{site === "Lichess" ? <KnightGlyph size={20} /> : <PawnIcon size={20} />}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-[12px] font-medium text-faint">{site}</p>
+        <p className="flex items-center gap-1.5 text-[12px] font-medium text-faint">
+          {site}
+          {username && <span className="h-1.5 w-1.5 rounded-full bg-[var(--l-best)]" aria-label="linked" />}
+        </p>
         <p className={`truncate text-[16px] font-semibold ${username ? "" : "text-faint"}`}>{username ?? "Not linked"}</p>
       </div>
       {username && (
@@ -260,7 +293,7 @@ function VoiceSection() {
     <section className="panel p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Kibby&apos;s voice</h2>
+          <H icon={<AudioLines size={18} />} tone="teal">Kibby&apos;s voice</H>
           <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
             Kibby reads each comment aloud with a natural voice that runs on your device. The first time, it downloads once (about 90 MB).
           </p>
@@ -282,15 +315,27 @@ function VoiceSection() {
                 speak(`Hey, I'm Kibby! Let's look at your game together and find the moments that really mattered.`);
               }}
               aria-pressed={active}
-              className={`pressable flex items-center justify-between rounded-xl border p-4 text-left disabled:opacity-50 ${
-                active ? "border-line-strong bg-primary-soft" : "border-line bg-surface-2/60 hover:border-line-strong"
+              style={toneVar("teal")}
+              className={`pressable flex items-center gap-3 rounded-xl border p-4 text-left disabled:opacity-50 ${
+                active ? "tinted !border-[var(--tone)]" : "border-line bg-surface-2/60 hover:border-line-strong"
               }`}
             >
-              <span>
+              <span className="icon-chip">
+                <AudioLines size={17} className={active && voice.talking ? "animate-pulse" : ""} />
+              </span>
+              <span className="min-w-0 flex-1">
                 <span className="block text-[15px] font-semibold">{v.name}</span>
                 <span className="block text-[13px] text-muted">{v.blurb}</span>
               </span>
-              <span className="text-[12.5px] font-semibold text-gold">{active ? (voice.talking ? "Speaking…" : "Selected") : "Listen"}</span>
+              <span
+                className={`inline-flex h-7 items-center gap-1 rounded-full px-2.5 text-[12.5px] font-semibold ${active ? "text-[var(--tone)] [background:color-mix(in_srgb,var(--tone)_16%,transparent)]" : "text-muted"}`}
+              >
+                {active ? (voice.talking ? "Speaking…" : "Selected") : (
+                  <>
+                    <PlayIcon size={12} /> Listen
+                  </>
+                )}
+              </span>
             </button>
           );
         })}
@@ -339,9 +384,7 @@ function CloudSection() {
   return (
     <section className="relative overflow-hidden panel p-6">
       <div className="relative">
-        <h2 className="flex items-center gap-2 text-[22px] font-semibold tracking-[-0.02em]">
-          <CloudArrowUp size={24} className="text-[var(--l-best)]" /> Sync across devices
-        </h2>
+        <H icon={<CloudArrowUp size={18} />} tone="blue">Sync across devices</H>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
           Sign in with your email to take your progress to any phone or computer. No password.
         </p>

@@ -7,6 +7,9 @@ import {
   ChevronDown,
   ClipboardList,
   Cpu,
+  FileText,
+  Gauge,
+  Infinity as InfinityIcon,
   MessageSquareText,
   Puzzle,
   Search,
@@ -20,7 +23,9 @@ import { Wordmark } from "@/components/Logo";
 import { BotAvatar } from "@/components/play/BotAvatar";
 import { Coach } from "@/components/review/Coach";
 import { DemoBoard } from "@/components/review/DemoBoard";
-import { LabelBadge } from "@/components/review/LabelBadge";
+import { LabelBadge, labelColor } from "@/components/review/LabelBadge";
+import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
+import { toneVar, type Tone } from "@/components/ui/FeatureIcon";
 import { LABEL_NAMES, type Label } from "@/lib/analysis/types";
 import { FAQ } from "@/lib/content/faq";
 import { BOTS } from "@/lib/engine/bots";
@@ -78,11 +83,11 @@ const SHOWN: Label[] = ["brilliant", "great", "best", "inaccuracy", "mistake", "
 function ProductShot() {
   return (
     <section className={`${WRAP} mt-20 md:mt-28`} aria-label="What a review looks like">
-      <div className="overflow-hidden rounded-2xl border border-line bg-surface">
+      <div className="glass overflow-hidden rounded-2xl">
         <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-          <span className="h-2.5 w-2.5 rounded-full bg-surface-3" />
-          <span className="h-2.5 w-2.5 rounded-full bg-surface-3" />
-          <span className="h-2.5 w-2.5 rounded-full bg-surface-3" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#ff5f57]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#febc2e]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[#28c840]" />
           <span className="ml-3 text-[13px] text-faint">Game review · Morphy vs. the Duke, Paris 1858</span>
         </div>
         <div className="grid md:grid-cols-[minmax(0,1fr)_360px]">
@@ -103,16 +108,20 @@ function ProductShot() {
               <p className="text-[13px] text-faint">Every move gets a verdict</p>
               <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2.5">
                 {SHOWN.map((l) => (
-                  <li key={l} className="flex items-center gap-2.5 text-[14px]">
+                  <li
+                    key={l}
+                    className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-[14px] font-medium"
+                    style={{ color: labelColor(l), background: `color-mix(in srgb, ${labelColor(l)} 12%, transparent)` }}
+                  >
                     <LabelBadge label={l} size={20} />
                     {LABEL_NAMES[l]}
                   </li>
                 ))}
               </ul>
             </div>
-            <div className="mt-auto grid grid-cols-2 gap-3 border-t border-line pt-5">
-              <Stat value="Stockfish 19" label="Engine" />
-              <Stat value="0" label="Daily limit" />
+            <div className="mt-auto grid gap-2.5 border-t border-line pt-5">
+              <Stat value="Stockfish 19" label="Engine" icon={Gauge} tone="blue" />
+              <Stat value="0" label="Daily limit" icon={InfinityIcon} tone="green" />
             </div>
           </div>
         </div>
@@ -121,30 +130,38 @@ function ProductShot() {
   );
 }
 
-function Stat({ value, label }: { value: string; label: string }) {
+function Stat({ value, label, icon: Icon, tone }: { value: string; label: string; icon: typeof Gauge; tone: Tone }) {
   return (
-    <div>
-      <p className="text-[18px] font-semibold tracking-tight">{value}</p>
-      <p className="text-[13px] text-faint">{label}</p>
+    <div className="tinted flex items-center gap-3 rounded-xl border border-line p-3" style={toneVar(tone)}>
+      <span className="icon-chip">
+        <Icon size={17} />
+      </span>
+      <div className="min-w-0">
+        <p className="truncate text-[16px] font-semibold tracking-tight">{value}</p>
+        <p className="text-[12.5px] text-faint">{label}</p>
+      </div>
     </div>
   );
 }
 
 /** Where games come from, in one quiet row. */
 function Sources() {
-  const items: [string, string][] = [
-    ["Chess.com", "/chess-com-game-review"],
-    ["Lichess", "/lichess-game-analysis"],
-    ["PGN text or file", "/free-chess-game-review"],
-    ["Games vs. bots", "/play"],
+  const items: [string, string, React.ComponentType<{ size?: number }>, Tone][] = [
+    ["Chess.com", "/chess-com-game-review", PawnIcon, "green"],
+    ["Lichess", "/lichess-game-analysis", KnightGlyph, "blue"],
+    ["PGN text or file", "/free-chess-game-review", FileText, "orange"],
+    ["Games vs. bots", "/play", Bot, "violet"],
   ];
   return (
     <section className={`${WRAP} mt-14`}>
       <p className="text-center text-[13px] text-faint">Review games from</p>
       <ul className="mt-4 flex flex-wrap justify-center gap-x-10 gap-y-3">
-        {items.map(([name, href]) => (
-          <li key={name}>
-            <Link href={href} className="inline-flex min-h-10 items-center text-[17px] font-medium text-muted transition-colors hover:text-text">
+        {items.map(([name, href, Icon, tone]) => (
+          <li key={name} style={toneVar(tone)}>
+            <Link href={href} className="inline-flex min-h-10 items-center gap-2.5 text-[17px] font-medium text-muted transition-colors hover:text-text">
+              <span className="icon-chip !h-8 !w-8 !rounded-lg">
+                <Icon size={16} />
+              </span>
               {name}
             </Link>
           </li>
@@ -154,13 +171,13 @@ function Sources() {
   );
 }
 
-const FEATURES: [typeof Search, string, string, string?][] = [
-  [Search, "Game review", "Accuracy, an estimated rating, every brilliant move and blunder, and the move where the game turned.", "/review"],
-  [MessageSquareText, "A coach that explains", "Kibby says what the threat was, what you missed and what to play instead. Out loud, if you like."],
-  [Puzzle, "Puzzles from your mistakes", "Every blunder you review becomes a puzzle, so the same idea doesn't cost you twice.", "/puzzles"],
-  [Timer, "Themes and Puzzle Dash", "Forks, pins, mates in two, a daily puzzle, or three minutes against the clock.", "/puzzles"],
-  [Bot, `${BOTS.length} bots to play`, `From ${BOTS[0].rating} to ${BOTS.at(-1)!.rating}. Every game opens straight into a review.`, "/play"],
-  [ShieldCheck, "No account needed", "The engine runs on your device. Your games stay here unless you sign in to sync them."],
+const FEATURES: [typeof Search, Tone, string, string, string?][] = [
+  [Search, "blue", "Game review", "Accuracy, an estimated rating, every brilliant move and blunder, and the move where the game turned.", "/review"],
+  [MessageSquareText, "green", "A coach that explains", "Kibby says what the threat was, what you missed and what to play instead. Out loud, if you like."],
+  [Puzzle, "orange", "Puzzles from your mistakes", "Every blunder you review becomes a puzzle, so the same idea doesn't cost you twice.", "/puzzles"],
+  [Timer, "gold", "Themes and Puzzle Dash", "Forks, pins, mates in two, a daily puzzle, or three minutes against the clock.", "/puzzles"],
+  [Bot, "violet", `${BOTS.length} bots to play`, `From ${BOTS[0].rating} to ${BOTS.at(-1)!.rating}. Every game opens straight into a review.`, "/play"],
+  [ShieldCheck, "teal", "No account needed", "The engine runs on your device. Your games stay here unless you sign in to sync them."],
 ];
 
 /** Six features in a hairline grid: icon, title, one sentence. */
@@ -168,22 +185,29 @@ function Features() {
   return (
     <section id="features" className={`${WRAP} mt-32 md:mt-40`}>
       <SectionHead title="Everything is included." sub="No plans, no locked features, no daily cap." />
-      <div className="mt-10 grid overflow-hidden rounded-2xl border border-line sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map(([Icon, title, text, href]) => {
+      <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {FEATURES.map(([Icon, tone, title, text, href]) => {
           const body = (
             <>
-              <Icon size={20} strokeWidth={1.75} className="text-muted" />
+              <span className="icon-chip !h-11 !w-11 !rounded-xl">
+                <Icon size={20} />
+              </span>
               <h3 className="mt-5 text-[16px] font-semibold">{title}</h3>
               <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted">{text}</p>
+              {href && (
+                <span className="mt-4 inline-flex items-center gap-1.5 text-[13.5px] font-semibold text-[var(--tone)]">
+                  Open <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+                </span>
+              )}
             </>
           );
-          const cell = "-mb-px -mr-px border-b border-r border-line p-6 md:p-7";
+          const cell = "tinted group panel p-6 md:p-7";
           return href ? (
-            <Link key={title} href={href} className={`${cell} transition-colors hover:bg-surface`}>
+            <Link key={title} href={href} className={`${cell} block transition-colors hover:border-line-strong`} style={toneVar(tone)}>
               {body}
             </Link>
           ) : (
-            <div key={title} className={cell}>
+            <div key={title} className={cell} style={toneVar(tone)}>
               {body}
             </div>
           );
@@ -215,9 +239,11 @@ function Steps() {
       <SectionHead id="how" title="How it works" sub="About a minute from pasted game to clear lessons." />
       <ol className="mt-10 grid gap-8 md:grid-cols-3">
         {STEPS.map(([Icon, title, text], i) => (
-          <li key={title} className="border-t border-line pt-5">
+          <li key={title} className="border-t-2 pt-5" style={{ ...toneVar((["blue", "violet", "green"] as const)[i]), borderColor: "var(--tone)" }}>
             <div className="flex items-center justify-between">
-              <Icon size={20} strokeWidth={1.75} className="text-muted" />
+              <span className="icon-chip">
+                <Icon size={18} />
+              </span>
               <span className="font-mono text-[12px] text-faint">0{i + 1}</span>
             </div>
             <h3 className="mt-4 text-[16px] font-semibold">{title}</h3>

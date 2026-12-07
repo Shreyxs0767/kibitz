@@ -15,17 +15,17 @@ import { checkPgn, describeGame, DRAFT_KEY, type GameFacts } from "@/lib/import/
 import { summariseFromPgn } from "@/lib/import/pgnFile";
 import { play } from "@/lib/sound";
 import { ImportError, type GameSummary } from "@/lib/import/types";
-import { useBotGames, type BotGame } from "@/lib/profile";
+import { profileStore, useBotGames, type BotGame } from "@/lib/profile";
 import { GameConfirm } from "./GameConfirm";
 import { GameList, GameListSkeleton } from "./GameList";
 
 type Tab = "pgn" | "upload" | "chesscom" | "lichess" | "bots";
 type Glyph = ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
 const TABS: { id: Tab; label: string; icon: Glyph; tone: Tone }[] = [
-  { id: "pgn", label: "Paste PGN", icon: FileText, tone: "gold" },
-  { id: "upload", label: "Upload PGN", icon: FileArrowUp, tone: "teal" },
   { id: "chesscom", label: "Chess.com", icon: PawnIcon, tone: "green" },
   { id: "lichess", label: "Lichess", icon: KnightGlyph, tone: "blue" },
+  { id: "pgn", label: "Paste PGN", icon: FileText, tone: "gold" },
+  { id: "upload", label: "Upload PGN", icon: FileArrowUp, tone: "teal" },
   { id: "bots", label: "Bot games", icon: Robot, tone: "orange" },
 ];
 const PAGE = 50;
@@ -51,7 +51,7 @@ function saveName(site: "chesscom" | "lichess", name: string) {
 type List = { games: GameSummary[]; username?: string; note?: string; more?: GamePager };
 
 // Kept for this visit, so "New game" brings back the list you were picking from
-const memory: { tab: Tab; list: List | null } = { tab: "pgn", list: null };
+const memory: { tab: Tab; list: List | null } = { tab: "chesscom", list: null };
 
 const inputClass =
   "h-12 w-full panel bg-surface-2 pl-11 pr-3.5 text-[15px] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:";
@@ -108,11 +108,25 @@ export function ImportPanel({
     const from = new URLSearchParams(location.search).get("from");
     const draft = localStorage.getItem(DRAFT_KEY);
     /* eslint-disable react-hooks/set-state-in-effect -- reads browser-only state once, after hydration */
+    // A linked account (from onboarding or the profile) beats an old draft: its games show straight away, once per visit
+    const { chesscom, lichess } = profileStore.get();
+    const linked = !!(chesscom || lichess);
     if (TABS.some((t) => t.id === from)) setTab(from as Tab);
-    else if (draft) setTab("pgn");
+    else if (draft && !linked) setTab("pgn");
     if (draft) setPgn(draft);
     /* eslint-enable react-hooks/set-state-in-effect */
+    if (!from && !memory.list && linked) {
+      if (chesscom) {
+        if (ccInput.current) ccInput.current.value = chesscom;
+        loadChessCom(chesscom);
+      } else if (lichess) {
+        setTab("lichess");
+        if (liInput.current) liInput.current.value = lichess;
+        loadLichessUser(lichess);
+      }
+    }
     return () => request.current?.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on mount
   }, []);
 
   function switchTab(t: Tab) {
@@ -144,7 +158,10 @@ export function ImportPanel({
   function findChessCom(e: React.FormEvent) {
     e.preventDefault();
     const name = ccInput.current?.value.trim() ?? "";
-    if (!name) return;
+    if (name) loadChessCom(name);
+  }
+
+  function loadChessCom(name: string) {
     run(async (signal) => {
       const more = await chessComPager(name, { signal });
       const games = await more.next(PAGE, signal);
@@ -187,13 +204,19 @@ export function ImportPanel({
         onReview(game.pgn, /\/black\b/.test(text) ? "b" : null);
         return;
       }
-      const more = lichessPager(parsed.name);
-      const games = await more.next(PAGE, signal);
-      if (games.length === 0) throw new ImportError(`${parsed.name} has no finished standard games on Lichess yet.`);
-      saveName("lichess", parsed.name);
-      setList({ games, username: parsed.name, more });
+      await lichessGames(parsed.name, signal);
     });
   }
+
+  async function lichessGames(name: string, signal: AbortSignal) {
+    const more = lichessPager(name);
+    const games = await more.next(PAGE, signal);
+    if (games.length === 0) throw new ImportError(`${name} has no finished standard games on Lichess yet.`);
+    saveName("lichess", name);
+    setList({ games, username: name, more });
+  }
+
+  const loadLichessUser = (name: string) => run((signal) => lichessGames(name, signal));
 
   /** Shows "Game detected" for one game, or a friendly error if its moves don't make sense. */
   function confirmGame(pgn: string) {

@@ -333,6 +333,14 @@ a.hero:hover {
   color: var(--tone, var(--muted));
   box-shadow: inset 0 1px 0 var(--glass-edge);
 }
+
+/* A tile washed with its --tone colour, fading out to the bottom right */
+.tinted {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--tone, var(--muted)) 24%, transparent), transparent 75%),
+    var(--glass-base);
+  box-shadow: inset 0 1px 0 var(--glass-edge);
+}
 }
 
 /* The same frosted glass as .panel, without the rounded corners */

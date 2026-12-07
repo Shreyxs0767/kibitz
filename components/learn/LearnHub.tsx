@@ -75,7 +75,13 @@ export function LearnHub() {
           about={`${GLOSSARY.length} chess words in plain English, from en passant to zugzwang, with puzzles to practise each tactic.`}
           cta="Open the glossary"
         >
-          <p className="mt-3 text-[13px] text-faint">Fork · Pin · Skewer · Zugzwang · En passant</p>
+          <p className="mt-4 flex flex-wrap gap-1.5">
+            {["Fork", "Pin", "Skewer", "Zugzwang", "En passant"].map((w) => (
+              <span key={w} className="rounded-full border border-line bg-surface-2/60 px-2.5 py-1 text-[12.5px] text-muted">
+                {w}
+              </span>
+            ))}
+          </p>
         </Tile>
       </div>
     </div>
@@ -102,19 +108,25 @@ function Tile({
   children?: React.ReactNode;
 }) {
   return (
-    <Link href={href} className="group flex gap-5 panel p-6">
+    <Link href={href} className="tinted group flex gap-5 panel p-6 transition-colors hover:border-line-strong" style={toneVar(tone)}>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="icon-chip mb-4" style={toneVar(tone)}>
-          <Icon size={17} />
+        <span className="icon-chip mb-4 !h-11 !w-11 !rounded-xl">
+          <Icon size={20} />
         </span>
         <h2 className="text-[19px] font-semibold tracking-[-0.02em]">{title}</h2>
         <p className="mt-1 text-[14px] leading-relaxed text-muted">{about}</p>
         {children}
-        <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-medium">
-          {cta} <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+        <span className="mt-auto pt-5">
+          <span className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-[14px] font-semibold text-[var(--tone)] transition-colors [background:color-mix(in_srgb,var(--tone)_15%,transparent)] group-hover:[background:color-mix(in_srgb,var(--tone)_24%,transparent)]">
+            {cta} <ArrowRight size={14} className="transition-transform group-hover:translate-x-0.5" />
+          </span>
         </span>
       </div>
-      {aside && <div className="hidden w-[132px] shrink-0 self-start overflow-hidden rounded-md sm:block">{aside}</div>}
+      {aside && (
+        <div className="hidden w-[140px] shrink-0 self-start overflow-hidden rounded-lg shadow-lg ring-1 ring-line transition-transform duration-300 group-hover:-rotate-2 group-hover:scale-[1.03] sm:block">
+          {aside}
+        </div>
+      )}
     </Link>
   );
 }

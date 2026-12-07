@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Swords, Users } from "lucide-react";
+import { ink, TONES } from "@/components/ui/FeatureIcon";
 import { useEffect, useRef, useState } from "react";
 import { Radar } from "@/components/ui/Radar";
 import { RATES, winRates, type WinRate } from "@/lib/analysis/skills";
@@ -12,8 +13,8 @@ import { Segmented } from "./Weaknesses";
 type Site = "chesscom" | "lichess";
 const SITE_NAMES: Record<Site, string> = { chesscom: "Chess.com", lichess: "Lichess" };
 const WANT = 100;
-const YOU = "var(--gold)";
-const THEM = "var(--muted)";
+const YOU = ink(...TONES.blue);
+const THEM = ink(...TONES.orange);
 
 function fetchGames(site: Site, name: string, signal: AbortSignal): Promise<GameSummary[]> {
   return site === "chesscom" ? fetchChessComGames(name, { signal, want: WANT, maxMonths: 6 }) : fetchLichessGames(name, { signal, want: WANT });
@@ -93,9 +94,13 @@ export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<
           }}
           className="border-b border-line p-4"
         >
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[14px]">
-              <span className="font-medium">{me}</span> <span className="text-faint">vs</span>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <span className="inline-flex h-10 items-center gap-2 rounded-lg px-3 text-[14px] font-semibold" style={{ color: YOU, background: `color-mix(in srgb, ${YOU} 14%, transparent)` }}>
+              <span className="h-2 w-2 rounded-full" style={{ background: YOU }} />
+              {me}
+            </span>
+            <span className="grid h-8 w-8 place-items-center rounded-full border border-line-strong text-faint" aria-label="versus">
+              <Swords size={14} />
             </span>
             <label className="min-w-[200px] flex-1">
               <span className="sr-only">A {SITE_NAMES[site]} username to compare with</span>
@@ -105,7 +110,7 @@ export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<
                 placeholder={`Any ${SITE_NAMES[site]} username`}
                 autoCapitalize="off"
                 spellCheck={false}
-                className="h-10 w-full rounded-lg border border-line bg-transparent px-3 text-[14px] outline-none transition-colors placeholder:text-faint focus:border-line-strong"
+                className="h-10 w-full rounded-lg border border-line bg-surface-2/50 px-3 text-[14px] outline-none transition-colors placeholder:text-faint focus:border-line-strong"
               />
             </label>
             <button type="submit" disabled={!rival.trim() || loading} className="btn btn-primary h-10 rounded-lg px-4 text-[14px]">
@@ -113,7 +118,7 @@ export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<
             </button>
           </div>
           {recent.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+            <div className="mt-3 flex flex-wrap items-center gap-2 text-[13px]">
               <span className="text-faint">Played lately:</span>
               {recent.map((r) => (
                 <button
@@ -121,8 +126,9 @@ export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<
                   type="button"
                   disabled={loading}
                   onClick={() => compare(r)}
-                  className="min-h-8 text-muted underline-offset-4 hover:text-text hover:underline"
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line bg-surface-2/50 px-3 text-muted transition-colors hover:border-line-strong hover:text-text"
                 >
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: THEM }} />
                   {r}
                 </button>
               ))}
@@ -136,7 +142,20 @@ export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<
         </form>
 
         {!result ? (
-          <p className="px-4 py-10 text-center text-[14px] text-faint">Pick a player to see both of you on one chart.</p>
+          <div className="flex flex-col items-center px-4 py-10 text-center">
+            <span className="icon-chip !h-12 !w-12 !rounded-xl" style={{ "--tone": YOU } as React.CSSProperties}>
+              <Users size={22} />
+            </span>
+            <p className="mt-3 text-[15px] font-medium">Pick a player to see both of you on one chart</p>
+            <p className="mt-1 text-[13px] text-faint">Try a friend, a rival, or someone you just lost to.</p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {Object.values(RATES).map((x) => (
+                <span key={x.name} className="rounded-full border border-line bg-surface-2/50 px-3 py-1 text-[12.5px] text-muted">
+                  {x.name}
+                </span>
+              ))}
+            </div>
+          </div>
         ) : (
           <div className="grid lg:grid-cols-2">
             <div className="border-b border-line p-5 lg:border-b-0 lg:border-r">
@@ -178,11 +197,22 @@ export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<
                     <tr key={r.id}>
                       <td className="px-5 py-3">
                         {RATES[r.id].name} <span className="text-[12.5px] text-faint">{RATES[r.id].sub}</span>
+                        {/* Both rates as two thin bars */}
+                        <span className="mt-1.5 block space-y-1">
+                          {[
+                            [r.rate, YOU],
+                            [t.rate, THEM],
+                          ].map(([v, c], k) => (
+                            <span key={k} className="block h-1 overflow-hidden rounded-full bg-surface-3">
+                              <span className="block h-full rounded-full" style={{ width: `${v ?? 0}%`, background: c as string }} />
+                            </span>
+                          ))}
+                        </span>
                       </td>
-                      <td className={`px-3 py-3 text-right font-mono tabular-nums ${youAhead ? "font-semibold text-text" : "text-muted"}`} title={`${r.games} games`}>
+                      <td className={`px-3 py-3 text-right font-mono tabular-nums ${youAhead ? "font-semibold" : "text-muted"}`} style={youAhead ? { color: YOU } : undefined} title={`${r.games} games`}>
                         {r.rate === null ? "—" : `${r.rate}%`}
                       </td>
-                      <td className={`px-5 py-3 text-right font-mono tabular-nums ${themAhead ? "font-semibold text-text" : "text-muted"}`} title={`${t.games} games`}>
+                      <td className={`px-5 py-3 text-right font-mono tabular-nums ${themAhead ? "font-semibold" : "text-muted"}`} style={themAhead ? { color: THEM } : undefined} title={`${t.games} games`}>
                         {t.rate === null ? "—" : `${t.rate}%`}
                       </td>
                     </tr>

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import dynamic from "next/dynamic";
 import { memo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import type { Color, Label } from "@/lib/analysis/types";
 import { squareXY, type PieceType, type TrackedPiece } from "@/lib/board/pieces";
@@ -34,10 +35,23 @@ export interface BoardProps {
   marks?: { square: string; color: string }[];
   /** Shows a piece picker on this square. */
   promotion?: { square: string; color: Color; onPick: (p: PieceType) => void; onCancel: () => void } | null;
+  /** Show the real 3D board (three.js) instead of the flat one. */
+  view3d?: boolean;
 }
 
-/** The chessboard. Pieces have stable ids and slide with a CSS transform. */
-export const Board = memo(function Board({
+// Only downloaded when someone turns 3D on
+const Board3D = dynamic(() => import("./Board3D").then((m) => m.Board3D), {
+  ssr: false,
+  loading: () => <div className="skeleton aspect-square w-full rounded-[6px]" />,
+});
+
+/** The chessboard: flat by default, or the 3D one. */
+export const Board = memo(function Board({ view3d, ...props }: BoardProps) {
+  return view3d ? <Board3D {...props} fallback={<FlatBoard {...props} />} /> : <FlatBoard {...props} />;
+});
+
+/** The flat chessboard. Pieces have stable ids and slide with a CSS transform. */
+const FlatBoard = memo(function FlatBoard({
   pieces,
   flipped = false,
   lastMove,

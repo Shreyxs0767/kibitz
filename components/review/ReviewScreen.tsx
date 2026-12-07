@@ -1,6 +1,6 @@
 "use client";
 
-import { RotateCw as ArrowClockwise, ArrowRight, BookOpen, ChartColumn as ChartBar, Cpu, Box as Cube, Lightbulb, ListOrdered as ListNumbers, Zap as Lightning, Puzzle as PuzzlePiece, Target } from "lucide-react";
+import { RotateCw as ArrowClockwise, ArrowLeft, ArrowRight, Hand, Undo2, BookOpen, ChartColumn as ChartBar, Cpu, Box as Cube, Lightbulb, ListOrdered as ListNumbers, Zap as Lightning, Puzzle as PuzzlePiece, Target } from "lucide-react";
 import { Chess } from "chess.js";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
@@ -14,6 +14,8 @@ import type { Review, ReviewMove } from "@/lib/analysis/review";
 import { biggestMistake, summarize } from "@/lib/analysis/summary";
 import type { Color, Label, PositionAnalysis } from "@/lib/analysis/types";
 import { winPercentFor } from "@/lib/analysis/winPercent";
+import { baseLabel } from "@/lib/analysis/classify";
+import { LABEL_NAMES } from "@/lib/analysis/types";
 import {
   checkedKing,
   trackPieces,
@@ -24,6 +26,7 @@ import { moveSound, play } from "@/lib/sound";
 import { reaction, speak, stopSpeaking, useVoice, warmVoice } from "@/lib/speech";
 import { nullMoveFen, useLiveEngine } from "@/hooks/useLiveEngine";
 import { CoachCard, type LineKind, type LineState } from "./CoachCard";
+import { LabelBadge, labelColor } from "./LabelBadge";
 import { Controls } from "./Controls";
 import { EnginePanel } from "./EnginePanel";
 import { EvalBar } from "./EvalBar";
@@ -116,6 +119,7 @@ export function BoardColumn({
   animate = true,
   tilt = false,
   view,
+  input,
 }: {
   game: GameRecord;
   ply: number;
@@ -127,6 +131,8 @@ export function BoardColumn({
   animate?: boolean;
   tilt?: boolean;
   view?: BoardView | null;
+  /** Lets you move pieces on the plain game position (starts your own line). */
+  input?: BoardInput | null;
 }) {
   const move = ply > 0 ? game.moves[ply - 1] : null;
   const fen = view?.fen ?? (move ? move.fenAfter : game.startFen);
@@ -177,10 +183,11 @@ export function BoardColumn({
         <div className="board-3d-stage min-w-0 flex-1">
           {/* Board in a soft bevelled frame */}
           <div
-            className={`${tilt ? "board-3d" : "board-flat"} rounded-[14px] p-[5px]`}
+            className={`board-flat rounded-[14px] p-[5px]`}
             style={{ background: "var(--board-frame)" }}
           >
             <Board
+              view3d={tilt}
               pieces={pieces}
               flipped={flipped}
               lastMove={lastMove}
@@ -196,7 +203,7 @@ export function BoardColumn({
               arrows={arrows}
               check={checkedKing(fen)}
               animate={animate}
-              input={view?.input}
+              input={view ? view.input : input}
               marks={view?.marks}
             />
           </div>
@@ -242,6 +249,11 @@ export function ReviewScreen({
   const [bestAt, setBestAt] = useState<number | null>(null);
   // An engine line being played out on the board (how a mistake is punished, or the better line)
   const [lineAt, setLineAt] = useState<(LineState & { ply: number; auto: boolean }) | null>(null);
+  // Your own moves, played from the position at `ply` (any move on the board starts one)
+  const [explore, setExplore] = useState<{ ply: number; ucis: string[] } | null>(null);
+  // Engine results for positions in your line, so each move can be judged against the one before
+  const [evals, setEvals] = useState<Record<string, PositionAnalysis>>({});
+  const [peekFen, setPeekFen] = useState<string | null>(null);
 
   const frames = useMemo(
     () =>
@@ -269,6 +281,20 @@ export function ReviewScreen({
   const retry = retryState?.ply === ply ? retryState : null;
   const showBest = bestAt === ply && !!move?.bestUci && !retry;
   const fen = move ? move.fenAfter : game.startFen;
+  const exploring = explore?.ply === ply && !retry ? explore : null;
+  const exploreLine = useMemo(() => {
+    if (!exploring) return null;
+    const chess = new Chess(fen);
+    const fens = [fen];
+    const sans: string[] = [];
+    for (const u of exploring.ucis) {
+      const m = chess.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] });
+      fens.push(m.after);
+      sans.push(m.san);
+    }
+    return { fens, sans, mate: chess.isCheckmate(), over: chess.isGameOver() };
+  }, [exploring, fen]);
+  const playFen = exploreLine ? exploreLine.fens[exploreLine.fens.length - 1] : fen;
   const lineMoves = useMemo(
     () =>
       move && {
@@ -337,6 +363,57 @@ export function ReviewScreen({
     threatFen && threatUci
       ? { uci: threatUci, san: uciToSan(threatFen, threatUci) ?? threatUci }
       : null;
+
+  // Your own line: Stockfish checks each position you reach
+  const exploreFen = exploreLine && !exploreLine.over ? playFen : null;
+  const exploreEngine = useLiveEngine(exploreFen, 16, 1);
+  useEffect(() => {
+    const r = exploreEngine.result;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- caches each finished search by position
+    if (r && exploreFen) setEvals((e) => (e[exploreFen] ? e : { ...e, [exploreFen]: r }));
+  }, [exploreEngine.result, exploreFen]);
+  const evalOf = (f: string) => (f === fen ? (review.positions[ply] ?? evals[f]) : evals[f]);
+  let verdict: Label | null = null;
+  if (exploring && exploreLine && exploreLine.sans.length) {
+    const n = exploreLine.sans.length;
+    const before = evalOf(exploreLine.fens[n - 1])?.lines[0];
+    const after = evalOf(exploreLine.fens[n])?.lines[0];
+    const mover = exploreLine.fens[n - 1].split(" ")[1] as Color;
+    if (exploreLine.mate) verdict = "best";
+    else if (before && after)
+      verdict = baseLabel(
+        Math.max(0, winPercentFor(before.score, mover) - winPercentFor(after.score, mover)),
+        before.pv[0] === exploring.ucis[n - 1],
+      );
+  }
+  const bestHere = exploreLine && !exploreLine.over ? evalOf(playFen)?.lines[0] : undefined;
+
+  // Any move on the board: start (or extend) your own line from this position
+  const freeChess = useMemo(() => new Chess(playFen), [playFen]);
+  const freeInput: BoardInput | null = retry
+    ? null
+    : {
+        canMove: (sq) => freeChess.get(sq as never)?.color === freeChess.turn(),
+        targets: (sq) => freeChess.moves({ square: sq as never, verbose: true }).map((m) => m.to),
+        onMove: (from, to) => {
+          let san: string;
+          let promo: string | undefined;
+          try {
+            // shortcut: promotions in your own line always pick a queen
+            const m = freeChess.move({ from, to, promotion: "q" });
+            san = m.san;
+            promo = m.promotion;
+            freeChess.undo();
+          } catch {
+            return;
+          }
+          play(moveSound(san));
+          setPlaying(false);
+          setBestAt(null);
+          setLineAt(null);
+          setExplore((e) => ({ ply, ucis: [...(e?.ply === ply ? e.ucis : []), from + to + (promo ?? "")] }));
+        },
+      };
 
   // Retry: the position before the move, and the user gets to play it again
   const retryChess = useMemo(
@@ -420,6 +497,16 @@ export function ReviewScreen({
       marks: prev ? [{ square: prev.uci.slice(2, 4), color: activeLine.kind === "best" ? "var(--l-best)" : "var(--l-blunder)" }] : [],
     };
   }
+  if (exploring && exploreLine) {
+    const last = exploring.ucis[exploring.ucis.length - 1];
+    view = {
+      pieces: trackPieces(game.startFen, [...game.moves.slice(0, ply).map((m) => m.uci), ...exploring.ucis]).at(-1)!,
+      fen: playFen,
+      lastMove: last ? { from: last.slice(0, 2), to: last.slice(2, 4) } : null,
+      input: freeInput,
+      marks: last && verdict ? [{ square: last.slice(2, 4), color: labelColor(verdict) }] : [],
+    };
+  }
   const lineTone = activeLine?.kind === "best" ? "var(--l-best)" : "var(--l-blunder)";
 
   const arrows: BoardArrow[] = [];
@@ -441,6 +528,8 @@ export function ReviewScreen({
       to: move.bestUci.slice(2, 4),
       color: "var(--l-best)",
     });
+  if (exploring && bestHere && peekFen === playFen)
+    arrows.push({ from: bestHere.pv[0].slice(0, 2), to: bestHere.pv[0].slice(2, 4), color: "var(--l-best)" });
   if (threat && !view)
     arrows.push({
       from: threat.uci.slice(0, 2),
@@ -503,7 +592,7 @@ export function ReviewScreen({
   };
 
   const actions = (
-    <div className="mt-3.5 flex flex-wrap items-center gap-2">
+    <div className="mt-3 flex flex-wrap items-center gap-1.5">
       {ply === 0 ? (
         <>
           {worst !== null && (
@@ -539,7 +628,7 @@ export function ReviewScreen({
                 play("click"),
                 setRetry({ ply, tried: null, ok: null })
               )}
-              className="btn btn-primary h-10 px-4 text-[13.5px]"
+              className="btn btn-primary h-9 px-3 text-[13px]"
             >
               <ArrowClockwise size={16} /> Retry
             </button>
@@ -548,19 +637,26 @@ export function ReviewScreen({
             <button
               onClick={() => (play("click"), setBestAt(showBest ? null : ply))}
               aria-pressed={showBest}
-              className={`btn h-10 px-4 text-[13.5px] ${showBest ? "btn-primary" : "btn-ghost"}`}
+              className={`btn h-9 px-3 text-[13px] ${showBest ? "btn-primary" : "btn-ghost"}`}
             >
               <Lightbulb size={16} />{" "}
               {showBest ? "Hide best" : "Show best"}
             </button>
           )}
           {move && review.keyMoments.includes(ply - 1) && (
-            <ShareLinkButton game={game} side={flipped ? "b" : "w"} ply={ply} label="Share this move" />
+            <ShareLinkButton game={game} side={flipped ? "b" : "w"} ply={ply} label="Share" />
           )}
+          <button
+            onClick={() => (play("click"), setExplore({ ply, ucis: [] }))}
+            className="btn btn-ghost h-9 px-3 text-[13px]"
+            title="Move the pieces yourself from here; Stockfish judges each move"
+          >
+            <Hand size={15} /> Play it yourself
+          </button>
           {ply < last && (
             <button
               onClick={() => step(ply + 1)}
-              className="btn btn-ghost h-10 px-4 text-[13.5px]"
+              className="btn btn-ghost h-9 px-3 text-[13px]"
             >
               Next <ArrowRight size={15} />
             </button>
@@ -571,7 +667,20 @@ export function ReviewScreen({
   );
 
   const coach = (compact: boolean) =>
-    retry && move ? (
+    exploring && exploreLine ? (
+      <ExploreCard
+        startPly={ply}
+        sans={exploreLine.sans}
+        verdict={verdict}
+        thinking={exploreEngine.running && exploreLine.sans.length > 0}
+        over={exploreLine.over}
+        best={bestHere ? (uciToSan(playFen, bestHere.pv[0]) ?? bestHere.pv[0]) : null}
+        peek={peekFen === playFen}
+        onPeek={() => setPeekFen(playFen)}
+        onUndo={() => setExplore({ ply, ucis: exploring.ucis.slice(0, -1) })}
+        onExit={() => setExplore(null)}
+      />
+    ) : retry && move ? (
       <RetryCard
         move={move}
         retry={retry}
@@ -638,14 +747,25 @@ export function ReviewScreen({
   );
 
   return (
-    <div className="grid w-full items-start gap-4 md:grid-cols-[minmax(0,1fr)_340px] md:gap-5 xl:grid-cols-[256px_minmax(0,1fr)_350px] xl:gap-5">
+    <div className="grid w-full items-start gap-4 md:grid-cols-[minmax(0,1fr)_340px] md:gap-5 xl:grid-cols-[330px_minmax(0,1fr)_350px] xl:gap-5">
+      {/* Smaller screens: the way back sits above the board */}
+      <button
+        onClick={() => (play("click"), onNewGame())}
+        className="btn btn-ghost h-9 w-fit px-3 text-[13px] md:col-span-2 xl:hidden"
+      >
+        <ArrowLeft size={15} /> Back to games
+      </button>
       {/* Wide screens: the game report gets its own column, like a scoresheet */}
       <aside className="relative hidden self-stretch xl:block">
         <div className="glass absolute inset-0 flex flex-col rounded-xl p-4">
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-[12px] font-medium text-gold">
-              Game report
-            </p>
+            <button
+              onClick={() => (play("click"), onNewGame())}
+              className="-ml-2 inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[12.5px] font-semibold text-muted hover:bg-surface-2 hover:text-text"
+              title="Back to your games list"
+            >
+              <ArrowLeft size={14} /> Back to games
+            </button>
             {nextKey !== null && (
               <button
                 onClick={() => step(nextKey)}
@@ -674,7 +794,12 @@ export function ReviewScreen({
           ply={ply}
           flipped={flipped}
           frames={frames}
-          whiteWin={review.whiteWinPercents[retry || showBest ? ply - 1 : ply]}
+          whiteWin={
+            exploring && bestHere
+              ? winPercentFor(bestHere.score, "w")
+              : review.whiteWinPercents[retry || showBest ? ply - 1 : ply]
+          }
+          input={freeInput}
           review={review}
           arrows={arrows}
           animate={animate}
@@ -690,7 +815,9 @@ export function ReviewScreen({
 
       <aside className="md:relative md:self-stretch">
         <div className="flex flex-col gap-3.5 md:absolute md:inset-0 md:rounded-xl md:border md:border-line md:bg-surface md:p-4 md:">
-          <div className="hidden md:block">{coach(false)}</div>
+          {/* Kibby's card gets at most about half the column and scrolls inside it, so the
+              graph and the Moves / Engine tabs always stay inside the frame */}
+          <div className="quiet-scroll hidden max-h-[52%] shrink-0 overflow-y-auto md:-mr-2 md:block md:pr-2">{coach(false)}</div>
           {graph}
           {nextKey !== null && (
             <div className="xl:hidden">
@@ -865,6 +992,101 @@ function RetryCard({
           </button>
         </div>
       </motion.div>
+    </div>
+  );
+}
+
+const VERDICT: Partial<Record<Label, string>> = {
+  best: "the best move",
+  excellent: "an excellent move",
+  good: "a good move",
+  inaccuracy: "an inaccuracy",
+  mistake: "a mistake",
+  blunder: "a blunder",
+};
+
+/** Your own line: the moves you tried from this point, and how Stockfish rates the last one. */
+function ExploreCard({
+  startPly,
+  sans,
+  verdict,
+  thinking,
+  over,
+  best,
+  peek,
+  onPeek,
+  onUndo,
+  onExit,
+}: {
+  startPly: number;
+  sans: string[];
+  verdict: Label | null;
+  thinking: boolean;
+  over: boolean;
+  best: string | null;
+  peek: boolean;
+  onPeek: () => void;
+  onUndo: () => void;
+  onExit: () => void;
+}) {
+  const tint = verdict ? labelColor(verdict) : "var(--line-strong)";
+  return (
+    <div
+      className="rounded-xl px-4 py-3.5"
+      style={{ background: `color-mix(in srgb, ${tint} 7%, var(--surface))`, border: `1px solid color-mix(in srgb, ${tint} 30%, transparent)` }}
+    >
+      <p className="flex items-center gap-1.5 text-[12px] font-medium text-faint">
+        <Hand size={13} /> Your own line, from move {Math.floor(startPly / 2) + 1}
+      </p>
+      {sans.length === 0 ? (
+        <p className="mt-2 text-[14px] leading-relaxed text-muted">Move any piece on the board. Stockfish tells you how good each move is.</p>
+      ) : (
+        <>
+          <p className="mt-2 flex flex-wrap gap-x-1.5 gap-y-0.5 font-mono text-[13px]">
+            {sans.map((san, i) => {
+              const ply = startPly + i;
+              return (
+                <span key={i} className={i === sans.length - 1 ? "font-semibold text-text" : "text-muted"}>
+                  {ply % 2 === 0 ? `${ply / 2 + 1}.` : i === 0 ? `${Math.floor(ply / 2) + 1}…` : ""}
+                  {san}
+                </span>
+              );
+            })}
+          </p>
+          <div className="mt-3 flex items-center gap-2.5">
+            {verdict ? (
+              <>
+                <LabelBadge label={verdict} size={28} />
+                <p className="text-[16px] font-semibold" style={{ color: labelColor(verdict) }}>
+                  {sans[sans.length - 1]} is {VERDICT[verdict] ?? LABEL_NAMES[verdict].toLowerCase()}
+                </p>
+              </>
+            ) : (
+              <p className="text-[14px] text-muted">{thinking ? "Stockfish is checking your move…" : over ? "Game over." : ""}</p>
+            )}
+          </div>
+        </>
+      )}
+      {!over && best && (
+        <p className="mt-2.5 text-[13.5px] text-muted">
+          Best move here:{" "}
+          {peek ? (
+            <span className="font-mono font-semibold text-[var(--l-best)]">{best}</span>
+          ) : (
+            <button onClick={onPeek} className="font-semibold text-text underline-offset-4 hover:underline">
+              Show it
+            </button>
+          )}
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap gap-1.5">
+        <button onClick={onUndo} disabled={sans.length === 0} className="btn btn-ghost h-9 px-3 text-[13px]">
+          <Undo2 size={15} /> Undo
+        </button>
+        <button onClick={onExit} className="btn btn-primary h-9 px-3 text-[13px]">
+          Back to game
+        </button>
+      </div>
     </div>
   );
 }
