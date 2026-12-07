@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { type GameInsight, isFork, summarizeInsights } from "@/lib/analysis/weakness";
+import { describe, expect, it, vi } from "vitest";
+import { gameKey, type GameInsight, isFork, summarizeInsights } from "@/lib/analysis/weakness";
+import { gamesToAnalyse } from "@/lib/engine/batch";
+import { recordInsight } from "@/lib/profile";
 import { parsePgn } from "@/lib/game/parse";
 import { OPERA_GAME } from "@/lib/game/samples";
 import { gameToPgn, readShareHash, shareLink } from "@/lib/share";
@@ -60,5 +62,25 @@ describe("summarizeInsights", () => {
     expect(two.accuracy).toBe(75);
     expect(two.phase.middlegame).toBeNull();
     expect(two.trend).toEqual([70, 80]);
+  });
+});
+
+describe("gamesToAnalyse", () => {
+  it("skips games already on the dashboard and broken PGNs, oldest first", () => {
+    const mem = new Map<string, string>();
+    vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {}, dispatchEvent() {} });
+    vi.stubGlobal("localStorage", { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v) });
+    const a = `[White "A"]\n[Black "B"]\n\n1. e4 e5 *`;
+    const b = `[White "C"]\n[Black "D"]\n\n1. d4 d5 *`;
+    const c = `[White "E"]\n[Black "F"]\n\n1. c4 c5 *`;
+    recordInsight({ id: `${gameKey(parsePgn(b))}|w`, date: 0, title: "", side: "w", accuracy: null, phase: { opening: null, middlegame: null, endgame: null }, errors: 0, weak: {} });
+    const todo = gamesToAnalyse([
+      { pgn: a, side: "w" },
+      { pgn: b, side: "w" },
+      { pgn: "not chess", side: "b" },
+      { pgn: c, side: "b" },
+    ]);
+    expect(todo.map((t) => t.game.headers.White)).toEqual(["E", "A"]);
+    vi.unstubAllGlobals();
   });
 });

@@ -1,13 +1,15 @@
 "use client";
 
-import { ArrowRight, Target } from "@phosphor-icons/react";
+import { ArrowRight, Lightning, Target } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Coach } from "@/components/review/Coach";
 import { FeatureIcon } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import type { Phase } from "@/lib/analysis/types";
 import { summarizeInsights, WEAKNESSES } from "@/lib/analysis/weakness";
+import { analyseRecent, gamesToAnalyse, type BatchProgress, type RecentGame } from "@/lib/engine/batch";
+import { AnalysisCancelled } from "@/lib/engine/engine";
 import { useInsights } from "@/lib/profile";
 
 const WINDOWS = [10, 50, 100] as const;
@@ -18,7 +20,7 @@ const PHASES: [Phase, string][] = [
 ];
 
 /** Your most common mistakes over your last 10, 50 or 100 reviewed games, with Kibby's advice and puzzles to fix them. */
-export function Weaknesses() {
+export function Weaknesses({ recent = [] }: { recent?: RecentGame[] }) {
   const all = useInsights();
   const [n, setN] = useState<(typeof WINDOWS)[number]>(10);
   const s = useMemo(() => summarizeInsights(all, n), [all, n]);
@@ -34,9 +36,12 @@ export function Weaknesses() {
               Review a game and tap the side you played. I&apos;ll keep track of what keeps costing you games, like hanging pieces, missed forks or shaky
               endgames, and point you to the puzzles that fix it.
             </p>
-            <Link href="/review" className="btn btn-gold mt-4 inline-flex h-11 px-5 text-[14px]">
-              Review a game <ArrowRight size={15} weight="bold" />
-            </Link>
+            <AnalyzeRecent recent={recent} />
+            {!recent.length && (
+              <Link href="/review" className="btn btn-gold mt-4 inline-flex h-11 px-5 text-[14px]">
+                Review a game <ArrowRight size={15} weight="bold" />
+              </Link>
+            )}
           </div>
         </div>
       </SpotlightCard>
@@ -74,6 +79,8 @@ export function Weaknesses() {
           ))}
         </div>
       </div>
+
+      <AnalyzeRecent recent={recent} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
         <div>
@@ -144,6 +151,65 @@ export function Weaknesses() {
         </div>
       </div>
     </SpotlightCard>
+  );
+}
+
+/** One click to review your latest linked games in a row and fill the dashboard. */
+function AnalyzeRecent({ recent }: { recent: RecentGame[] }) {
+  const all = useInsights();
+  const [progress, setProgress] = useState<BatchProgress | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const abort = useRef<AbortController | null>(null);
+  // Re-check after each game is added, so the count drops as the batch runs
+  const pending = useMemo(() => gamesToAnalyse(recent).length, [recent, all]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => abort.current?.abort(), []);
+
+  async function run() {
+    abort.current = new AbortController();
+    setNote(null);
+    setProgress({ game: 1, games: pending, done: 0, total: 1 });
+    try {
+      const added = await analyseRecent(recent, { signal: abort.current.signal, onProgress: setProgress });
+      setNote(added ? `Done. ${added} game${added === 1 ? "" : "s"} added to your dashboard.` : null);
+    } catch (e) {
+      setNote(e instanceof AnalysisCancelled ? "Stopped. The games already finished are kept." : `Something went wrong: ${(e as Error).message}`);
+    } finally {
+      setProgress(null);
+    }
+  }
+
+  if (progress) {
+    const share = ((progress.game - 1 + progress.done / Math.max(progress.total, 1)) / Math.max(progress.games, 1)) * 100;
+    return (
+      <div className="mt-4 rounded-2xl bg-surface-2 p-4" aria-live="polite">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[14px] font-semibold">
+            Analysing game {progress.game} of {progress.games}
+            <span className="ml-2 font-mono text-[12.5px] font-normal text-faint">
+              move {Math.min(progress.done + 1, progress.total)}/{progress.total}
+            </span>
+          </p>
+          <button type="button" onClick={() => abort.current?.abort()} className="btn btn-ghost h-9 px-3.5 text-[13px]">
+            Cancel
+          </button>
+        </div>
+        <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuenow={Math.round(share)} aria-valuemin={0} aria-valuemax={100}>
+          <div className="h-full rounded-full bg-gold transition-[width] duration-300" style={{ width: `${share}%` }} />
+        </div>
+        <p className="mt-2 text-[12.5px] text-faint">Runs on your device. Keep this tab open.</p>
+      </div>
+    );
+  }
+
+  if (!pending) return note ? <p className="mt-4 text-[13.5px] text-muted">{note}</p> : null;
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-3">
+      <button type="button" onClick={run} className="btn btn-gold h-11 px-5 text-[14px]">
+        <Lightning size={16} weight="fill" />
+        {pending === recent.length ? `Analyze my last ${pending === 1 ? "game" : `${pending} games`}` : `Analyze ${pending} new game${pending === 1 ? "" : "s"}`}
+      </button>
+      <span className="text-[13px] text-faint">{note ?? "From your linked accounts, a few seconds a game."}</span>
+    </div>
   );
 }
 

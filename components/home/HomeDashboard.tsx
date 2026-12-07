@@ -222,7 +222,12 @@ export function HomeDashboard() {
 
       {/* What keeps costing you games, over your last 10/50/100 reviews */}
       <motion.section {...rise(3)}>
-        <Weaknesses />
+        <Weaknesses
+          recent={(games ?? []).flatMap((g) => {
+            const side = sideIn(g);
+            return side ? [{ pgn: g.pgn, side }] : [];
+          }).slice(0, 10)}
+        />
       </motion.section>
 
       {/* Recent games */}

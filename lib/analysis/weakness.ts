@@ -1,3 +1,4 @@
+import type { GameRecord } from "@/lib/game/parse";
 import { Chess } from "chess.js";
 import { PIECE_VALUE } from "./material";
 import type { Review, ReviewMove } from "./review";
@@ -73,6 +74,11 @@ export function weaknessesOf(m: ReviewMove): WeaknessId[] {
     } catch {}
   }
   return out;
+}
+
+/** A stable id for a game, so reviewing it twice doesn't count it twice. */
+export function gameKey(game: GameRecord): string {
+  return [game.headers.White, game.headers.Black, game.headers.Date, game.moves.length, game.moves.at(-1)?.uci].join("|");
 }
 
 /** The dashboard record for `side` in a finished review. */
