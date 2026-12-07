@@ -1,18 +1,6 @@
 "use client";
 
-import {
-  ArrowClockwise,
-  ArrowRight,
-  BookOpen,
-  ChartBar,
-  Cpu,
-  Cube,
-  Lightbulb,
-  ListNumbers,
-  Lightning,
-  PuzzlePiece,
-  Target,
-} from "@phosphor-icons/react";
+import { RotateCw as ArrowClockwise, ArrowRight, BookOpen, ChartColumn as ChartBar, Cpu, Box as Cube, Lightbulb, ListOrdered as ListNumbers, Zap as Lightning, Puzzle as PuzzlePiece, Target } from "lucide-react";
 import { Chess } from "chess.js";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
@@ -520,18 +508,18 @@ export function ReviewScreen({
         <>
           {worst !== null && (
             <button onClick={() => step(worst + 1)} className="btn btn-gold h-11 px-5 text-[14px]">
-              Biggest mistake <ArrowRight size={16} weight="bold" />
+              Biggest mistake <ArrowRight size={16} />
             </button>
           )}
           <button
             onClick={() => step(1)}
             className={`btn h-11 px-5 text-[14px] ${worst === null ? "btn-gold" : "btn-ghost"}`}
           >
-            Start from move 1 <ArrowRight size={16} weight="bold" />
+            Start from move 1 <ArrowRight size={16} />
           </button>
           {puzzles > 0 && (
             <Link href="/puzzles/mistakes" className="btn btn-ghost h-11 px-4 text-[14px]">
-              <PuzzlePiece size={16} weight="fill" className="text-gold" /> Solve {puzzles} mistake{puzzles === 1 ? "" : "s"} as puzzles
+              <PuzzlePiece size={16} className="text-gold" /> Solve {puzzles} mistake{puzzles === 1 ? "" : "s"} as puzzles
             </Link>
           )}
           <ShareButton review={review} game={game} side={flipped ? "b" : "w"} />
@@ -553,7 +541,7 @@ export function ReviewScreen({
               )}
               className="btn btn-primary h-10 px-4 text-[13.5px]"
             >
-              <ArrowClockwise size={16} weight="bold" /> Retry
+              <ArrowClockwise size={16} /> Retry
             </button>
           )}
           {move?.bestUci && move.bestUci !== move.uci && (
@@ -562,7 +550,7 @@ export function ReviewScreen({
               aria-pressed={showBest}
               className={`btn h-10 px-4 text-[13.5px] ${showBest ? "btn-gold" : "btn-ghost"}`}
             >
-              <Lightbulb size={16} weight="bold" />{" "}
+              <Lightbulb size={16} />{" "}
               {showBest ? "Hide best" : "Show best"}
             </button>
           )}
@@ -574,7 +562,7 @@ export function ReviewScreen({
               onClick={() => step(ply + 1)}
               className="btn btn-ghost h-10 px-4 text-[13.5px]"
             >
-              Next <ArrowRight size={15} weight="bold" />
+              Next <ArrowRight size={15} />
             </button>
           )}
         </>
@@ -627,7 +615,7 @@ export function ReviewScreen({
         title="3D board (T)"
         className={`pressable grid h-11 flex-1 place-items-center rounded-xl ${tilt ? "bg-[rgb(220_170_72/0.16)] text-gold" : "text-muted hover:bg-surface-3 hover:text-text"}`}
       >
-        <Cube size={19} weight={tilt ? "fill" : "bold"} />
+        <Cube size={19} strokeWidth={tilt ? 2.5 : 2} />
       </button>
     </Controls>
   );
@@ -637,7 +625,7 @@ export function ReviewScreen({
       {review.opening && (
         <p className="flex min-w-0 items-center gap-2 rounded-2xl border border-line bg-surface-2 py-1.5 pl-1.5 pr-3 text-[13px] shadow-[inset_0_1px_0_var(--highlight)]">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[rgb(180_140_102/0.18)] text-[var(--l-book)]">
-            <BookOpen size={16} weight="fill" />
+            <BookOpen size={16} />
           </span>
           <span className="min-w-0">
             <span className="block font-mono text-[10.5px] font-semibold tracking-[0.08em] text-faint">{review.opening.eco}</span>
@@ -665,7 +653,6 @@ export function ReviewScreen({
               >
                 <Lightning
                   size={13}
-                  weight="fill"
                   className="text-[var(--l-mistake)]"
                 />{" "}
                 Key moment
@@ -714,12 +701,11 @@ export function ReviewScreen({
                 <span className="inline-flex items-center gap-1.5">
                   <Target
                     size={15}
-                    weight="bold"
                     className="text-[var(--l-mistake)]"
                   />{" "}
                   Next key moment
                 </span>
-                <ArrowRight size={14} weight="bold" />
+                <ArrowRight size={14} />
               </button>
             </div>
           )}
@@ -748,7 +734,7 @@ export function ReviewScreen({
                     />
                   )}
                   <span className="relative inline-flex items-center justify-center gap-1.5">
-                    {t.id === "moves" ? <ListNumbers size={15} weight="bold" /> : t.id === "engine" ? <Cpu size={15} weight="bold" /> : <ChartBar size={15} weight="bold" />}
+                    {t.id === "moves" ? <ListNumbers size={15} /> : t.id === "engine" ? <Cpu size={15} /> : <ChartBar size={15} />}
                     {t.label}
                   </span>
                 </button>
@@ -860,7 +846,7 @@ function RetryCard({
               onClick={onAgain}
               className="btn btn-primary h-9 px-3.5 text-[13px]"
             >
-              <ArrowClockwise size={15} weight="bold" /> Try again
+              <ArrowClockwise size={15} /> Try again
             </button>
           )}
           {retry.ok !== true && (
@@ -868,7 +854,7 @@ function RetryCard({
               onClick={onBest}
               className="btn btn-ghost h-9 px-3.5 text-[13px]"
             >
-              <Lightbulb size={15} weight="bold" /> Show best
+              <Lightbulb size={15} /> Show best
             </button>
           )}
           <button

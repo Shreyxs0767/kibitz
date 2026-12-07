@@ -1,4 +1,5 @@
-import type { Icon } from "@phosphor-icons/react";
+import type { CSSProperties } from "react";
+import type { LucideIcon as Icon } from "lucide-react";
 
 export const TONES = {
   gold: ["#ffe5a3", "#c98d22"],
@@ -15,23 +16,22 @@ export type Tone = keyof typeof TONES;
 /** A tone's colour for a glyph on a plain surface: its light shade in dark mode, its deep shade in light mode. */
 export const ink = (light: string, dark: string) => `light-dark(${dark}, ${light})`;
 
-/** A glossy, app-icon style tile with a white glyph: the icon for each feature. */
+/** An icon tile's look: flat grey, or lit gold when it is the selected one. */
+export const tile = (on: boolean): CSSProperties =>
+  on
+    ? { background: "var(--accent-soft)", boxShadow: "inset 0 0 0 1px color-mix(in srgb, var(--gold) 35%, transparent)", color: "var(--gold)" }
+    : { background: "var(--surface-2)", boxShadow: "inset 0 0 0 1px var(--line)", color: "var(--muted)" };
+
+/** A flat tile with a line icon in the feature's colour: the icon for each feature. */
 export function FeatureIcon({ icon: Glyph, tone = "gold", size = 46 }: { icon: Icon; tone?: Tone; size?: number }) {
   const [light, dark] = TONES[tone];
   return (
     <span
       aria-hidden
-      className="relative grid shrink-0 place-items-center overflow-hidden"
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.3,
-        background: `linear-gradient(155deg, ${light} 0%, ${dark} 78%)`,
-        boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -4px 8px rgb(0 0 0 / 0.18), 0 12px 24px -12px ${dark}`,
-      }}
+      className="grid shrink-0 place-items-center"
+      style={{ ...tile(false), width: size, height: size, borderRadius: size * 0.28, color: ink(light, dark) }}
     >
-      <span className="absolute inset-x-[8%] top-[5%] h-[46%] bg-gradient-to-b from-white/45 to-white/0" style={{ borderRadius: size * 0.24 }} />
-      <Glyph size={size * 0.52} weight="fill" color="#fff" className="relative drop-shadow-[0_2px_2px_rgb(0_0_0/0.28)]" />
+      <Glyph size={size * 0.46} strokeWidth={1.75} />
     </span>
   );
 }

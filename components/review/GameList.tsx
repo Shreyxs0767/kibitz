@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowSquareOut } from "@phosphor-icons/react";
+import { ExternalLink as ArrowSquareOut } from "lucide-react";
 import type { Color } from "@/lib/analysis/types";
 import { colorOf, outcomeFor, type GameSummary } from "@/lib/import/types";
 

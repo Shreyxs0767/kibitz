@@ -1,6 +1,6 @@
 "use client";
 
-import { Moon, Sun } from "@phosphor-icons/react";
+import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
 const subscribe = (cb: () => void) => {
@@ -25,7 +25,7 @@ export function ThemeToggle() {
       className="pressable grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-text"
       aria-label={light ? "Switch to dark mode" : "Switch to light mode"}
     >
-      {light ? <Moon size={18} weight="bold" /> : <Sun size={18} weight="bold" />}
+      {light ? <Moon size={18} /> : <Sun size={18} />}
     </button>
   );
 }

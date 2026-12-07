@@ -1,6 +1,6 @@
 "use client";
 
-import { SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
+import { Volume2 as SpeakerHigh, VolumeX as SpeakerSlash } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { play, setSoundOn, soundOn, subscribeSound } from "@/lib/sound";
 
@@ -16,7 +16,7 @@ export function SoundToggle() {
       aria-label={on ? "Mute sounds" : "Turn sounds on"}
       aria-pressed={!on}
     >
-      {on ? <SpeakerHigh size={18} weight="bold" /> : <SpeakerSlash size={18} weight="bold" />}
+      {on ? <SpeakerHigh size={18} /> : <SpeakerSlash size={18} />}
     </button>
   );
 }

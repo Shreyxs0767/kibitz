@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowCounterClockwise, ArrowRight, Lightbulb, Play, SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
+import { RotateCcw as ArrowCounterClockwise, ArrowRight, Lightbulb, Play, Volume2 as SpeakerHigh, VolumeX as SpeakerSlash } from "lucide-react";
 import Link from "next/link";
 import { bestMoveIdea, coachLesson, practiceTheme } from "@/lib/analysis/explain";
 import { THEMES } from "@/lib/puzzles/lichess";
@@ -51,7 +51,7 @@ export function CoachCard({
             title={voice.on ? "Mute voice" : "Turn voice on"}
             className="pressable grid h-7 w-7 place-items-center rounded-full bg-surface-2 text-muted hover:text-text"
           >
-            {voice.on ? <SpeakerHigh size={14} weight="fill" /> : <SpeakerSlash size={14} weight="fill" />}
+            {voice.on ? <SpeakerHigh size={14} /> : <SpeakerSlash size={14} />}
           </button>
         )}
         {voice.on && voice.loading !== null && (
@@ -175,7 +175,7 @@ function WhyBox({ move, compact, line, onLine }: { move: ReviewMove; compact: bo
                   className="pressable inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-semibold"
                   style={{ color: tone, background: `color-mix(in srgb, ${tone} 14%, transparent)` }}
                 >
-                  {playing ? <ArrowCounterClockwise size={11} weight="bold" /> : <Play size={11} weight="fill" />} {playing ? "Back to game" : "Show on board"}
+                  {playing ? <ArrowCounterClockwise size={11} /> : <Play size={11} />} {playing ? "Back to game" : "Show on board"}
                 </button>
               )}
             </div>
@@ -202,7 +202,7 @@ function WhyBox({ move, compact, line, onLine }: { move: ReviewMove; compact: bo
       })}
       {theme && (
         <Link href={`/puzzles/${theme.id}`} className="mt-3 inline-flex items-center gap-1.5 font-semibold text-gold hover:underline">
-          Practise this: {theme.name} puzzles <ArrowRight size={13} weight="bold" />
+          Practise this: {theme.name} puzzles <ArrowRight size={13} />
         </Link>
       )}
     </div>
@@ -249,7 +249,7 @@ function MoveComment({ move, compact, line, onLine }: { move: ReviewMove; compac
       {lesson && (
         <p className={`mt-3 flex gap-2.5 rounded-xl border-l-2 border-gold bg-[#f1cd76]/[0.07] py-2.5 pl-3 pr-3 leading-relaxed text-text/90 ${compact ? "text-[13px]" : "text-[13.5px]"}`}>
           <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#f1cd76]/[0.16]">
-            <Lightbulb size={14} weight="fill" className="text-gold" />
+            <Lightbulb size={14} className="text-gold" />
           </span>
           <span>
             <span className="font-semibold text-gold">Lesson. </span>

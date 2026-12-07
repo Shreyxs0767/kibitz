@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ArrowSquareOut, Check, Cube, Fire, Heart, Lightbulb, Lightning, Shuffle, Timer, Trophy, X } from "@phosphor-icons/react";
+import { ArrowRight, ExternalLink as ArrowSquareOut, Check, Box as Cube, Flame as Fire, Heart, Lightbulb, Zap as Lightning, Shuffle, Timer, Trophy, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -350,10 +350,10 @@ function Trainer({ mode }: { mode: string }) {
           </div>
 
           <div className="flex items-center gap-2 text-[13px] text-muted">
-            <Fire size={16} weight="fill" className="text-ember" />
+            <Fire size={16} className="text-ember" />
             Streak <span className="font-mono font-semibold text-text">{stats.streak}</span>
             <span className="mx-1 h-3 w-px bg-line-strong" />
-            <Trophy size={15} weight="fill" className="text-gold" />
+            <Trophy size={15} className="text-gold" />
             Solved <span className="font-mono font-semibold text-text">{stats.puzzlesSolved}</span>
           </div>
 
@@ -361,19 +361,19 @@ function Trainer({ mode }: { mode: string }) {
             {result === null ? (
               <div className="grid grid-cols-3 gap-2">
                 <button onClick={() => (play("click"), setHint(true))} disabled={phase !== "play" || hint} className="btn btn-ghost h-11 text-[13px]">
-                  <Lightbulb size={16} weight="bold" /> Hint
+                  <Lightbulb size={16} /> Hint
                 </button>
                 <button onClick={() => setReveal((r) => r + 1)} disabled={phase !== "play"} className="btn btn-ghost h-11 text-[13px]">
                   Solution
                 </button>
                 <button onClick={() => setTilt((v) => !v)} aria-pressed={tilt} className={`btn h-11 text-[13px] ${tilt ? "btn-gold" : "btn-ghost"}`}>
-                  <Cube size={16} weight={tilt ? "fill" : "bold"} /> 3D
+                  <Cube size={16} strokeWidth={tilt ? 2.5 : 2} /> 3D
                 </button>
               </div>
             ) : (
               <>
                 <button onClick={next} disabled={idx + 1 >= queue.length && mode === "mistakes"} className="btn btn-gold h-12 w-full text-[15px]">
-                  {idx + 1 >= queue.length && mode === "mistakes" ? "All done" : "Next puzzle"} <ArrowRight size={17} weight="bold" />
+                  {idx + 1 >= queue.length && mode === "mistakes" ? "All done" : "Next puzzle"} <ArrowRight size={17} />
                 </button>
                 {puzzle?.url && (
                   <a href={puzzle.url} target="_blank" rel="noreferrer" className="flex items-center justify-center gap-1.5 py-1 text-[12.5px] text-muted hover:text-text">
@@ -507,7 +507,7 @@ function Dash({ seconds, smart = false }: { seconds: number; smart?: boolean }) 
               </p>
             )}
             <button onClick={start} disabled={state === "loading"} className="btn btn-gold mt-7 h-13 px-7 py-3.5 text-[16px]">
-              <Lightning size={18} weight="fill" /> {state === "loading" ? "Loading…" : state === "over" ? "Play again" : `Start the ${smart ? "Smart Dash" : "dash"}`}
+              <Lightning size={18} /> {state === "loading" ? "Loading…" : state === "over" ? "Play again" : `Start the ${smart ? "Smart Dash" : "dash"}`}
             </button>
           </div>
           <div className="glass relative overflow-hidden rounded-[30px] p-8 text-center">
@@ -543,7 +543,7 @@ function Dash({ seconds, smart = false }: { seconds: number; smart?: boolean }) 
       </section>
       <aside className="glass flex flex-col items-center gap-5 rounded-[26px] p-6 text-center">
         <div className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">
-          <Timer size={16} weight="bold" /> Time left
+          <Timer size={16} /> Time left
         </div>
         <motion.p
           animate={urgent ? { scale: [1, 1.06, 1] } : { scale: 1 }}
@@ -682,7 +682,7 @@ function SmartShuffle() {
               </p>
             )}
             <button onClick={start} disabled={state === "loading"} className="btn btn-gold mt-7 h-13 px-7 py-3.5 text-[16px]">
-              <Shuffle size={18} weight="bold" /> {state === "loading" ? "Picking your puzzles…" : state === "over" ? "Shuffle again" : "Start shuffling"}
+              <Shuffle size={18} /> {state === "loading" ? "Picking your puzzles…" : state === "over" ? "Shuffle again" : "Start shuffling"}
             </button>
           </div>
           <div className="glass relative overflow-hidden rounded-[30px] p-8 text-center">
@@ -762,7 +762,7 @@ function SmartShuffle() {
                 {missed.source === "lichess" && explain(missed)}
               </p>
               <button onClick={lives > 0 ? advance : end} className="btn btn-gold mt-3 h-11 w-full text-[14px]">
-                {lives > 0 ? "Next puzzle" : "See how you did"} <ArrowRight size={16} weight="bold" />
+                {lives > 0 ? "Next puzzle" : "See how you did"} <ArrowRight size={16} />
               </button>
             </motion.div>
           )}
@@ -783,7 +783,7 @@ function Lives({ left }: { left: number }) {
           transition={{ type: "spring", duration: 0.6, bounce: 0.3 }}
           className="grid h-10 w-10 place-items-center rounded-xl bg-surface-2"
         >
-          <Heart size={22} weight="fill" className="text-[var(--l-blunder)]" />
+          <Heart size={22} className="text-[var(--l-blunder)]" />
         </motion.span>
       ))}
     </div>
@@ -807,7 +807,7 @@ function SessionReview({ done }: { done: Done[] }) {
                   className="absolute right-1.5 top-1.5 grid h-7 w-7 place-items-center rounded-full text-white shadow"
                   style={{ background: clean ? "var(--l-best)" : "var(--l-blunder)" }}
                 >
-                  {clean ? <Check size={15} weight="bold" /> : <X size={15} weight="bold" />}
+                  {clean ? <Check size={15} /> : <X size={15} />}
                 </span>
               </div>
               <p className="mt-2 flex items-center justify-between text-[12.5px]">

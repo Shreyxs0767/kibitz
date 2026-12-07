@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, MagnifyingGlass, SpeakerHigh } from "@phosphor-icons/react";
+import { ArrowRight, Search as MagnifyingGlass, Volume2 as SpeakerHigh } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { useState } from "react";
@@ -66,14 +66,14 @@ export function Glossary() {
                         aria-label={`Hear Kibby explain ${t.term}`}
                         className="pressable grid h-8 w-8 shrink-0 place-items-center rounded-full bg-surface-2 text-muted hover:text-text"
                       >
-                        <SpeakerHigh size={15} weight="fill" />
+                        <SpeakerHigh size={15} />
                       </button>
                     )}
                   </div>
                   <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{t.text}</p>
                   {t.theme && (
                     <Link href={`/puzzles/${t.theme}`} className="mt-3 inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-gold">
-                      Practise <ArrowRight size={14} weight="bold" />
+                      Practise <ArrowRight size={14} />
                     </Link>
                   )}
                 </article>

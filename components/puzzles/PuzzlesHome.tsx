@@ -1,42 +1,6 @@
 "use client";
 
-import {
-  ArrowBendUpRight,
-  ArrowFatUp,
-  ArrowRight,
-  ArrowsSplit,
-  BookOpen,
-  Brain,
-  Broom,
-  CalendarStar,
-  CastleTurret,
-  Clock,
-  Crosshair,
-  Crown,
-  Eye,
-  Fire,
-  Footprints,
-  Heart,
-  Hourglass,
-  Lightning,
-  LockSimple,
-  MagnifyingGlass,
-  Magnet,
-  Medal,
-  Prohibit,
-  PushPin,
-  PuzzlePiece,
-  Rocket,
-  Scales,
-  Shield,
-  ShieldSlash,
-  Shuffle,
-  Sword,
-  Target,
-  Timer,
-  Trophy,
-  type Icon,
-} from "@phosphor-icons/react";
+import { Redo2 as ArrowBendUpRight, ArrowBigUp as ArrowFatUp, ArrowRight, Split as ArrowsSplit, BookOpen, Brain, Eraser as Broom, CalendarDays as CalendarStar, Castle as CastleTurret, Clock, Crosshair, Crown, Eye, Flame as Fire, Footprints, Heart, Hourglass, Zap as Lightning, Lock as LockSimple, Search as MagnifyingGlass, Magnet, Medal, Ban as Prohibit, Pin as PushPin, Puzzle as PuzzlePiece, Rocket, Scale as Scales, Shield, ShieldOff as ShieldSlash, Shuffle, Sword, Target, Timer, Trophy, type LucideIcon as Icon } from "lucide-react";
 import { motion } from "motion/react";
 import { useEffect, useState, type ReactNode } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
@@ -138,9 +102,9 @@ export function PuzzlesHome() {
           </p>
         </div>
         <div className="flex gap-2">
-          <Stat icon={<Brain size={16} weight="fill" />} label="Rating" value={stats.puzzleRating} tone="var(--gold)" />
-          <Stat icon={<Fire size={16} weight="fill" />} label="Streak" value={stats.streak} tone="var(--ember)" />
-          <Stat icon={<Trophy size={16} weight="fill" />} label="Solved" value={stats.puzzlesSolved} tone="var(--l-best)" />
+          <Stat icon={<Brain size={16} />} label="Rating" value={stats.puzzleRating} tone="var(--gold)" />
+          <Stat icon={<Fire size={16} />} label="Streak" value={stats.streak} tone="var(--ember)" />
+          <Stat icon={<Trophy size={16} />} label="Solved" value={stats.puzzlesSolved} tone="var(--l-best)" />
         </div>
       </motion.div>
 
@@ -159,7 +123,7 @@ export function PuzzlesHome() {
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-[12px]">
                 {[0, 1, 2].map((i) => (
-                  <Heart key={i} size={16} weight="fill" className="text-[var(--l-blunder)]" />
+                  <Heart key={i} size={16} className="text-[var(--l-blunder)]" />
                 ))}
                 <span className="ml-1 text-muted">
                   Best run <span className="font-mono font-semibold text-text">{training.bestShuffle}</span>
@@ -167,7 +131,7 @@ export function PuzzlesHome() {
                 {weak[0] && <span className="rounded-full bg-surface-2 px-2.5 py-1 text-muted">Working on {themeName(weak[0])}</span>}
               </div>
               <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-gold">
-                Start a run <ArrowRight size={15} weight="bold" />
+                Start a run <ArrowRight size={15} />
               </span>
             </div>
             {/* A little deck of boards that fans out on hover */}
@@ -217,7 +181,7 @@ export function PuzzlesHome() {
                 {daily?.rating ? `Rated ${daily.rating} · ${new Date().toLocaleDateString(undefined, { weekday: "long" })}` : "A fresh one every day."}
               </p>
               <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-gold">
-                Solve today&apos;s <ArrowRight size={15} weight="bold" />
+                Solve today&apos;s <ArrowRight size={15} />
               </span>
             </div>
             <div className="board-3d-stage mx-auto mt-6 w-full max-w-[300px] sm:mt-0 sm:w-[46%] lg:mt-6 lg:w-full">
@@ -262,7 +226,7 @@ export function PuzzlesHome() {
               <h2 className="text-[17px] font-semibold">Healthy mix</h2>
               <p className="text-[13.5px] text-muted">Random puzzles near your rating, any theme.</p>
             </div>
-            <ArrowRight size={18} weight="bold" className="text-muted" />
+            <ArrowRight size={18} className="text-muted" />
           </SpotlightCard>
         </motion.div>
       </div>
@@ -320,9 +284,9 @@ export function PuzzlesHome() {
                             boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.08), 0 0 0 1px color-mix(in srgb, ${light} 16%, transparent)`,
                           }}
                         >
-                          <Glyph size={20} weight="duotone" />
+                          <Glyph size={20} />
                         </span>
-                        <ArrowRight size={15} weight="bold" className="mt-1 -translate-x-1 text-faint opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100" />
+                        <ArrowRight size={15} className="mt-1 -translate-x-1 text-faint opacity-0 transition-[opacity,transform] duration-200 group-hover:translate-x-0 group-hover:opacity-100" />
                       </span>
                       <p className="relative mt-3 text-[15px] font-semibold">{t.name}</p>
                       <p className="relative mt-0.5 text-[12.5px] leading-snug text-muted">{t.blurb}</p>

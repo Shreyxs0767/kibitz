@@ -1,6 +1,6 @@
 "use client";
 
-import { Brain, Camera, CheckCircle, CloudCheck, CloudSlash, CloudArrowUp, EnvelopeSimple, Fire, HardDrives, SignOut, Lightning, LinkSimple, PencilSimple, Robot, ShieldCheck, Trash, Trophy } from "@phosphor-icons/react";
+import { Brain, Camera, CircleCheck as CheckCircle, CloudCheck, CloudOff as CloudSlash, CloudUpload as CloudArrowUp, Mail as EnvelopeSimple, Flame as Fire, HardDrive as HardDrives, LogOut as SignOut, Zap as Lightning, Link as LinkSimple, Pencil as PencilSimple, Bot as Robot, ShieldCheck, Trash2 as Trash, Trophy } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Connect } from "@/components/home/Onboarding";
@@ -51,10 +51,10 @@ export function ProfileView() {
             >
               <Avatar name={name} size={84} photo={profile.photo} avatar={profile.avatar} />
               <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
-                <Camera size={24} weight="fill" />
+                <Camera size={24} />
               </span>
               <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full bg-[#f1cd76] text-[#1b1406] shadow-[0_2px_8px_rgb(0_0_0/0.45)] ring-2 ring-[var(--surface)]">
-                <PencilSimple size={13} weight="bold" />
+                <PencilSimple size={13} />
               </span>
             </button>
             <button type="button" onClick={() => setPicking(true)} className="min-h-10 px-2 text-[12px] text-faint hover:text-text">
@@ -85,13 +85,13 @@ export function ProfileView() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Tile i={1} icon={<Brain size={18} weight="fill" />} tone="var(--gold)" label="Puzzle rating" value={stats.puzzleRating} />
-        <Tile i={2} icon={<Trophy size={18} weight="fill" />} tone="var(--l-best)" label="Puzzles solved" value={stats.puzzlesSolved} sub={`${stats.puzzlesFailed} missed`} />
-        <Tile i={3} icon={<Fire size={18} weight="fill" />} tone="var(--ember)" label="Current streak" value={stats.streak} />
-        <Tile i={4} icon={<Lightning size={18} weight="fill" />} tone="var(--gold)" label="Best dash" value={stats.bestDash} />
-        <Tile i={5} icon={<CheckCircle size={18} weight="fill" />} tone="var(--l-great)" label="Games reviewed" value={stats.reviews} />
-        <Tile i={6} icon={<Robot size={18} weight="fill" />} tone="var(--l-book)" label="Bot games" value={played} sub={`${stats.bot.won}W · ${stats.bot.drawn}D · ${stats.bot.lost}L`} />
-        <Tile i={7} icon={<ShieldCheck size={18} weight="fill" />} tone="var(--l-blunder)" label="Mistakes fixed" value={fixed} sub={`of ${mistakes.length} saved`} className="col-span-2" />
+        <Tile i={1} icon={<Brain size={18} />} tone="var(--gold)" label="Puzzle rating" value={stats.puzzleRating} />
+        <Tile i={2} icon={<Trophy size={18} />} tone="var(--l-best)" label="Puzzles solved" value={stats.puzzlesSolved} sub={`${stats.puzzlesFailed} missed`} />
+        <Tile i={3} icon={<Fire size={18} />} tone="var(--ember)" label="Current streak" value={stats.streak} />
+        <Tile i={4} icon={<Lightning size={18} />} tone="var(--gold)" label="Best dash" value={stats.bestDash} />
+        <Tile i={5} icon={<CheckCircle size={18} />} tone="var(--l-great)" label="Games reviewed" value={stats.reviews} />
+        <Tile i={6} icon={<Robot size={18} />} tone="var(--l-book)" label="Bot games" value={played} sub={`${stats.bot.won}W · ${stats.bot.drawn}D · ${stats.bot.lost}L`} />
+        <Tile i={7} icon={<ShieldCheck size={18} />} tone="var(--l-blunder)" label="Mistakes fixed" value={fixed} sub={`of ${mistakes.length} saved`} className="col-span-2" />
       </div>
 
       {/* Score against each bot */}
@@ -128,7 +128,7 @@ export function ProfileView() {
           </div>
           {!linking && (
             <button onClick={() => (play("click"), setDraft({}), setLinking(true))} className="btn btn-ghost h-10 px-4 text-[14px]">
-              <LinkSimple size={16} weight="bold" /> {profile.chesscom || profile.lichess ? "Change" : "Link an account"}
+              <LinkSimple size={16} /> {profile.chesscom || profile.lichess ? "Change" : "Link an account"}
             </button>
           )}
         </div>
@@ -193,7 +193,7 @@ export function ProfileView() {
             </div>
           ) : (
             <button onClick={() => setConfirmReset(true)} className="btn btn-ghost h-10 px-4 text-[14px] text-[var(--l-blunder)]">
-              <Trash size={16} weight="bold" /> Reset my progress
+              <Trash size={16} /> Reset my progress
             </button>
           )}
         </div>
@@ -342,7 +342,7 @@ function CloudSection() {
       <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgb(120_180_140/0.16),transparent_70%)]" />
       <div className="relative">
         <h2 className="flex items-center gap-2 font-serif text-[26px] font-medium">
-          <CloudArrowUp size={24} weight="duotone" className="text-[var(--l-best)]" /> Sync across devices
+          <CloudArrowUp size={24} className="text-[var(--l-best)]" /> Sync across devices
         </h2>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
           Sign in with your email to take your progress to any phone or computer. No password.
@@ -355,7 +355,7 @@ function CloudSection() {
             ...(syncsHistory() ? ["Weakness and skill history", "Puzzle training"] : []),
           ].map((t) => (
             <li key={t} className="flex items-center gap-1.5">
-              <CheckCircle size={14} weight="fill" className="shrink-0 text-[var(--l-best)]" /> {t}
+              <CheckCircle size={14} className="shrink-0 text-[var(--l-best)]" /> {t}
             </li>
           ))}
         </ul>
@@ -373,7 +373,7 @@ function CloudSection() {
             <div className="skeleton h-[52px] rounded-2xl" />
           ) : cloud.user ? (
             <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface-2 p-4">
-              <CloudCheck size={26} weight="duotone" className="shrink-0 text-[var(--l-best)]" />
+              <CloudCheck size={26} className="shrink-0 text-[var(--l-best)]" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-semibold">{cloud.user.email}</p>
                 <p className={`text-[13px] ${cloud.status === "error" ? "text-[var(--l-mistake)]" : "text-muted"}`} aria-live="polite">
@@ -381,7 +381,7 @@ function CloudSection() {
                 </p>
               </div>
               <button onClick={() => run(signOut)} disabled={busy} className="btn btn-ghost h-10 px-4 text-[14px]">
-                <SignOut size={16} weight="bold" /> Sign out
+                <SignOut size={16} /> Sign out
               </button>
             </div>
           ) : sentTo ? (
@@ -393,7 +393,7 @@ function CloudSection() {
               className="space-y-3"
             >
               <p className="flex gap-2 rounded-2xl bg-surface-2 p-4 text-[14px] leading-relaxed">
-                <EnvelopeSimple size={20} weight="duotone" className="mt-0.5 shrink-0 text-gold" />
+                <EnvelopeSimple size={20} className="mt-0.5 shrink-0 text-gold" />
                 <span>
                   We emailed <strong>{sentTo}</strong>. Tap the link in it, or type the code from the email here.
                 </span>

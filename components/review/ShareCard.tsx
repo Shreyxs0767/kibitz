@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, LinkSimple, ShareNetwork } from "@phosphor-icons/react";
+import { Check, Link as LinkSimple, Share2 as ShareNetwork } from "lucide-react";
 import { useState } from "react";
 import { practiceTheme } from "@/lib/analysis/explain";
 import type { Review } from "@/lib/analysis/review";
@@ -142,7 +142,7 @@ export function ShareButton({ review, game, side }: { review: Review; game: Game
   }
   return (
     <button onClick={share} disabled={busy} className="btn btn-ghost h-11 px-4 text-[14px]" title="Share a picture of this review">
-      <ShareNetwork size={16} weight="bold" /> {busy ? "Making card…" : "Share card"}
+      <ShareNetwork size={16} /> {busy ? "Making card…" : "Share card"}
     </button>
   );
 }
@@ -169,7 +169,7 @@ export function ShareLinkButton({ game, side, ply = 0, label = "Copy link" }: { 
   }
   return (
     <button onClick={share} className="btn btn-ghost h-10 px-4 text-[13.5px]" title="Anyone with the link can open this review">
-      {copied ? <Check size={16} weight="bold" className="text-[var(--l-best)]" /> : <LinkSimple size={16} weight="bold" />}
+      {copied ? <Check size={16} className="text-[var(--l-best)]" /> : <LinkSimple size={16} />}
       <span aria-live="polite">{copied ? "Link copied" : label}</span>
     </button>
   );

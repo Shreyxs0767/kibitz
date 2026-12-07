@@ -1,20 +1,6 @@
 "use client";
 
-import {
-  ArrowRight,
-  ArrowsSplit,
-  BookOpen,
-  Crown,
-  CrownSimple,
-  FlagCheckered,
-  GitFork,
-  Lightning,
-  Sword,
-  Target,
-  Trophy,
-  Warning,
-  type Icon,
-} from "@phosphor-icons/react";
+import { ArrowRight, Split as ArrowsSplit, BookOpen, Crown, Gem as CrownSimple, Flag as FlagCheckered, GitFork, Zap as Lightning, Sword, Target, Trophy, TriangleAlert as Warning, type LucideIcon as Icon } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
@@ -113,7 +99,7 @@ export function Weaknesses({ recent = [], fetchMore }: { recent?: RecentGame[]; 
             </p>
             {!recent.length && (
               <Link href="/review" className="btn btn-gold mt-4 inline-flex h-11 px-5 text-[14px]">
-                Review a game <ArrowRight size={15} weight="bold" />
+                Review a game <ArrowRight size={15} />
               </Link>
             )}
           </div>
@@ -208,7 +194,7 @@ function BiggestLeak({ id, count, perGame }: { id: WeaknessId; count: number; pe
       <div aria-hidden className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[radial-gradient(closest-side,rgb(220_67_76/0.25),transparent)]" />
       <div className="relative flex items-start gap-4">
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[var(--l-blunder)] text-white shadow-[0_10px_24px_-10px_var(--l-blunder),inset_0_1px_0_rgb(255_255_255/0.3)]">
-          <Glyph size={24} weight="fill" />
+          <Glyph size={24} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-[var(--l-blunder)]">Biggest leak</p>
@@ -221,7 +207,7 @@ function BiggestLeak({ id, count, perGame }: { id: WeaknessId; count: number; pe
         </div>
       </div>
       <Link href={`/puzzles/${info.theme}`} className="btn btn-gold relative mt-4 inline-flex h-10 px-4 text-[13.5px]">
-        Practise {info.name.toLowerCase()} <ArrowRight size={14} weight="bold" />
+        Practise {info.name.toLowerCase()} <ArrowRight size={14} />
       </Link>
     </div>
   );
@@ -240,7 +226,7 @@ function WeaknessRow({ id, rank, count, perGame, share }: { id: WeaknessId; rank
           className="grid h-9 w-9 shrink-0 place-items-center rounded-xl"
           style={{ color, background: `color-mix(in srgb, ${color} 15%, transparent)` }}
         >
-          <Glyph size={18} weight="bold" />
+          <Glyph size={18} />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-3">
@@ -398,12 +384,12 @@ function AnalyzeRecent({
         <div className="mt-3 flex flex-wrap items-center gap-3">
           {fetchMore ? (
             <button type="button" onClick={() => run(true)} className="btn btn-gold h-11 px-5 text-[14px]">
-              <Lightning size={16} weight="fill" />
+              <Lightning size={16} />
               Analyze {missing} more game{missing === 1 ? "" : "s"}
             </button>
           ) : (
             <Link href="/review" className="btn btn-gold inline-flex h-11 px-5 text-[14px]">
-              Review a game <ArrowRight size={15} weight="bold" />
+              Review a game <ArrowRight size={15} />
             </Link>
           )}
           {note && <span className="text-[13px] text-muted">{note}</span>}
@@ -414,7 +400,7 @@ function AnalyzeRecent({
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
       <button type="button" onClick={() => run(false)} className="btn btn-gold h-11 px-5 text-[14px]">
-        <Lightning size={16} weight="fill" />
+        <Lightning size={16} />
         {pending === recent.length ? `Analyze my last ${pending === 1 ? "game" : `${pending} games`}` : `Analyze ${pending} new game${pending === 1 ? "" : "s"}`}
       </button>
       <span className="text-[13px] text-faint">{note ?? "From your linked accounts, a few seconds a game."}</span>

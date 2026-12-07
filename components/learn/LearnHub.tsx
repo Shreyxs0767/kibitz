@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ArrowsLeftRight, BookOpen, Crown, Notebook } from "@phosphor-icons/react";
+import { ArrowRight, ArrowLeftRight as ArrowsLeftRight, BookOpen, Crown, NotebookPen as Notebook } from "lucide-react";
 import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
@@ -160,7 +160,7 @@ export function LearnHub() {
                 </span>
               ))}
             </div>
-            <ArrowRight size={18} weight="bold" className="text-gold transition-transform duration-200 group-hover:translate-x-1" />
+            <ArrowRight size={18} className="text-gold transition-transform duration-200 group-hover:translate-x-1" />
           </SpotlightCard>
         </motion.div>
       </div>
@@ -172,7 +172,7 @@ export function LearnHub() {
 function Go({ children }: { children: ReactNode }) {
   return (
     <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-gold">
-      {children} <ArrowRight size={15} weight="bold" />
+      {children} <ArrowRight size={15} />
     </span>
   );
 }

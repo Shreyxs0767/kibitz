@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight } from "@phosphor-icons/react";
+import { ArrowRight } from "lucide-react";
 import { Chess } from "chess.js";
 import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
@@ -76,7 +76,7 @@ export function Classics() {
                     aria-label={`Review ${c.title}`}
                     className="inline-flex items-center gap-1 font-semibold text-gold after:absolute after:inset-0 after:rounded-[26px]"
                   >
-                    Review <ArrowRight size={14} weight="bold" />
+                    Review <ArrowRight size={14} />
                   </button>
                 </div>
               </SpotlightCard>

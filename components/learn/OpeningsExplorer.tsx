@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowCounterClockwise, ArrowLeft, ArrowsDownUp, BookOpen, Cube, Trophy } from "@phosphor-icons/react";
+import { RotateCcw as ArrowCounterClockwise, ArrowLeft, ArrowDownUp as ArrowsDownUp, BookOpen, Box as Cube, Trophy } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -118,16 +118,16 @@ export function OpeningsExplorer() {
               {pairs.length ? pairs.join(" ") : "Make a move, or pick an opening above."}
             </p>
             <Icon label="Back one move" onClick={() => game.undo()} disabled={!game.ucis.length}>
-              <ArrowLeft size={17} weight="bold" />
+              <ArrowLeft size={17} />
             </Icon>
             <Icon label="Start again" onClick={() => game.reset()} disabled={!game.ucis.length}>
-              <ArrowCounterClockwise size={17} weight="bold" />
+              <ArrowCounterClockwise size={17} />
             </Icon>
             <Icon label="Flip board" onClick={() => setFlipped((v) => !v)}>
-              <ArrowsDownUp size={17} weight="bold" />
+              <ArrowsDownUp size={17} />
             </Icon>
             <Icon label="3D board" onClick={() => setTilt((v) => !v)} active={tilt}>
-              <Cube size={17} weight={tilt ? "fill" : "bold"} />
+              <Cube size={17} strokeWidth={tilt ? 2.5 : 2} />
             </Icon>
           </div>
         </section>
@@ -136,7 +136,7 @@ export function OpeningsExplorer() {
           <div className="rounded-[26px] border border-line bg-surface p-4 shadow-[var(--shadow)]">
             <div className="flex items-baseline justify-between px-1">
               <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
-                <BookOpen size={17} weight="duotone" className="text-gold" /> Master moves
+                <BookOpen size={17} className="text-gold" /> Master moves
               </h2>
               <span className="text-[12.5px] text-faint">{result ? `${games.toLocaleString()} games` : " "}</span>
             </div>
@@ -178,7 +178,7 @@ export function OpeningsExplorer() {
           {result && result.topGames.length > 0 && (
             <div className="rounded-[26px] border border-line bg-surface p-4 shadow-[var(--shadow)]">
               <h2 className="flex items-center gap-1.5 px-1 text-[15px] font-semibold">
-                <Trophy size={17} weight="duotone" className="text-gold" /> Top games
+                <Trophy size={17} className="text-gold" /> Top games
               </h2>
               <p className="px-1 text-[12.5px] text-faint">Tap one to review it move by move.</p>
               <div className="mt-2 space-y-0.5">

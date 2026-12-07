@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpenText, Check, Checks, Target, X } from "@phosphor-icons/react/dist/ssr";
+import { ArrowRight, BookOpenText, Check, CheckCheck as Checks, Target, X } from "lucide-react";
 import type { Label } from "@/lib/analysis/types";
 
 const GLYPH: Partial<Record<Label, string>> = {
@@ -49,7 +49,7 @@ export function LabelBadge({
             lineHeight: 1,
           }}
         >
-          {glyph ?? (Icon && <Icon weight="bold" style={{ width: "62%", height: "62%" }} />)}
+          {glyph ?? (Icon && <Icon style={{ width: "62%", height: "62%" }} />)}
         </span>
       </span>
     );
@@ -69,7 +69,7 @@ export function LabelBadge({
         lineHeight: 1,
       }}
     >
-      {glyph ?? (Icon && <Icon size={size * 0.62} weight="bold" />)}
+      {glyph ?? (Icon && <Icon size={size * 0.62} />)}
     </span>
   );
 }

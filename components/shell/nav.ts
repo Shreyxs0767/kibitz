@@ -1,4 +1,4 @@
-import { BookOpen, House, MagnifyingGlass, PuzzlePiece } from "@phosphor-icons/react";
+import { BookOpen, House, Search as MagnifyingGlass, Puzzle as PuzzlePiece } from "lucide-react";
 import type { ComponentType } from "react";
 import type { Tone } from "@/components/ui/FeatureIcon";
 import { PawnIcon } from "./PawnIcon";
@@ -6,7 +6,7 @@ import { PawnIcon } from "./PawnIcon";
 export interface NavItem {
   href: string;
   label: string;
-  icon: ComponentType<{ size?: number; weight?: "fill" | "duotone"; className?: string }>;
+  icon: ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
   /** Colour of the icon tile, and a few plain words under the name. */
   tone: Tone;
   hint: string;

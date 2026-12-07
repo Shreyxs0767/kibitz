@@ -1,6 +1,6 @@
 "use client";
 
-import { CaretDown } from "@phosphor-icons/react";
+import { ChevronDown as CaretDown } from "lucide-react";
 import { useState } from "react";
 import type { Review } from "@/lib/analysis/review";
 import { LABEL_NAMES, type Color, type Label, type Phase } from "@/lib/analysis/types";
@@ -108,7 +108,7 @@ export function Summary({ review }: { review: Review }) {
             className="mt-1 flex w-full items-center justify-center gap-1 rounded-xl py-1.5 text-[12px] font-semibold text-faint hover:bg-surface-3 hover:text-text"
           >
             {allRows ? "Hide empty labels" : `Show all ${ROWS.length} labels`}
-            <CaretDown size={12} weight="bold" className={`transition-transform duration-200 ${allRows ? "rotate-180" : ""}`} />
+            <CaretDown size={12} className={`transition-transform duration-200 ${allRows ? "rotate-180" : ""}`} />
           </button>
         )}
       </Section>

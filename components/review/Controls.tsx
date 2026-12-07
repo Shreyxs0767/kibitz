@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowsDownUp, CaretDoubleLeft, CaretDoubleRight, CaretLeft, CaretRight, Pause, Play } from "@phosphor-icons/react";
+import { ArrowDownUp as ArrowsDownUp, ChevronsLeft as CaretDoubleLeft, ChevronsRight as CaretDoubleRight, ChevronLeft as CaretLeft, ChevronRight as CaretRight, Pause, Play } from "lucide-react";
 
 function Btn({
   label,
@@ -48,10 +48,10 @@ export function Controls({
   return (
     <div className="flex items-center gap-1 rounded-[20px] border border-line bg-surface-2 p-1.5 shadow-[inset_0_1px_0_var(--highlight),0_12px_28px_-16px_rgb(0_0_0/0.8)]">
       <Btn label="First move (Home)" onClick={() => onGo(0)} disabled={ply === 0}>
-        <CaretDoubleLeft size={18} weight="bold" />
+        <CaretDoubleLeft size={18} />
       </Btn>
       <Btn label="Previous move (←)" onClick={() => onGo(ply - 1)} disabled={ply === 0}>
-        <CaretLeft size={20} weight="bold" />
+        <CaretLeft size={20} />
       </Btn>
       <button
         onClick={onPlay}
@@ -59,17 +59,17 @@ export function Controls({
         title={playing ? "Pause (Space)" : "Play (Space)"}
         className="btn btn-gold h-11 w-14 shrink-0"
       >
-        {playing ? <Pause size={20} weight="fill" /> : <Play size={20} weight="fill" />}
+        {playing ? <Pause size={20} /> : <Play size={20} />}
       </button>
       <Btn label="Next move (→)" onClick={() => onGo(ply + 1)} disabled={ply === last}>
-        <CaretRight size={20} weight="bold" />
+        <CaretRight size={20} />
       </Btn>
       <Btn label="Last move (End)" onClick={() => onGo(last)} disabled={ply === last}>
-        <CaretDoubleRight size={18} weight="bold" />
+        <CaretDoubleRight size={18} />
       </Btn>
       <span className="mx-0.5 h-6 w-px bg-line-strong" aria-hidden />
       <Btn label="Flip board (F)" onClick={onFlip}>
-        <ArrowsDownUp size={18} weight="bold" />
+        <ArrowsDownUp size={18} />
       </Btn>
       {children}
     </div>

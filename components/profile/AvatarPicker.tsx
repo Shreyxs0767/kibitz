@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, TextAa, UploadSimple, User, X } from "@phosphor-icons/react";
+import { Check, Type as TextAa, Upload as UploadSimple, User, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -67,7 +67,7 @@ export function AvatarArt({ id, size }: { id: string; size: number }) {
       {art.kind === "piece" ? (
         <PieceImg piece={art.piece} size={size * 0.78} />
       ) : (
-        <User size={size * 0.72} weight="fill" className="translate-y-[14%] text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.3)]" />
+        <User size={size * 0.72} className="translate-y-[14%] text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.3)]" />
       )}
     </span>
   );
@@ -133,7 +133,7 @@ export function AvatarPicker({ open, onClose }: { open: boolean; onClose: () => 
                 <p className="mt-1 text-[13.5px] text-muted">A piece, a board or a player. You can change it any time.</p>
               </div>
               <button type="button" onClick={onClose} aria-label="Close" className="pressable grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted hover:bg-surface-2 hover:text-text">
-                <X size={18} weight="bold" />
+                <X size={18} />
               </button>
             </div>
 
@@ -154,7 +154,7 @@ export function AvatarPicker({ open, onClose }: { open: boolean; onClose: () => 
 
             <div className="relative mt-6 flex flex-wrap items-center gap-2 border-t border-line pt-5">
               <label className="btn btn-ghost h-10 cursor-pointer px-4 text-[13.5px] focus-within:ring-2 focus-within:ring-accent">
-                <UploadSimple size={16} weight="bold" />
+                <UploadSimple size={16} />
                 {current === "photo" ? "Change photo" : "Upload a photo"}
                 <input
                   type="file"
@@ -176,7 +176,7 @@ export function AvatarPicker({ open, onClose }: { open: boolean; onClose: () => 
                 aria-pressed={current === "initials"}
                 className={`btn h-10 px-4 text-[13.5px] ${current === "initials" ? "btn-gold" : "btn-ghost"}`}
               >
-                <TextAa size={16} weight="bold" />
+                <TextAa size={16} />
                 Use my initials
               </button>
               {error && (
@@ -210,7 +210,7 @@ function Choice({ label, on, onClick, children }: { label: string; on: boolean; 
       {children}
       {on && (
         <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-[#f1cd76] text-[#1b1406] shadow-[0_2px_6px_rgb(0_0_0/0.4)]">
-          <Check size={11} weight="bold" />
+          <Check size={11} />
         </span>
       )}
     </button>

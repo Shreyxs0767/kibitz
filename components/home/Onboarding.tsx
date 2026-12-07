@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CaretRight, CheckCircle, Globe, Plant, Sword, Trophy } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, ChevronRight as CaretRight, CircleCheck as CheckCircle, Globe, Sprout as Plant, Sword, Trophy } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type ReactNode } from "react";
 import { Coach } from "@/components/review/Coach";
@@ -51,7 +51,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
         <div className="mb-8 flex items-center justify-between">
           {step !== "ask" && step !== "done" ? (
             <button onClick={() => go("ask")} className="pressable grid h-9 w-9 place-items-center rounded-full text-muted hover:bg-surface-2" aria-label="Back">
-              <ArrowLeft size={18} weight="bold" />
+              <ArrowLeft size={18} />
             </button>
           ) : (
             <span className="h-9 w-9" />
@@ -94,8 +94,8 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                   Have you played chess online?
                 </h2>
                 <div className="mt-7 space-y-3">
-                  <Choice icon={<Globe size={22} weight="duotone" />} title="Yes, I have" body="Link your account and we'll turn your real games into training." onClick={() => go("connect")} />
-                  <Choice icon={<Plant size={22} weight="duotone" />} title="No, not yet" body="New to online chess? We'll help you get started." onClick={() => go("level")} />
+                  <Choice icon={<Globe size={22} />} title="Yes, I have" body="Link your account and we'll turn your real games into training." onClick={() => go("connect")} />
+                  <Choice icon={<Plant size={22} />} title="No, not yet" body="New to online chess? We'll help you get started." onClick={() => go("level")} />
                 </div>
               </>
             )}
@@ -109,9 +109,9 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                 </h2>
                 <p className="mt-2 text-[15px] text-muted">We&apos;ll pick the right bot and puzzles for you.</p>
                 <div className="mt-6 space-y-3">
-                  <Choice icon={<Plant size={22} weight="duotone" />} title="I'm just starting" body="I know how the pieces move, or I'm learning." onClick={() => finish({ experience: "new" })} />
-                  <Choice icon={<Sword size={22} weight="duotone" />} title="I play for fun" body="Casual games with friends and family." onClick={() => finish({ experience: "casual" })} />
-                  <Choice icon={<Trophy size={22} weight="duotone" />} title="I play seriously" body="Club, tournaments or lots of study." onClick={() => finish({ experience: "club" })} />
+                  <Choice icon={<Plant size={22} />} title="I'm just starting" body="I know how the pieces move, or I'm learning." onClick={() => finish({ experience: "new" })} />
+                  <Choice icon={<Sword size={22} />} title="I play for fun" body="Casual games with friends and family." onClick={() => finish({ experience: "casual" })} />
+                  <Choice icon={<Trophy size={22} />} title="I play seriously" body="Club, tournaments or lots of study." onClick={() => finish({ experience: "club" })} />
                 </div>
               </>
             )}
@@ -133,7 +133,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                   Everything stays on this device. You can change your linked accounts any time on your profile.
                 </p>
                 <button onClick={onClose} className="btn btn-gold mt-7 h-12 w-full text-[15px]">
-                  Go to my dashboard <ArrowRight size={18} weight="bold" />
+                  Go to my dashboard <ArrowRight size={18} />
                 </button>
               </div>
             )}
@@ -229,7 +229,7 @@ export function Connect({
                       {card.ratings.map((r) => `${r.label} ${r.rating}`).join(" · ") || "No rated games yet"}
                     </p>
                   </div>
-                  <CheckCircle size={22} weight="fill" className="text-[var(--l-best)]" />
+                  <CheckCircle size={22} className="text-[var(--l-best)]" />
                 </div>
               ) : (
                 <div className="flex gap-2">
@@ -257,7 +257,7 @@ export function Connect({
         })}
       </div>
       <button onClick={onDone} disabled={!found.chesscom && !found.lichess} className="btn btn-gold mt-7 h-12 w-full text-[15px]">
-        {doneLabel} <ArrowRight size={18} weight="bold" />
+        {doneLabel} <ArrowRight size={18} />
       </button>
     </>
   );

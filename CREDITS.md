@@ -23,4 +23,4 @@ because it includes the Stockfish chess engine.
 - Coach Kibby's face (in public/coach) is also made with DiceBear Avataaars by Pablo Stanley, free for personal and commercial use. Kibby's voice is the Kokoro-82M model (Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M) run in the browser with kokoro-js (Apache-2.0), Transformers.js (Apache-2.0) and phonemizer (Apache-2.0); the model downloads from Hugging Face on first use.
 
 - **React Bits** — CountUp component (MIT + Commons Clause). https://reactbits.dev
-- **Phosphor Icons** — MIT. https://phosphoricons.com
+- **Lucide** — ISC. https://lucide.dev

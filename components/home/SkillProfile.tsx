@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ChartPolar, Lightning } from "@phosphor-icons/react";
+import { ArrowRight, Radar as ChartPolar, Zap as Lightning } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FeatureIcon } from "@/components/ui/FeatureIcon";
@@ -80,7 +80,7 @@ export function SkillProfile({ fetchMore }: { fetchMore?: FetchMine }) {
           </p>
           {fetchMore && (
             <button type="button" onClick={fillIn} className="btn btn-gold h-10 px-4 text-[13.5px]">
-              <Lightning size={15} weight="fill" /> Fill them in (about {Math.max(1, Math.round((stale * 1.5) / 60))} min)
+              <Lightning size={15} /> Fill them in (about {Math.max(1, Math.round((stale * 1.5) / 60))} min)
             </button>
           )}
         </div>

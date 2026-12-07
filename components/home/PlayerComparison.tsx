@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Sword } from "@phosphor-icons/react";
+import { ArrowRight, Sword } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { FeatureIcon } from "@/components/ui/FeatureIcon";
@@ -142,7 +142,7 @@ export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<
             />
           </label>
           <button type="submit" disabled={!rival.trim() || loading} className="btn btn-gold h-11 px-5 text-[14px]">
-            {loading ? "Comparing…" : "Compare"} {!loading && <ArrowRight size={15} weight="bold" />}
+            {loading ? "Comparing…" : "Compare"} {!loading && <ArrowRight size={15} />}
           </button>
         </div>
         {recent.length > 0 && (

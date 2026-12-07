@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CalendarStar, Crown, Fire, Lightning, LinkSimple, MagnifyingGlass, PuzzlePiece, Robot, Trophy } from "@phosphor-icons/react";
+import { ArrowRight, CalendarDays as CalendarStar, Crown, Flame as Fire, Zap as Lightning, Link as LinkSimple, Search as MagnifyingGlass, Puzzle as PuzzlePiece, Bot as Robot, Trophy } from "lucide-react";
 import { Chess } from "chess.js";
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
@@ -162,9 +162,9 @@ export function HomeDashboard() {
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
-          <StatPill icon={<MagnifyingGlass size={15} weight="bold" />} label="Reviews" value={stats.reviews} />
-          <StatPill icon={<PuzzlePiece size={15} weight="bold" />} label={unrated ? "Starting puzzle rating" : "Puzzle rating"} value={stats.puzzleRating} />
-          <StatPill icon={<Fire size={15} weight="fill" />} label="Streak" value={stats.streak} hot={stats.streak > 2} />
+          <StatPill icon={<MagnifyingGlass size={15} />} label="Reviews" value={stats.reviews} />
+          <StatPill icon={<PuzzlePiece size={15} />} label={unrated ? "Starting puzzle rating" : "Puzzle rating"} value={stats.puzzleRating} />
+          <StatPill icon={<Fire size={15} />} label="Streak" value={stats.streak} hot={stats.streak > 2} />
         </div>
       </motion.header>
 
@@ -186,7 +186,7 @@ export function HomeDashboard() {
                   </p>
                   <div className="mt-auto flex flex-wrap gap-3 pt-7">
                     <Link href="/review" className="btn btn-gold h-12 px-5 text-[15px]">
-                      Review your first game <ArrowRight size={17} weight="bold" />
+                      Review your first game <ArrowRight size={17} />
                     </Link>
                     <button
                       onClick={() => {
@@ -200,7 +200,7 @@ export function HomeDashboard() {
                   </div>
                   {!linked && (
                     <button onClick={() => setReopen(true)} className="mt-4 inline-flex items-center gap-1.5 self-start text-left text-[13.5px] font-semibold text-gold hover:underline">
-                      <LinkSimple size={15} weight="bold" /> Or link Chess.com / Lichess to see your games here
+                      <LinkSimple size={15} /> Or link Chess.com / Lichess to see your games here
                     </button>
                   )}
                 </div>
@@ -245,9 +245,9 @@ export function HomeDashboard() {
               )}
             </div>
             <div className="relative mt-4 grid grid-cols-3 gap-2">
-              <MiniStat icon={<Robot size={15} weight="fill" />} label="Bot wins" value={stats.bot.won} />
-              <MiniStat icon={<PuzzlePiece size={15} weight="fill" />} label="Solved" value={stats.puzzlesSolved} />
-              <MiniStat icon={<Lightning size={15} weight="fill" />} label="Best dash" value={stats.bestDash} />
+              <MiniStat icon={<Robot size={15} />} label="Bot wins" value={stats.bot.won} />
+              <MiniStat icon={<PuzzlePiece size={15} />} label="Solved" value={stats.puzzlesSolved} />
+              <MiniStat icon={<Lightning size={15} />} label="Best dash" value={stats.bestDash} />
             </div>
           </SpotlightCard>
         </motion.div>
@@ -356,7 +356,7 @@ export function HomeDashboard() {
               </div>
             )}
             <span className="relative inline-flex items-center gap-1.5 pt-5 text-[14px] font-semibold text-accent">
-              Train them <ArrowRight size={15} weight="bold" className="transition-transform duration-200 group-hover:translate-x-1" />
+              Train them <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-1" />
             </span>
           </SpotlightCard>
         </motion.div>
@@ -466,7 +466,7 @@ function FeaturedGame({ game, side, onAnalyze }: { game: GameSummary; side: "w" 
 
           <div className="mt-auto flex flex-wrap items-center gap-4 pt-6">
             <button onClick={() => onAnalyze(game)} className="btn btn-gold h-12 px-6 text-[15px]">
-              Analyze this game <ArrowRight size={18} weight="bold" />
+              Analyze this game <ArrowRight size={18} />
             </button>
             <span className="flex items-center gap-2 text-[13px] text-faint">
               <Coach mood="thinking" size={28} />
@@ -547,7 +547,7 @@ function GameCard({
               className="flex h-10 w-full items-center justify-between rounded-xl border border-line bg-surface-2 px-3.5 text-[13.5px] font-semibold transition-colors hover:border-[rgb(220_170_72/0.45)] hover:text-accent active:scale-[0.98]"
             >
               Review this game
-              <ArrowRight size={15} weight="bold" className="transition-transform duration-200 group-hover:translate-x-1" />
+              <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-1" />
             </button>
           </div>
         </div>
@@ -597,7 +597,7 @@ function DailyPuzzleCard() {
       </div>
       <span className="relative mt-auto flex items-center justify-between pt-3 text-[14px] font-semibold text-accent">
         <span className="inline-flex items-center gap-1.5">
-          Solve it <ArrowRight size={15} weight="bold" className="transition-transform duration-200 group-hover:translate-x-1" />
+          Solve it <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-1" />
         </span>
         {puzzle && (
           <span className="flex items-center gap-1.5 text-[12px] font-medium text-muted">
@@ -623,7 +623,7 @@ function BotCard({ bot }: { bot: (typeof BOTS)[number] }) {
         />
         <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[rgb(0_0_0/0.35)] to-transparent" />
         <span className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white backdrop-blur">
-          <Robot size={13} weight="fill" /> Play a bot
+          <Robot size={13} /> Play a bot
         </span>
         <span className="absolute right-4 top-4 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 font-mono text-[12px] font-semibold text-gold backdrop-blur">
           ≈{bot.rating}
@@ -652,7 +652,7 @@ function BotCard({ bot }: { bot: (typeof BOTS)[number] }) {
         </div>
         <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-semibold text-accent">
           {/* "Dr. Okafor", not "Dr." */}
-          Challenge {/\.$/.test(bot.name.split(" ")[0]) ? bot.name : bot.name.split(" ")[0]} <ArrowRight size={15} weight="bold" className="transition-transform duration-200 group-hover:translate-x-1" />
+          Challenge {/\.$/.test(bot.name.split(" ")[0]) ? bot.name : bot.name.split(" ")[0]} <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-1" />
         </span>
       </div>
     </SpotlightCard>
@@ -683,7 +683,7 @@ function RatingRow({ site, label, rating, best = false }: { site: keyof typeof S
     <div className="relative overflow-hidden rounded-2xl bg-surface-2 py-2.5 pl-2.5 pr-4 shadow-[inset_0_1px_0_var(--highlight)]">
       <div className="flex items-center gap-3">
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ color: ink(light, dark), background: `color-mix(in srgb, ${dark} 22%, var(--surface-3))` }}>
-          <Icon size={19} weight="fill" />
+          <Icon size={19} />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[11.5px] text-faint">{site}</p>
@@ -691,7 +691,7 @@ function RatingRow({ site, label, rating, best = false }: { site: keyof typeof S
             {label}
             {best && (
               <span className="inline-flex items-center gap-0.5 rounded-full bg-[rgb(241_205_118/0.14)] px-1.5 py-px text-[10px] font-bold uppercase tracking-[0.06em] text-gold">
-                <Crown size={10} weight="fill" /> Best
+                <Crown size={10} /> Best
               </span>
             )}
           </p>

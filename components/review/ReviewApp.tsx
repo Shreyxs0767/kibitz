@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CheckCircle, Circle, Cpu, Crown, Infinity as Unlimited, Lightbulb } from "@phosphor-icons/react";
+import { ArrowRight, CircleCheck as CheckCircle, Circle, Cpu, Crown, Infinity as Unlimited, Lightbulb } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -122,7 +122,7 @@ export function ReviewApp() {
               <span className="font-semibold text-accent">Shared review.</span> Someone sent you this game. Kibby analysed it on your device.
             </p>
             <Link href="/" className="btn btn-gold h-9 px-4 text-[13px]">
-              Review your own game <ArrowRight size={14} weight="bold" />
+              Review your own game <ArrowRight size={14} />
             </Link>
           </div>
         )}
@@ -146,7 +146,7 @@ export function ReviewApp() {
     <div className="grid w-full items-center gap-12 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16 lg:py-8">
       <div className="min-w-0">
         <p className="rise-in inline-flex items-center gap-1.5 rounded-full bg-[rgb(241_205_118/0.12)] px-3 py-1 text-[12px] font-semibold text-gold shadow-[inset_0_0_0_1px_rgb(241_205_118/0.22)]">
-          <Unlimited size={15} weight="bold" /> Unlimited · No daily cap
+          <Unlimited size={15} /> Unlimited · No daily cap
         </p>
         <h1 className="rise-in mt-4 max-w-[16ch] font-serif text-4xl font-medium leading-[1.05] tracking-tight md:text-[56px]" style={{ animationDelay: "60ms" }}>
           Free Game <em className="text-gold">Review</em>
@@ -214,7 +214,7 @@ export function ReviewApp() {
                 <span className="block text-[13px] text-faint">No game handy?</span>
                 <span className="block text-[14px] font-semibold text-gold">Try a famous game: Morphy&apos;s Opera Game, 1858</span>
               </span>
-              <ArrowRight size={16} weight="bold" className="shrink-0 text-gold transition-transform duration-200 group-hover:translate-x-1" />
+              <ArrowRight size={16} className="shrink-0 text-gold transition-transform duration-200 group-hover:translate-x-1" />
             </button>
           </ImportPanel>
           </div>
@@ -225,7 +225,7 @@ export function ReviewApp() {
         {/* A warm pool of light under the board */}
         <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[12%] -z-10 h-[80%] rounded-full bg-[radial-gradient(closest-side,rgb(241_205_118/0.16),transparent)] blur-2xl" />
         <p className="mb-4 ml-auto flex w-fit items-center gap-2 rounded-full border border-line bg-glass px-3 py-1.5 text-[12px] font-semibold text-muted backdrop-blur-xl">
-          <Cpu size={15} weight="duotone" className="text-gold" /> Stockfish 19 · runs on your device
+          <Cpu size={15} className="text-gold" /> Stockfish 19 · runs on your device
         </p>
         <div className="[perspective:1600px]">
           <div className="transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] [transform:rotateY(-12deg)_rotateX(7deg)] hover:[transform:none] motion-reduce:[transform:none]">
@@ -319,7 +319,7 @@ function Analysing({
           {stages.map(([label, state]) => (
             <li key={label} className={`flex items-center gap-2.5 ${state === "todo" ? "text-faint" : state === "now" ? "font-semibold" : "text-muted"}`}>
               {state === "done" ? (
-                <CheckCircle size={18} weight="fill" className="shrink-0 text-[var(--l-best)]" />
+                <CheckCircle size={18} className="shrink-0 text-[var(--l-best)]" />
               ) : state === "now" ? (
                 <span className="grid h-[18px] w-[18px] shrink-0 place-items-center">
                   <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-accent" />
@@ -333,7 +333,7 @@ function Analysing({
         </ol>
 
         <p key={Math.floor(done / 8)} className="mt-6 flex gap-2.5 rounded-2xl bg-surface-2 p-3.5 text-[13.5px] leading-relaxed text-text/90 animate-[coach-in_200ms_var(--ease-out)]">
-          <Lightbulb size={16} weight="fill" className="mt-0.5 shrink-0 text-gold" />
+          <Lightbulb size={16} className="mt-0.5 shrink-0 text-gold" />
           <span>
             <span className="font-semibold text-gold">Kibby&apos;s tip: </span>
             {KIBBY_TIPS[Math.floor(done / 8) % KIBBY_TIPS.length]}

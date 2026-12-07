@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, ClipboardText, FileArrowUp, LinkSimple, Robot } from "@phosphor-icons/react";
+import { ArrowRight, ClipboardList as ClipboardText, FileUp as FileArrowUp, Link as LinkSimple, Bot as Robot } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Color } from "@/lib/analysis/types";
@@ -131,7 +131,7 @@ export function PgnStart({ id }: { id: string }) {
                     on ? "bg-surface-3 text-text shadow-[inset_0_1px_0_var(--highlight),0_0_0_1px_rgb(241_205_118/0.28)]" : "text-muted hover:text-text"
                   }`}
                 >
-                  <Icon size={17} weight={on ? "fill" : "bold"} className={`hidden min-[400px]:block ${on ? "text-gold" : ""}`} />
+                  <Icon size={17} strokeWidth={on ? 2.5 : 2} className={`hidden min-[400px]:block ${on ? "text-gold" : ""}`} />
                   {t.label}
                 </button>
               );
@@ -164,7 +164,7 @@ export function PgnStart({ id }: { id: string }) {
                 />
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <button type="submit" className="btn btn-gold h-12 flex-1 px-6 text-[16px]">
-                    Review my game <ArrowRight size={18} weight="bold" />
+                    Review my game <ArrowRight size={18} />
                   </button>
                   <button type="button" onClick={() => edit(OPERA_GAME)} className="btn btn-ghost h-12 px-4 text-[14px]">
                     Load example
@@ -180,7 +180,7 @@ export function PgnStart({ id }: { id: string }) {
                   onClick={() => file.current?.click()}
                   className="pressable group flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong bg-surface-2/50 px-4 py-7 text-center hover:border-[rgb(241_205_118/0.5)] hover:bg-surface-2"
                 >
-                  <FileArrowUp size={30} weight="duotone" className="text-gold" />
+                  <FileArrowUp size={30} className="text-gold" />
                   <span className="text-[15px] font-semibold">Choose a .pgn file</span>
                   <span className="text-[13px] text-faint">or drop it on this card. Files with many games let you pick one.</span>
                 </button>
@@ -212,7 +212,7 @@ export function PgnStart({ id }: { id: string }) {
                     onClick={() => router.push(`/review?from=${from}`)}
                     className="pressable flex items-center gap-3 rounded-2xl bg-surface-2 p-3 text-left hover:bg-surface-3 sm:flex-col sm:items-start"
                   >
-                    <Icon size={22} weight="fill" className="text-gold" />
+                    <Icon size={22} className="text-gold" />
                     <span>
                       <span className="block text-[14px] font-semibold">{name}</span>
                       <span className="block text-[12.5px] text-faint">{hint}</span>

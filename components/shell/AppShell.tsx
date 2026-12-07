@@ -1,6 +1,6 @@
 "use client";
 
-import { CaretRight, Fire, MagnifyingGlass, PencilSimple, PuzzlePiece, UserCircle } from "@phosphor-icons/react";
+import { ChevronRight as CaretRight, Flame as Fire, Search as MagnifyingGlass, Pencil as PencilSimple, Puzzle as PuzzlePiece, CircleUser as UserCircle } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -9,7 +9,7 @@ import { Wordmark } from "@/components/Logo";
 import { SoundToggle } from "@/components/SoundToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { AvatarArt, AvatarPicker, AVATARS } from "@/components/profile/AvatarPicker";
-import { ink, TONES } from "@/components/ui/FeatureIcon";
+import { tile } from "@/components/ui/FeatureIcon";
 import { startCloudSync } from "@/lib/cloud";
 import { useProfile, useStats } from "@/lib/profile";
 import { play, warmSounds } from "@/lib/sound";
@@ -59,7 +59,7 @@ export function Avatar({ name, size = 36, photo, avatar }: { name?: string; size
         width: size,
         height: size,
         fontSize: size * 0.36,
-        background: "linear-gradient(140deg, #f3d488, #c9922f 55%, #3f9459)",
+        background: "linear-gradient(140deg, #f3d488, #c9922f 55%, #8a6118)",
       }}
     >
       {initials}
@@ -82,7 +82,7 @@ function AvatarButton({ name, size, onClick, className = "" }: { name: string; s
         <Avatar name={name} photo={profile.photo} avatar={profile.avatar} size={size} />
       </GoldRing>
       <span className="absolute -bottom-1 -right-1 grid h-[18px] w-[18px] scale-90 place-items-center rounded-full bg-[#f1cd76] text-[#1b1406] opacity-0 shadow-[0_2px_6px_rgb(0_0_0/0.45)] ring-2 ring-[var(--surface)] transition-[opacity,transform] duration-150 group-hover/avatar:scale-100 group-hover/avatar:opacity-100 group-focus-visible/avatar:scale-100 group-focus-visible/avatar:opacity-100">
-        <PencilSimple size={10} weight="bold" />
+        <PencilSimple size={10} />
       </span>
     </button>
   );
@@ -113,7 +113,7 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
       className={`sticky top-0 z-30 hidden h-dvh w-[78px] shrink-0 flex-col border-r border-line px-3 py-5 md:flex ${wide}`}
       style={{
         background:
-          "linear-gradient(180deg, rgb(220 170 72 / 0.05), transparent 30%), linear-gradient(0deg, rgb(63 148 89 / 0.06), transparent 40%), var(--sidebar)",
+          "var(--sidebar)",
       }}
       aria-label="Main"
     >
@@ -149,9 +149,8 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
 
       <LayoutGroup id="sidebar">
         <nav className="flex flex-col gap-1">
-          {NAV.map(({ href, label: text, icon: Icon, tone, hint }) => {
+          {NAV.map(({ href, label: text, icon: Icon, hint }) => {
             const active = isActive(pathname, href);
-            const [light, dark] = TONES[tone];
             return (
               <Link
                 key={href}
@@ -168,29 +167,19 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
                     transition={pill}
                     className="absolute inset-0 rounded-2xl border border-line"
                     style={{
-                      background: `linear-gradient(100deg, color-mix(in srgb, ${dark} 20%, transparent), transparent 75%), var(--surface)`,
+                      background: "var(--surface)",
                       boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.05), 0 12px 28px -16px rgb(0 0 0 / 0.8)",
                     }}
                   />
                 )}
                 {/* The icon sits on its own little tile: glossy and coloured when you're on that page */}
                 <span
-                  className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[12px] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]"
-                  style={
-                    active
-                      ? {
-                          background: `linear-gradient(155deg, ${light}, ${dark} 80%)`,
-                          boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 -3px 6px rgb(0 0 0 / 0.2), 0 8px 18px -8px ${dark}`,
-                          color: "#fff",
-                        }
-                      : { background: "var(--surface-2)", boxShadow: "inset 0 0 0 1px var(--line)", color: ink(light, dark) }
-                  }
+                  className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-[12px] transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                  style={tile(active)}
                 >
-                  {active && <span className="absolute inset-x-[8%] top-[5%] h-[45%] rounded-[9px] bg-gradient-to-b from-white/40 to-white/0" />}
                   <Icon
-                    size={21}
-                    weight={active ? "fill" : "duotone"}
-                    className={`relative shrink-0 ${active ? "drop-shadow-[0_1px_2px_rgb(0_0_0/0.3)]" : "opacity-85"}`}
+                    size={21} strokeWidth={active ? 2.5 : 2}
+                    className="relative shrink-0"
                   />
                 </span>
                 {/* wrapper keeps the label above the pill: not-sr-only resets position to static */}
@@ -225,7 +214,7 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
             aria-label="Your profile"
             title="Your profile"
           >
-            <UserCircle size={19} weight="bold" />
+            <UserCircle size={19} />
           </Link>
         </div>
         <AvatarButton name={name} size={34} onClick={openPicker} className="relative self-center" />
@@ -246,16 +235,16 @@ function Sidebar({ pathname, rail }: { pathname: string; rail: boolean }) {
             <span className="min-w-0 flex-1">
               <span className="block truncate font-serif text-[17px] font-medium leading-tight">{name}</span>
               <span className="mt-0.5 flex items-center gap-1 whitespace-nowrap text-[12px] text-muted" title="Your puzzle rating">
-                <PuzzlePiece size={13} weight="fill" className="text-accent" />
+                <PuzzlePiece size={13} className="text-accent" />
                 Puzzles <span className="font-mono font-semibold text-text">{stats.puzzleRating}</span>
               </span>
             </span>
-            <CaretRight size={14} weight="bold" className="shrink-0 text-faint transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-text" />
+            <CaretRight size={14} className="shrink-0 text-faint transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-text" />
           </Link>
           <AvatarButton name={name} size={40} onClick={openPicker} className="absolute left-[14px] top-[14px]" />
           <div className="relative mt-1 flex items-center justify-between border-t border-line px-2 pt-1">
             <span className="flex items-center gap-1 text-[12px] text-muted" title="Puzzles solved in a row">
-              <Fire size={14} weight="fill" className={stats.streak ? "text-ember" : "text-faint"} />
+              <Fire size={14} className={stats.streak ? "text-ember" : "text-faint"} />
               <span className="font-mono font-semibold text-text">{stats.streak}</span> streak
             </span>
             <span className="flex">
@@ -290,7 +279,7 @@ function MobileTopBar() {
           aria-label="Your profile"
           className={`pressable grid h-9 w-9 place-items-center rounded-full hover:text-text ${isActive(pathname, "/profile") ? "bg-surface-2 text-text" : "text-muted"}`}
         >
-          <UserCircle size={19} weight="bold" />
+          <UserCircle size={19} />
         </Link>
         <AvatarButton
           name={profile.displayName || profile.chesscom || profile.lichess || "Guest"}
@@ -333,7 +322,7 @@ function MobileTabs({ pathname }: { pathname: string }) {
                   style={{ background: "linear-gradient(180deg, rgb(220 170 72 / 0.16), rgb(220 170 72 / 0.04))" }}
                 />
               )}
-              <Icon size={22} weight={active ? "fill" : "duotone"} className="relative" />
+              <Icon size={22} strokeWidth={active ? 2.5 : 2} className="relative" />
               <span className="relative">{label}</span>
             </Link>
           );

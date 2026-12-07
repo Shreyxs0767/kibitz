@@ -1,13 +1,11 @@
-/** Kibitz's own pawn, drawn to match the Phosphor icons beside it (256 grid, 16px stroke). */
-export function PawnIcon({ size = 24, weight = "duotone", className }: { size?: number; weight?: "fill" | "duotone"; className?: string }) {
-  const solid = weight === "fill";
+/** Kibitz's own pawn, drawn as a line icon to match Lucide (256 grid; strokeWidth is in Lucide's 24-unit scale). */
+export function PawnIcon({ size = 24, strokeWidth = 2, className }: { size?: number; strokeWidth?: number; className?: string }) {
   return (
     <svg width={size} height={size} viewBox="0 0 256 256" className={className} aria-hidden>
       <g
-        fill="currentColor"
-        fillOpacity={solid ? 1 : 0.2}
+        fill="none"
         stroke="currentColor"
-        strokeWidth={solid ? 8 : 16}
+        strokeWidth={(strokeWidth * 256) / 24}
         strokeLinejoin="round"
       >
         <PawnShape />
@@ -43,7 +41,7 @@ export function PawnPairIcon({ size = 24, className }: { size?: number; classNam
 }
 
 /** A knight silhouette cut from the board's own knight (cburnett set, CC BY-SA), drawn in the current colour. */
-export function KnightGlyph({ size = 24, className = "" }: { size?: number; weight?: string; className?: string }) {
+export function KnightGlyph({ size = 24, className = "" }: { size?: number; strokeWidth?: number; className?: string }) {
   return (
     <span
       aria-hidden

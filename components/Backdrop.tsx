@@ -1,5 +1,5 @@
 /**
- * Fixed decorative background: a soft gold and felt-green glow and fine grain.
+ * Fixed decorative background: a soft gold glow and fine grain.
  * Sits behind everything and never scrolls or takes clicks.
  */
 export function Backdrop() {
@@ -11,7 +11,7 @@ export function Backdrop() {
       />
       <div
         className="drift-slow absolute -bottom-[30%] -right-[10%] h-[70vh] w-[60vw] rounded-full opacity-50 blur-[120px]"
-        style={{ background: "radial-gradient(closest-side, var(--primary-soft), transparent)" }}
+        style={{ background: "radial-gradient(closest-side, rgb(255 255 255 / 0.05), transparent)" }}
       />
       {/* Faint chessboard grid, fading out towards the edges */}
       <div

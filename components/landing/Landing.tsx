@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CaretDown, ChalkboardTeacher, Check, ClipboardText, Cpu, Lightning, MagnifyingGlass, PuzzlePiece, Robot, ShieldCheck, X } from "@phosphor-icons/react";
+import { ArrowRight, ChevronDown as CaretDown, Presentation as ChalkboardTeacher, Check, ClipboardList as ClipboardText, Cpu, Zap as Lightning, Search as MagnifyingGlass, Puzzle as PuzzlePiece, Bot as Robot, ShieldCheck, X } from "lucide-react";
 import { motion, useInView, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -67,7 +67,7 @@ export function Landing() {
             </p>
             <div className="mt-9 flex flex-wrap gap-4">
               <Link href="/review" className="btn btn-gold h-[52px] px-7 text-[16px]">
-                Review a game <ArrowRight size={18} weight="bold" />
+                Review a game <ArrowRight size={18} />
               </Link>
             </div>
             <p className="mt-14 flex items-center gap-2 text-[13px] text-faint">
@@ -138,7 +138,7 @@ export function Landing() {
               </p>
             </div>
             <Link href="/review" className="btn btn-primary mt-8 h-[52px] px-7 text-[16px]">
-              Try it on your game <ArrowRight size={18} weight="bold" />
+              Try it on your game <ArrowRight size={18} />
             </Link>
           </Beat>
         </div>
@@ -207,7 +207,7 @@ function HowItWorks() {
           <li key={title} className="glass rounded-3xl p-6">
             <div className="flex items-center gap-3">
               <span className="grid h-11 w-11 place-items-center rounded-2xl bg-surface-3 text-gold">
-                <Icon size={22} weight="duotone" />
+                <Icon size={22} />
               </span>
               <span className="font-mono text-[13px] text-faint">Step {i + 1}</span>
             </div>
@@ -237,7 +237,7 @@ function Imports() {
             <h3 className="text-[20px] font-semibold">{name}</h3>
             <p className="mt-2 text-[15px] leading-relaxed text-muted">{text}</p>
             <Link href={href} className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-[14px] font-semibold text-accent hover:underline">
-              {link} <ArrowRight size={14} weight="bold" />
+              {link} <ArrowRight size={14} />
             </Link>
           </div>
         ))}
@@ -317,9 +317,9 @@ export function LandingNav() {
           })}
         </div>
         <Link href="/review" className="btn btn-gold group h-10 px-4 text-[14px]">
-          <MagnifyingGlass size={16} weight="bold" />
+          <MagnifyingGlass size={16} />
           Review a game
-          <ArrowRight size={15} weight="bold" className="transition-transform duration-200 group-hover:translate-x-0.5" />
+          <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" />
         </Link>
       </nav>
     </header>
@@ -355,7 +355,7 @@ function Features() {
                 turned. As many games as you like.
               </p>
               <span className="mt-auto inline-flex items-center gap-2 pt-6 text-[15px] font-semibold text-accent">
-                Review a game <ArrowRight size={16} weight="bold" />
+                Review a game <ArrowRight size={16} />
               </span>
             </div>
             <div className="pointer-events-none mx-auto w-full max-w-[300px] shrink-0 pb-4 pl-4">
@@ -465,10 +465,10 @@ function Compare() {
             <div key={what} className="grid grid-cols-[1.2fr_1fr_1fr] items-center gap-3 border-b border-line px-5 py-4 text-[14px] last:border-b-0">
               <span className="text-muted">{what}</span>
               <span className="flex items-center gap-2 font-semibold">
-                <Check size={16} weight="bold" className="shrink-0 text-[var(--l-best)]" /> {us}
+                <Check size={16} className="shrink-0 text-[var(--l-best)]" /> {us}
               </span>
               <span className="flex items-center gap-2 text-faint">
-                <X size={14} weight="bold" className="shrink-0" /> {them}
+                <X size={14} className="shrink-0" /> {them}
               </span>
             </div>
           ))}
@@ -488,7 +488,7 @@ function Faq() {
           <details key={q} className="group px-6 [&_summary::-webkit-details-marker]:hidden">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-[16px] font-semibold">
               {q}
-              <CaretDown size={18} weight="bold" className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" />
+              <CaretDown size={18} className="shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" />
             </summary>
             <p className="-mt-1 pb-5 text-[15px] leading-relaxed text-muted">{a}</p>
           </details>
@@ -507,7 +507,7 @@ function FinalCta() {
         className="relative overflow-hidden rounded-[34px] border border-[rgb(220_170_72/0.25)] px-8 py-16 md:px-16 md:py-20"
         style={{
           background:
-            "radial-gradient(ellipse 60% 90% at 85% 10%, rgb(220 170 72 / 0.2), transparent 60%), radial-gradient(ellipse 50% 80% at 10% 100%, rgb(63 148 89 / 0.25), transparent 60%), var(--surface)",
+            "radial-gradient(ellipse 60% 90% at 85% 10%, rgb(220 170 72 / 0.2), transparent 60%), radial-gradient(ellipse 50% 80% at 10% 100%, rgb(255 255 255 / 0.05), transparent 60%), var(--surface)",
         }}
       >
         <div className="grid items-center gap-10 md:grid-cols-[1fr_auto]">

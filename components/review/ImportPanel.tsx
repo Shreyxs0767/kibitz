@@ -1,12 +1,12 @@
 "use client";
 
-import { ArrowRight, FileArrowUp, FileText, LinkSimple, Robot, User } from "@phosphor-icons/react";
+import { ArrowRight, FileUp as FileArrowUp, FileText, Link as LinkSimple, Bot as Robot, User } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentType } from "react";
 import { BotAvatar } from "@/components/play/BotAvatar";
 import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
-import { ink, TONES, type Tone } from "@/components/ui/FeatureIcon";
+import { ink, tile, TONES, type Tone } from "@/components/ui/FeatureIcon";
 import { BOTS } from "@/lib/engine/bots";
 import type { Color } from "@/lib/analysis/types";
 import { chessComPager, type GamePager } from "@/lib/import/chesscom";
@@ -20,7 +20,7 @@ import { GameConfirm } from "./GameConfirm";
 import { GameList, GameListSkeleton } from "./GameList";
 
 type Tab = "pgn" | "upload" | "chesscom" | "lichess" | "bots";
-type Glyph = ComponentType<{ size?: number; weight?: "fill"; className?: string }>;
+type Glyph = ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
 const TABS: { id: Tab; label: string; icon: Glyph; tone: Tone }[] = [
   { id: "pgn", label: "Paste PGN", icon: FileText, tone: "gold" },
   { id: "upload", label: "Upload PGN", icon: FileArrowUp, tone: "teal" },
@@ -279,14 +279,10 @@ export function ImportPanel({
                 )}
                 <span
                   aria-hidden
-                  className="relative grid h-9 w-9 place-items-center rounded-[11px] transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:rotate-[-6deg]"
-                  style={
-                    on
-                      ? { background: `linear-gradient(155deg, ${light}, ${dark} 80%)`, boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.5), 0 8px 16px -8px ${dark}` }
-                      : { background: "var(--surface-3)", color: ink(light, dark) }
-                  }
+                  className="relative grid h-9 w-9 place-items-center rounded-[11px] transition-transform duration-300"
+                  style={on ? tile(true) : { ...tile(false), color: ink(light, dark) }}
                 >
-                  <Icon size={19} weight="fill" className={on ? "text-white drop-shadow-[0_1px_1px_rgb(0_0_0/0.3)]" : ""} />
+                  <Icon size={19} />
                 </span>
                 <span className="relative text-center leading-tight">{t.label}</span>
               </button>
@@ -313,7 +309,7 @@ export function ImportPanel({
             </label>
             <div className="flex gap-2">
               <span className="relative flex-1">
-              <User size={18} weight="bold" className={fieldIcon} />
+              <User size={18} className={fieldIcon} />
               <input
                 ref={ccInput}
                 id="cc-name"
@@ -342,7 +338,7 @@ export function ImportPanel({
             </label>
             <div className="flex gap-2">
               <span className="relative flex-1">
-              <LinkSimple size={18} weight="bold" className={fieldIcon} />
+              <LinkSimple size={18} className={fieldIcon} />
               <input
                 ref={liInput}
                 id="li-name"
@@ -384,7 +380,7 @@ export function ImportPanel({
                 Games you finish against a bot on the Play page are saved here, ready to review.
               </p>
               <Link href="/play" className="btn btn-ghost mt-4 h-10 px-4 text-[14px]">
-                Play a bot <ArrowRight size={15} weight="bold" />
+                Play a bot <ArrowRight size={15} />
               </Link>
             </div>
           ))}
@@ -415,7 +411,7 @@ export function ImportPanel({
             />
             <div className="flex flex-wrap gap-2 pt-1">
               <button type="submit" disabled={!pgn.trim()} className={primaryClass}>
-                Review game <ArrowRight size={17} weight="bold" />
+                Review game <ArrowRight size={17} />
               </button>
             </div>
           </form>
@@ -428,7 +424,7 @@ export function ImportPanel({
               onClick={() => fileInput.current?.click()}
               className="pressable group flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong bg-surface-2/50 px-4 py-8 text-center hover:border-[rgb(241_205_118/0.5)] hover:bg-surface-2"
             >
-              <FileArrowUp size={32} weight="duotone" className="text-gold transition-transform duration-300 group-hover:-translate-y-0.5" />
+              <FileArrowUp size={32} className="text-gold transition-transform duration-300 group-hover:-translate-y-0.5" />
               <span className="text-[15px] font-semibold">Choose a .pgn file</span>
               <span className="text-[13px] text-faint">Or drop it anywhere on this card. Files with many games let you pick one.</span>
             </button>

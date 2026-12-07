@@ -1,6 +1,6 @@
 "use client";
 
-import { Info } from "@phosphor-icons/react";
+import { Info } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { convertRating, poolRange, POOLS, SOURCE, type Pool } from "@/lib/learn/ratings";
@@ -103,7 +103,7 @@ export function RatingConverter() {
       </div>
 
       <p className="flex gap-2 rounded-2xl bg-surface-2 p-4 text-[13.5px] leading-relaxed text-muted">
-        <Info size={18} weight="duotone" className="mt-0.5 shrink-0 text-gold" />
+        <Info size={18} className="mt-0.5 shrink-0 text-gold" />
         <span>
           Based on the{" "}
           <a href={SOURCE.url} target="_blank" rel="noreferrer" className="font-semibold text-text underline decoration-line-strong underline-offset-2 hover:decoration-gold">

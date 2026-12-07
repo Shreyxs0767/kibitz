@@ -1,27 +1,11 @@
 "use client";
 
-import {
-  ArrowDown,
-  ArrowRight,
-  ArrowUp,
-  ArrowsLeftRight,
-  BookOpen,
-  CalendarStar,
-  Crown,
-  House,
-  Lightning,
-  MagnifyingGlass,
-  Notebook,
-  PuzzlePiece,
-  Shuffle,
-  Timer,
-  UserCircle,
-} from "@phosphor-icons/react";
+import { ArrowDown, ArrowRight, ArrowUp, ArrowLeftRight as ArrowsLeftRight, BookOpen, CalendarDays as CalendarStar, Crown, House, Zap as Lightning, Search as MagnifyingGlass, NotebookPen as Notebook, Puzzle as PuzzlePiece, Shuffle, Timer, CircleUser as UserCircle } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ComponentType } from "react";
 import { BotAvatar } from "@/components/play/BotAvatar";
-import { ink, TONES, type Tone } from "@/components/ui/FeatureIcon";
+import { ink, tile, TONES, type Tone } from "@/components/ui/FeatureIcon";
 import { BOTS, type Bot } from "@/lib/engine/bots";
 import { GLOSSARY } from "@/lib/learn/glossary";
 import { THEMES } from "@/lib/puzzles/lichess";
@@ -33,7 +17,7 @@ interface Item {
   hint: string;
   href: string;
   bot?: Bot;
-  icon?: ComponentType<{ size?: number; weight?: "fill"; className?: string }>;
+  icon?: ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
   tone?: Tone;
 }
 
@@ -151,7 +135,7 @@ export function QuickSearch() {
           >
             <span aria-hidden className="absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[rgb(241_205_118/0.5)] to-transparent" />
             <label className="flex h-16 items-center gap-3 border-b border-line px-5">
-              <MagnifyingGlass size={20} weight="bold" className="shrink-0 text-gold" />
+              <MagnifyingGlass size={20} className="shrink-0 text-gold" />
               <input
                 autoFocus
                 value={query}
@@ -197,7 +181,7 @@ export function QuickSearch() {
                       <span className="block truncate text-[14.5px] font-medium">{item.label}</span>
                       <span className="block truncate text-[12.5px] text-muted">{item.hint}</span>
                     </span>
-                    {i === index && <ArrowRight size={15} weight="bold" className="relative z-[1] shrink-0 text-gold" />}
+                    {i === index && <ArrowRight size={15} className="relative z-[1] shrink-0 text-gold" />}
                   </button>
                 </div>
               ))}
@@ -205,10 +189,10 @@ export function QuickSearch() {
             <div className="hidden items-center gap-4 border-t border-line px-5 py-2.5 text-[12px] text-faint sm:flex">
               <span className="flex items-center gap-1.5">
                 <Key>
-                  <ArrowUp size={11} weight="bold" />
+                  <ArrowUp size={11} />
                 </Key>
                 <Key>
-                  <ArrowDown size={11} weight="bold" />
+                  <ArrowDown size={11} />
                 </Key>
                 to move
               </span>
@@ -238,13 +222,9 @@ function Tile({ item, on }: { item: Item; on: boolean }) {
     <span
       aria-hidden
       className="relative z-[1] grid h-9 w-9 shrink-0 place-items-center rounded-[11px]"
-      style={
-        on
-          ? { background: `linear-gradient(155deg, ${light}, ${dark} 80%)`, boxShadow: `inset 0 1px 0 rgb(255 255 255 / 0.5), 0 8px 16px -8px ${dark}` }
-          : { background: "var(--surface-2)", color: ink(light, dark) }
-      }
+      style={on ? tile(true) : { ...tile(false), color: ink(light, dark) }}
     >
-      <Icon size={18} weight="fill" className={on ? "text-white drop-shadow-[0_1px_1px_rgb(0_0_0/0.3)]" : ""} />
+      <Icon size={18} />
     </span>
   );
 }

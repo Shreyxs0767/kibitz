@@ -1,19 +1,6 @@
 "use client";
 
-import {
-  ArrowCounterClockwise,
-  ArrowRight,
-  ArrowsDownUp,
-  CaretDoubleLeft,
-  CaretDoubleRight,
-  CaretLeft,
-  CaretRight,
-  Check,
-  Cube,
-  Flag,
-  Robot,
-  Shuffle,
-} from "@phosphor-icons/react";
+import { RotateCcw as ArrowCounterClockwise, ArrowRight, ArrowDownUp as ArrowsDownUp, ChevronsLeft as CaretDoubleLeft, ChevronsRight as CaretDoubleRight, ChevronLeft as CaretLeft, ChevronRight as CaretRight, Check, Box as Cube, Flag, Bot as Robot, Shuffle } from "lucide-react";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -126,7 +113,7 @@ function Setup({
           <div className="mt-6 inline-flex rounded-2xl border border-line bg-surface-2 p-1" role="tablist">
             {(
               [
-                { id: "bot", label: "Computer", icon: <Robot size={17} weight="duotone" /> },
+                { id: "bot", label: "Computer", icon: <Robot size={17} /> },
                 { id: "pass", label: "Pass & play", icon: <PawnPairIcon size={19} /> },
               ] as const
             ).map((m) => (
@@ -209,7 +196,7 @@ function Setup({
                             <span className="flex items-center gap-2">
                               <span className="truncate text-[15px] font-semibold">{b.name}</span>
                               <span className="shrink-0 rounded-full bg-[rgb(0_0_0/0.25)] px-2 py-0.5 font-mono text-[11.5px] tabular-nums text-gold">{b.rating}</span>
-                              {on && <Check size={15} weight="bold" className="ml-auto shrink-0 text-accent" />}
+                              {on && <Check size={15} className="ml-auto shrink-0 text-accent" />}
                             </span>
                             <span className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-muted">{b.blurb}</span>
                             {/* Strength, out of full engine strength */}
@@ -384,7 +371,7 @@ function Setup({
                   {(
                     [
                       { id: "w", label: "White", icon: <span className="h-3.5 w-3.5 rounded-full border border-line-strong bg-[#f4f1ea]" /> },
-                      { id: "random", label: "Random", icon: <Shuffle size={15} weight="bold" /> },
+                      { id: "random", label: "Random", icon: <Shuffle size={15} /> },
                       { id: "b", label: "Black", icon: <span className="h-3.5 w-3.5 rounded-full border border-line-strong bg-[#1d1f22]" /> },
                     ] as const
                   ).map((o) => (
@@ -429,7 +416,7 @@ function Setup({
           )}
 
           <button onClick={onStart} className="btn btn-gold mt-6 h-13 w-full py-3.5 text-[16px]">
-            {mode === "bot" ? `Play ${bot.name.split(" ").at(-1)}` : "Start the game"} <ArrowRight size={18} weight="bold" />
+            {mode === "bot" ? `Play ${bot.name.split(" ").at(-1)}` : "Start the game"} <ArrowRight size={18} />
           </button>
 
           {mode === "bot" && (
@@ -723,7 +710,7 @@ function Game({
                   {resultTag.replace("1/2-1/2", "½–½")} {result.reason}
                 </p>
                 <button onClick={review} className="btn btn-gold mt-6 h-12 w-full text-[15px]">
-                  Review this game <ArrowRight size={17} weight="bold" />
+                  Review this game <ArrowRight size={17} />
                 </button>
                 <div className="mt-3 grid grid-cols-2 gap-2">
                   <button onClick={onRematch} className="btn btn-ghost h-11 text-[14px]">
@@ -786,7 +773,7 @@ function Game({
                 title={label}
                 className="pressable grid h-10 place-items-center rounded-xl bg-surface-2 text-muted hover:bg-surface-3 hover:text-text disabled:pointer-events-none disabled:opacity-35"
               >
-                <Icon size={17} weight="bold" />
+                <Icon size={17} />
               </button>
             ))}
           </div>
@@ -798,13 +785,13 @@ function Game({
 
           <div className="grid grid-cols-4 gap-1.5">
             <Tool label="Take back" onClick={takeback} disabled={!!result || game.history.length < (vsBot && user === "b" ? 2 : 1)}>
-              <ArrowCounterClockwise size={18} weight="bold" />
+              <ArrowCounterClockwise size={18} />
             </Tool>
             <Tool label="Flip" onClick={() => setFlip((v) => !v)}>
-              <ArrowsDownUp size={18} weight="bold" />
+              <ArrowsDownUp size={18} />
             </Tool>
             <Tool label="3D" onClick={() => setTilt((v) => !v)} active={tilt}>
-              <Cube size={18} weight={tilt ? "fill" : "bold"} />
+              <Cube size={18} strokeWidth={tilt ? 2.5 : 2} />
             </Tool>
             <Tool
               label={result ? "New" : "Resign"}
@@ -815,12 +802,12 @@ function Game({
               }}
               danger={!result}
             >
-              <Flag size={18} weight="bold" />
+              <Flag size={18} />
             </Tool>
           </div>
           {result && (
             <button onClick={review} className="btn btn-gold h-11 w-full text-[14px]">
-              Review this game <ArrowRight size={16} weight="bold" />
+              Review this game <ArrowRight size={16} />
             </button>
           )}
         </div>

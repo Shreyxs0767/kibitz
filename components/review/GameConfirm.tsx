@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, CheckCircle } from "@phosphor-icons/react";
+import { ArrowLeft, ArrowRight, CircleCheck as CheckCircle } from "lucide-react";
 import { useState } from "react";
 import type { Color } from "@/lib/analysis/types";
 import type { GameFacts } from "@/lib/import/pgnCheck";
@@ -25,7 +25,7 @@ export function GameConfirm({ facts, onAnalyze, onBack }: { facts: GameFacts; on
       <div className="flex items-center justify-between gap-3">
         <p className="font-serif text-[22px] font-medium leading-tight">Game detected</p>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--l-best)_14%,transparent)] px-2.5 py-1 text-[12.5px] font-semibold text-[var(--l-best)]">
-          <CheckCircle size={15} weight="fill" /> Valid PGN
+          <CheckCircle size={15} /> Valid PGN
         </span>
       </div>
       {facts.event && <p className="-mt-2 truncate text-[13px] text-faint">{facts.event}</p>}
@@ -50,10 +50,10 @@ export function GameConfirm({ facts, onAnalyze, onBack }: { facts: GameFacts; on
 
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => onAnalyze(me)} className="btn btn-gold h-12 flex-1 px-5 text-[15px]" autoFocus>
-          Analyze this game <ArrowRight size={17} weight="bold" />
+          Analyze this game <ArrowRight size={17} />
         </button>
         <button type="button" onClick={onBack} className="btn btn-ghost h-12 px-4 text-[14px]">
-          <ArrowLeft size={15} weight="bold" /> Change game
+          <ArrowLeft size={15} /> Change game
         </button>
       </div>
     </div>

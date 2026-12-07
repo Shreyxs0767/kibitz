@@ -7,25 +7,25 @@
   /* Gold for highlighted words and numbers; deepens to amber in light mode so it stays readable */
   --gold: #f1cd76;
   --ember: #f0a07a;
-  /* Surfaces: charcoal with a hint of felt green, never pure black */
-  --bg: #0b0e0c;
-  --surface: #121713;
-  --surface-2: #19201a;
-  --surface-3: #222a23;
-  --glass: rgb(18 23 19 / 0.72);
-  --line: rgb(236 245 232 / 0.07);
-  --line-strong: rgb(236 245 232 / 0.12);
-  --highlight: rgb(255 255 255 / 0.06); /* top inner edge on cards */
-  --text: #ecefe8;
-  --muted: #95a196;
-  --faint: #838f85;
-  --shadow: 0 1px 0 var(--highlight) inset, 0 24px 48px -24px rgb(0 0 0 / 0.75);
+  /* Surfaces: neutral near-black, never pure black */
+  --bg: #09090a;
+  --surface: #111113;
+  --surface-2: #18181b;
+  --surface-3: #212124;
+  --glass: rgb(17 17 19 / 0.76);
+  --line: rgb(255 255 255 / 0.07);
+  --line-strong: rgb(255 255 255 / 0.12);
+  --highlight: rgb(255 255 255 / 0.05); /* top inner edge on cards */
+  --text: #ededef;
+  --muted: #a1a1aa;
+  --faint: #8b8b94;
+  --shadow: 0 1px 0 var(--highlight) inset, 0 16px 32px -20px rgb(0 0 0 / 0.7);
 
-  /* Felt green for actions, gold for highlights */
-  --primary: #3f9459;
-  --primary-hover: #48a364;
-  --primary-ink: #ffffff;
-  --primary-soft: rgb(63 148 89 / 0.16);
+  /* Gold is the one accent: actions and highlights */
+  --primary: #e2b456;
+  --primary-hover: #ecc26c;
+  --primary-ink: #1a1405;
+  --primary-soft: rgb(226 180 86 / 0.13);
   --accent: #dcaa48;
   --accent-soft: rgb(220 170 72 / 0.14);
   --accent-ink: #1b1406;
@@ -34,7 +34,7 @@
   --sq-light: #dfe3d4;
   --sq-dark: #5e8b74;
   --sq-highlight: rgb(236 196 86 / 0.55);
-  --board-frame: linear-gradient(160deg, #3a4a3f, #161d18);
+  --board-frame: linear-gradient(160deg, #2c2c30, #131315);
 
   /* Eval */
   --eval-white: #f1f3ee;
@@ -53,7 +53,7 @@
   --l-blunder: #dc434c;
   --l-forced: #8b93a1;
 
-  --sidebar: #0e120f;
+  --sidebar: #0c0c0d;
 
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
@@ -61,29 +61,30 @@
   color-scheme: dark;
 }
 
-/* Light mode: warm paper */
+/* Light mode: clean neutral white */
 .light {
-  --bg: #f2ede4;
-  --surface: #fbf8f2;
-  --surface-2: #f1ebe0;
-  --surface-3: #e6ddcf;
-  --glass: rgb(251 248 242 / 0.8);
-  --line: rgb(60 45 25 / 0.08);
-  --line-strong: rgb(60 45 25 / 0.15);
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --surface-2: #f4f4f5;
+  --surface-3: #e9e9ec;
+  --glass: rgb(255 255 255 / 0.82);
+  --line: rgb(0 0 0 / 0.08);
+  --line-strong: rgb(0 0 0 / 0.14);
   --highlight: rgb(255 255 255 / 0.9);
-  --text: #2a241c;
-  --muted: #6b6152;
-  --faint: #716656;
-  --shadow: 0 1px 0 var(--highlight) inset, 0 18px 40px -24px rgb(70 50 20 / 0.28);
-  --primary: #2f7a47;
-  --primary-hover: #348750;
-  --primary-soft: rgb(47 122 71 / 0.12);
+  --text: #18181b;
+  --muted: #52525b;
+  --faint: #64646c;
+  --shadow: 0 1px 0 var(--highlight) inset, 0 12px 28px -20px rgb(0 0 0 / 0.22);
+  --primary: #8a6118;
+  --primary-hover: #7a5514;
+  --primary-ink: #ffffff;
+  --primary-soft: rgb(138 97 24 / 0.11);
   --accent: #8a6118;
   --accent-soft: rgb(138 97 24 / 0.13);
   --accent-ink: #ffffff;
-  --board-frame: linear-gradient(160deg, #cfc6b4, #a99c84);
+  --board-frame: linear-gradient(160deg, #d4d4d8, #a1a1aa);
   --eval-black: #3b3a35;
-  --sidebar: #f7f2ea;
+  --sidebar: #f7f7f8;
   --gold: #8f6312;
   --ember: #c2552a;
   /* Label colours a shade deeper so text in them reads on cream */
@@ -121,7 +122,8 @@
   --color-sidebar: var(--sidebar);
   --color-gold: var(--gold);
   --color-ember: var(--ember);
-  --font-serif: var(--font-fraunces);
+  /* Headings use the sans now; the name stays so existing font-serif classes keep working */
+  --font-serif: var(--font-geist-sans);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -131,6 +133,16 @@ body {
   color: var(--text);
   font-family: var(--font-sans), system-ui, sans-serif;
   -webkit-tap-highlight-color: transparent;
+}
+
+@layer base {
+  /* Display headings: tight, confident sans */
+  .font-serif {
+    letter-spacing: -0.035em;
+  }
+  .font-serif em {
+    font-style: normal;
+  }
 }
 
 /* A raised card: soft border, top inner highlight, deep tinted shadow */
@@ -154,73 +166,51 @@ body {
 
 /* In the components layer so utilities (hidden, justify-*, rounded-*) still win */
 @layer components {
-/* Tactile 3D buttons: a raised face on a darker ledge that presses down */
+/* Buttons: flat faces with a fine top highlight; they dip slightly when pressed */
 .btn {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 14px;
+  border-radius: 12px;
   font-weight: 600;
   white-space: nowrap;
   transition:
     transform 140ms var(--ease-out),
-    box-shadow 140ms var(--ease-out),
+    background-color 150ms ease,
     filter 150ms ease;
 }
 .btn:hover {
-  filter: brightness(1.07);
+  filter: brightness(1.08);
 }
 .btn:active {
-  transform: translateY(3px);
+  transform: scale(0.97);
 }
 .btn:disabled {
   opacity: 0.5;
   pointer-events: none;
 }
+/* Main action: near-white on dark, near-black on light */
 .btn-primary {
-  color: #fff;
-  background: linear-gradient(180deg, #5cb877, #2f8049);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.3),
-    inset 0 -2px 0 rgb(0 0 0 / 0.15),
-    0 4px 0 #1d5531,
-    0 16px 30px -12px rgb(63 160 95 / 0.7);
+  color: #0b0b0c;
+  background: #f4f4f5;
+  box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgb(255 255 255 / 0.1), 0 8px 24px -12px rgb(255 255 255 / 0.25);
 }
-.btn-primary:active {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.3),
-    0 1px 0 #1d5531,
-    0 8px 18px -10px rgb(63 160 95 / 0.6);
+.light .btn-primary {
+  color: #fff;
+  background: #18181b;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 8px 20px -12px rgb(0 0 0 / 0.5);
 }
 .btn-gold {
-  color: #241703;
-  background: linear-gradient(180deg, #f1cd76, #c9922f);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    inset 0 -2px 0 rgb(0 0 0 / 0.12),
-    0 4px 0 #8a5f16,
-    0 16px 30px -12px rgb(220 170 72 / 0.6);
-}
-.btn-gold:active {
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.45),
-    0 1px 0 #8a5f16;
+  color: #1f1604;
+  background: linear-gradient(180deg, #f0cb72, #ddaa45);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 0 0 1px rgb(150 105 25 / 0.5), 0 10px 28px -14px rgb(226 180 86 / 0.7);
 }
 .btn-ghost {
   color: var(--text);
   background: var(--surface-2);
-  box-shadow:
-    inset 0 1px 0 var(--highlight),
-    0 0 0 1px var(--line),
-    0 3px 0 var(--line-strong);
-}
-.btn-ghost:active {
-  box-shadow:
-    inset 0 1px 0 var(--highlight),
-    0 0 0 1px var(--line),
-    0 0 0 var(--line-strong);
+  box-shadow: inset 0 1px 0 var(--highlight), 0 0 0 1px var(--line-strong);
 }
 }
 
