@@ -13,7 +13,7 @@ export default function BlogIndex() {
   return (
     <div>
       <JsonLd data={breadcrumbs(["Blog", "/blog"])} />
-      <h1 className="text-[34px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[42px]">Guides</h1>
+      <h1 className="page-title">Guides</h1>
       <p className="mt-5 text-[18px] leading-relaxed text-muted">Short, practical reads on getting more out of every game you play.</p>
       <ul className="mt-10 space-y-3">
         {BLOG_POSTS.map((p) => (

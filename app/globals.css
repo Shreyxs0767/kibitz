@@ -122,8 +122,8 @@
   --color-sidebar: var(--sidebar);
   --color-gold: var(--gold);
   --color-ember: var(--ember);
-  /* Headings use the sans now; the name stays so existing font-serif classes keep working */
-  --font-serif: var(--font-geist-sans);
+  /* Page titles: a plain book serif; everything else is Geist */
+  --font-serif: var(--font-display), Georgia, serif;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -138,7 +138,7 @@ body {
 @layer base {
   /* Display headings: tight, confident sans */
   .font-serif {
-    letter-spacing: -0.035em;
+    letter-spacing: -0.015em;
   }
   .font-serif em {
     font-style: normal;
@@ -211,6 +211,40 @@ body {
 }
 .btn-ghost:hover {
   background: var(--surface-2);
+}
+
+/* The title at the top of each page */
+.page-title {
+  font-family: var(--font-serif);
+  font-size: 40px;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+@media (min-width: 768px) {
+  .page-title {
+    font-size: 46px;
+  }
+}
+
+/* A filled box with a hairline border: the main container on every page */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+/* A small square holding a muted icon, at the start of a list row */
+.icon-chip {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
 }
 }
 

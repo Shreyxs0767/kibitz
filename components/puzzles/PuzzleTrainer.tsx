@@ -289,7 +289,7 @@ function Trainer({ mode }: { mode: string }) {
       </section>
 
       <aside className="md:relative md:self-stretch">
-        <div className="flex flex-col gap-3.5 rounded-xl border border-line bg-surface p-4 md:absolute md:inset-0">
+        <div className="flex flex-col gap-3.5 panel bg-surface p-4 md:absolute md:inset-0">
           <div className="flex items-center justify-between">
             <div>
               <Link href="/puzzles" className="text-[13px] text-muted hover:text-text">
@@ -493,7 +493,7 @@ function Dash({ seconds, smart = false }: { seconds: number; smart?: boolean }) 
         <div className="grid items-center gap-8 md:grid-cols-[1fr_1fr]">
           <div>
             <p className="text-[14px] text-muted">{name}</p>
-            <h1 className="mt-1 text-[32px] font-semibold tracking-[-0.03em]">
+            <h1 className="page-title mt-1">
               {state === "over" ? (newBest ? "New personal best!" : "Time!") : `${minutes} minutes. Go.`}
             </h1>
             <p className="mt-1 max-w-[42ch] text-[15px] leading-relaxed text-muted">
@@ -654,7 +654,7 @@ function SmartShuffle() {
         <div className="grid items-center gap-8 md:grid-cols-[1fr_1fr]">
           <div>
             <p className="text-[14px] text-muted">Smart Shuffle</p>
-            <h1 className="mt-1 text-[32px] font-semibold tracking-[-0.03em]">
+            <h1 className="page-title mt-1">
               {state === "over" ? (newBest ? "New personal best!" : "Out of lives.") : "Puzzles picked for you."}
             </h1>
             <p className="mt-1 max-w-[44ch] text-[15px] leading-relaxed text-muted">

@@ -32,7 +32,7 @@ export function Classics() {
   return (
     <div className="w-full space-y-8 pb-10">
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}>
-        <h1 className="text-[32px] font-semibold tracking-[-0.03em]">Classic games</h1>
+        <h1 className="page-title">Classic games</h1>
         <p className="mt-1 max-w-[56ch] text-[15px] leading-relaxed text-muted">
           Replay the masterpieces with the engine at your side: every sacrifice, every brilliant move, explained.
         </p>

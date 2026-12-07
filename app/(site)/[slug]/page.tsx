@@ -30,7 +30,7 @@ async function SeoLandingPageBody({ params }: { params: Promise<{ slug: string }
     <article>
       <JsonLd data={breadcrumbs([page.h1, `/${page.slug}`])} />
       <JsonLd data={faqPage(page.faq)} />
-      <h1 className="text-[34px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[42px]">{page.h1}</h1>
+      <h1 className="page-title">{page.h1}</h1>
       <p className="mt-5 text-[18px] leading-relaxed text-muted">{page.intro}</p>
       {page.tool === "accuracy" && <AccuracyCalculator />}
       <Sections sections={page.sections} />

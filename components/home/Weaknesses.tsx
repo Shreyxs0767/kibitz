@@ -68,11 +68,11 @@ export function Weaknesses({ recent = [], fetchMore }: { recent?: RecentGame[]; 
 
   if (!all.length)
     return (
-      <section className="rounded-xl border border-line p-6">
+      <section className="panel p-6">
         <div className="flex items-start gap-4">
           <Coach mood="thinking" size={44} />
           <div>
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Your weaknesses</h2>
+            <h2 className="font-serif text-[25px] font-medium leading-tight">Your weaknesses</h2>
             <p className="mt-1.5 max-w-[60ch] text-[14.5px] leading-relaxed text-muted">
               Review a game and tap the side you played. Kibby keeps track of what keeps costing you games, like hanging
               pieces, missed forks or shaky endgames, and points you to the puzzles that fix it.
@@ -101,7 +101,7 @@ export function Weaknesses({ recent = [], fetchMore }: { recent?: RecentGame[]; 
     <section>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Your weaknesses</h2>
+          <h2 className="font-serif text-[25px] font-medium leading-tight">Your weaknesses</h2>
           <p className="text-[14px] text-muted">{s.games < n ? `Last ${n}: only ${s.games} reviewed so far` : `Based on your last ${games}`}</p>
         </div>
         <Segmented options={WINDOWS} value={n} onChange={setN} label="Games to include" render={(w) => `Last ${w}`} />
@@ -110,7 +110,7 @@ export function Weaknesses({ recent = [], fetchMore }: { recent?: RecentGame[]; 
       <AnalyzeRecent recent={recent} target={n} have={all.length} fetchMore={fetchMore} />
 
       <div className="mt-4 grid gap-5 lg:grid-cols-[1.5fr_1fr]">
-        <div className="overflow-hidden rounded-xl border border-line">
+        <div className="overflow-hidden panel">
           {!top ? (
             <p className="p-5 text-[14px] text-muted">No mistakes in these games. Keep it up!</p>
           ) : (
@@ -124,7 +124,7 @@ export function Weaknesses({ recent = [], fetchMore }: { recent?: RecentGame[]; 
 
         <div className="flex flex-col gap-5">
           {advice && (
-            <div className="rounded-xl border border-line p-5">
+            <div className="panel p-5">
               <div className="flex items-center gap-2.5">
                 <Coach mood="thinking" size={28} />
                 <p className="text-[14px] font-medium">Kibby says</p>
@@ -135,7 +135,7 @@ export function Weaknesses({ recent = [], fetchMore }: { recent?: RecentGame[]; 
               </p>
             </div>
           )}
-          <div className="flex-1 rounded-xl border border-line p-5">
+          <div className="flex-1 panel p-5">
             <div className="flex items-baseline justify-between">
               <p className="text-[14px] font-medium">Accuracy by phase</p>
               {s.accuracy !== null && <p className="font-mono text-[13px] text-muted">avg {s.accuracy.toFixed(1)}%</p>}
@@ -157,7 +157,7 @@ function WeaknessRow({ id, rank, count, perGame, share }: { id: WeaknessId; rank
   const info = WEAKNESSES[id];
   return (
     <li>
-      <Link href={`/puzzles/${info.theme}`} className="group flex items-center gap-4 px-5 py-3.5 transition-colors duration-150 hover:bg-surface">
+      <Link href={`/puzzles/${info.theme}`} className="group flex items-center gap-4 px-5 py-3.5 transition-colors duration-150 hover:bg-surface-2">
         <span className="w-4 font-mono text-[12px] text-faint">{rank + 1}</span>
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline justify-between gap-3">
@@ -251,7 +251,7 @@ function AnalyzeRecent({
   if (progress) {
     const share = progress.fraction * 100;
     return (
-      <div className="mt-4 rounded-xl border border-line p-4" aria-live="polite">
+      <div className="mt-4 panel p-4" aria-live="polite">
         <div className="flex items-center justify-between gap-3">
           {progress.engines === 0 ? (
             <p className="text-[14px] font-medium">Getting your games ready…</p>
@@ -277,7 +277,7 @@ function AnalyzeRecent({
 
   if (missing > 0)
     return (
-      <div className="mt-4 rounded-xl border border-line p-4">
+      <div className="mt-4 panel p-4">
         <p className="text-[14.5px] font-medium">
           Last {target} needs {target} reviewed games. You have {have} so far.
         </p>

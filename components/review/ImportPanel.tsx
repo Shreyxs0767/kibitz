@@ -54,7 +54,7 @@ type List = { games: GameSummary[]; username?: string; note?: string; more?: Gam
 const memory: { tab: Tab; list: List | null } = { tab: "pgn", list: null };
 
 const inputClass =
-  "h-12 w-full rounded-xl border border-line bg-surface-2 pl-11 pr-3.5 text-[15px] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:";
+  "h-12 w-full panel bg-surface-2 pl-11 pr-3.5 text-[15px] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:";
 const primaryClass = "btn btn-primary h-12 shrink-0 px-5 text-[15px]";
 const fieldIcon = "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint";
 
@@ -407,7 +407,7 @@ export function ImportPanel({
               }}
               rows={5}
               placeholder={'[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Nf3 …'}
-              className="w-full resize-y rounded-xl border border-line bg-surface-2 px-4 py-3 font-mono text-[13px] leading-relaxed outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:"
+              className="w-full resize-y panel bg-surface-2 px-4 py-3 font-mono text-[13px] leading-relaxed outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:"
             />
             <div className="flex flex-wrap gap-2 pt-1">
               <button type="submit" disabled={!pgn.trim()} className={primaryClass}>
@@ -464,7 +464,7 @@ export function ImportPanel({
                   type="button"
                   onClick={loadMore}
                   disabled={loadingMore}
-                  className="pressable w-full rounded-xl border border-line py-2.5 text-[14px] font-semibold text-muted hover:bg-surface-2 hover:text-text disabled:opacity-60"
+                  className="pressable w-full panel py-2.5 text-[14px] font-semibold text-muted hover:bg-surface-2 hover:text-text disabled:opacity-60"
                 >
                   {loadingMore ? "Loading older games…" : "Load older games"}
                 </button>

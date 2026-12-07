@@ -623,7 +623,7 @@ export function ReviewScreen({
   const report = (
     <div className="space-y-3">
       {review.opening && (
-        <p className="flex min-w-0 items-center gap-2 rounded-xl border border-line bg-surface-2 py-1.5 pl-1.5 pr-3 text-[13px]">
+        <p className="flex min-w-0 items-center gap-2 panel bg-surface-2 py-1.5 pl-1.5 pr-3 text-[13px]">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[rgb(180_140_102/0.18)] text-[var(--l-book)]">
             <BookOpen size={16} />
           </span>

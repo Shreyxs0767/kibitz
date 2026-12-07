@@ -58,7 +58,7 @@ function Hero() {
         <span className="h-1.5 w-1.5 rounded-full bg-[var(--l-best)]" />
         Free, unlimited, no account
       </p>
-      <h1 className="slide-in mx-auto mt-6 max-w-[16ch] text-[42px] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-[60px] md:text-[72px]">
+      <h1 className="slide-in mx-auto mt-6 max-w-[16ch] font-serif text-[46px] font-medium leading-[1.04] sm:text-[62px] md:text-[76px]">
         Free chess game review<span className="text-muted">, every move explained.</span>
       </h1>
       <p className="rise-in mx-auto mt-5 max-w-[54ch] text-[17px] leading-relaxed text-muted" style={{ animationDelay: "100ms" }}>
@@ -94,7 +94,7 @@ function ProductShot() {
           <div className="flex flex-col gap-6 border-t border-line p-5 md:border-t-0 md:p-6">
             <div className="flex items-start gap-3">
               <Coach mood="delighted" size={44} />
-              <div className="rounded-xl border border-line bg-surface-2 px-3.5 py-3 text-[14px] leading-relaxed">
+              <div className="panel bg-surface-2 px-3.5 py-3 text-[14px] leading-relaxed">
                 <strong className="font-semibold">Qb8+ is brilliant.</strong> Morphy gives up his queen so the rook can
                 deliver mate on d8. Black has nothing.
               </div>
@@ -320,7 +320,7 @@ function FinalCta() {
 function SectionHead({ title, sub, id }: { title: string; sub?: string; id?: string }) {
   return (
     <div className="max-w-[560px]">
-      <h2 id={id} className="text-[30px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[38px]">
+      <h2 id={id} className="font-serif text-[34px] font-medium leading-[1.1] md:text-[42px]">
         {title}
       </h2>
       {sub && <p className="mt-3 text-[16px] leading-relaxed text-muted">{sub}</p>}

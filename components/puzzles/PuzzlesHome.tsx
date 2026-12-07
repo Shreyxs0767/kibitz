@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Heart, Search } from "lucide-react";
+import { ArrowRight, Heart, RotateCcw, Search, Shuffle, Timer, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
@@ -25,20 +25,20 @@ export function PuzzlesHome() {
   }, []);
 
   const modes = [
-    { href: "/puzzles/mistakes", name: "Your mistakes", about: open ? `${open} position${open === 1 ? "" : "s"} from your reviews` : "Review a game and its mistakes land here", stat: open, unit: "open" },
-    { href: "/puzzles/smart-dash", name: "Smart Dash", about: "Two minutes on your weak spots", stat: training.bestSmartDash, unit: "best" },
-    { href: "/puzzles/dash", name: "Puzzle Dash", about: "Three minutes, as many as you can. Misses cost time", stat: stats.bestDash, unit: "best" },
-    { href: "/puzzles/mix", name: "Healthy mix", about: "Random puzzles near your rating, any theme" },
+    { href: "/puzzles/mistakes", icon: RotateCcw, name: "Your mistakes", about: open ? `${open} position${open === 1 ? "" : "s"} from your reviews` : "Review a game and its mistakes land here", stat: open, unit: "open" },
+    { href: "/puzzles/smart-dash", icon: Timer, name: "Smart Dash", about: "Two minutes on your weak spots", stat: training.bestSmartDash, unit: "best" },
+    { href: "/puzzles/dash", icon: Zap, name: "Puzzle Dash", about: "Three minutes, as many as you can. Misses cost time", stat: stats.bestDash, unit: "best" },
+    { href: "/puzzles/mix", icon: Shuffle, name: "Healthy mix", about: "Random puzzles near your rating, any theme" },
   ];
 
   return (
     <div className="w-full space-y-12 pb-10">
       <header className="flex flex-wrap items-end justify-between gap-6">
         <div>
-          <h1 className="text-[32px] font-semibold tracking-[-0.03em]">Puzzles</h1>
+          <h1 className="page-title">Puzzles</h1>
           <p className="mt-1 max-w-[56ch] text-[15px] text-muted">Real-game puzzles by theme, a daily challenge, timed dashes, and a shuffle built from your own mistakes.</p>
         </div>
-        <dl className="flex divide-x divide-line rounded-xl border border-line">
+        <dl className="flex divide-x divide-line panel">
           {[
             ["Rating", stats.puzzleRating],
             ["Streak", stats.streak],
@@ -54,7 +54,7 @@ export function PuzzlesHome() {
 
       <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr]">
         {/* Smart Shuffle: the main thing to do here */}
-        <Link href="/puzzles/smart" className="group flex flex-col rounded-xl border border-line p-6 transition-colors hover:border-line-strong">
+        <Link href="/puzzles/smart" className="group flex flex-col panel p-6 transition-colors hover:border-line-strong">
           <p className="text-[13px] text-muted">Made for you</p>
           <h2 className="mt-1 text-[24px] font-semibold tracking-[-0.02em]">Smart Shuffle</h2>
           <p className="mt-2 max-w-[46ch] text-[14px] leading-relaxed text-muted">
@@ -77,17 +77,17 @@ export function PuzzlesHome() {
         </Link>
 
         {/* Daily puzzle */}
-        <Link href="/puzzles/daily" className="group flex items-center gap-5 rounded-xl border border-line p-6 transition-colors hover:border-line-strong">
+        <Link href="/puzzles/daily" className="group flex items-center gap-5 panel p-6 transition-colors hover:border-line-strong">
           <div className="min-w-0 flex-1">
             <p className="text-[13px] text-muted">{/* daily only arrives in the browser, so the date never renders on the server */}
               {daily ? new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }) : "Today"}</p>
-            <h2 className="mt-1 text-[20px] font-semibold tracking-[-0.02em]">Daily puzzle</h2>
+            <h2 className="mt-1 font-serif text-[25px] font-medium leading-tight">Daily puzzle</h2>
             <p className="mt-1 text-[14px] text-muted">{daily?.rating ? `Rated ${daily.rating}` : "A fresh one every day."}</p>
             <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-medium">
               Solve it <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
             </span>
           </div>
-          <div className="w-[132px] shrink-0 overflow-hidden rounded-md">
+          <div className="w-[96px] shrink-0 overflow-hidden rounded-md sm:w-[132px]">
             {daily ? <MiniBoard fen={daily.fenBefore} flipped={daily.fenBefore.split(" ")[1] === "w"} /> : <div className="skeleton aspect-square w-full" />}
           </div>
         </Link>
@@ -95,11 +95,14 @@ export function PuzzlesHome() {
 
       {/* Other modes, as a plain list */}
       <section>
-        <h2 className="mb-3 text-[20px] font-semibold tracking-[-0.02em]">More ways to train</h2>
-        <ul className="divide-y divide-line rounded-xl border border-line">
+        <h2 className="mb-3 font-serif text-[25px] font-medium leading-tight">More ways to train</h2>
+        <ul className="divide-y divide-line panel">
           {modes.map((m) => (
             <li key={m.href}>
-              <Link href={m.href} className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface">
+              <Link href={m.href} className="group flex items-center gap-4 px-5 py-4 transition-colors hover:bg-surface-2">
+                <span className="icon-chip">
+                  <m.icon size={17} />
+                </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-[15px] font-medium">{m.name}</span>
                   <span className="block text-[13px] text-muted">{m.about}</span>
@@ -121,7 +124,7 @@ export function PuzzlesHome() {
       <section>
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-[20px] font-semibold tracking-[-0.02em]">By theme</h2>
+            <h2 className="font-serif text-[25px] font-medium leading-tight">By theme</h2>
             <p className="text-[14px] text-muted">{THEMES.length - 1} themes from the free Lichess puzzle database</p>
           </div>
           <label className="flex h-10 w-full items-center gap-2 rounded-lg border border-line px-3 focus-within:border-line-strong sm:w-[280px]">
@@ -170,7 +173,7 @@ export function PuzzlesHome() {
           })}
         </div>
         {shown.length === 0 && (
-          <p className="rounded-xl border border-line px-5 py-8 text-center text-[14px] text-muted">
+          <p className="panel px-5 py-8 text-center text-[14px] text-muted">
             No theme matches &ldquo;{query}&rdquo;. Try &ldquo;mate&rdquo;, &ldquo;pin&rdquo; or &ldquo;endgame&rdquo;.
           </p>
         )}

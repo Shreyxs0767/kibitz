@@ -136,7 +136,7 @@ export function HomeDashboard() {
       {/* Greeting and the two main actions */}
       <header className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] md:text-[36px]" suppressHydrationWarning>
+          <h1 className="font-serif text-[34px] font-medium leading-tight md:text-[42px]" suppressHydrationWarning>
             {mounted ? greeting() : "Welcome"}
             {mounted && name ? `, ${name}` : ""}
           </h1>
@@ -155,7 +155,7 @@ export function HomeDashboard() {
       </header>
 
       {/* Your numbers in one strip */}
-      <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-line sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="grid grid-cols-2 overflow-hidden panel sm:grid-cols-3 lg:grid-cols-6">
         <Metric label="Games reviewed" value={stats.reviews} />
         <Metric label={unrated ? "Puzzle rating (start)" : "Puzzle rating"} value={stats.puzzleRating} />
         <Metric label="Puzzle streak" value={stats.streak} />
@@ -257,11 +257,11 @@ export function HomeDashboard() {
         <section>
           <SectionHead title="Recent games" action={<Link href="/review" className="text-[14px] text-muted hover:text-text">All games</Link>} />
           {error && (
-            <p role="alert" className="mb-3 rounded-xl border border-line p-4 text-[14px] text-[var(--l-mistake)]">
+            <p role="alert" className="mb-3 panel p-4 text-[14px] text-[var(--l-mistake)]">
               {error}
             </p>
           )}
-          <div className="overflow-hidden rounded-xl border border-line">
+          <div className="overflow-hidden panel">
             {games === null
               ? Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton h-14 border-b border-line last:border-b-0" />)
               : games.slice(1, 9).map((g) => <GameRow key={g.id} game={g} side={sideIn(g)} onAnalyze={analyze} />)}
@@ -274,7 +274,7 @@ export function HomeDashboard() {
         <SectionHead title="Keep training" />
         <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           <DailyPuzzleCard />
-          <Link href="/puzzles/mistakes" className="group flex flex-col rounded-xl border border-line p-5 transition-colors hover:border-line-strong">
+          <Link href="/puzzles/mistakes" className="group flex flex-col panel p-5 transition-colors hover:border-line-strong">
             <div className="flex items-baseline justify-between">
               <h3 className="text-[16px] font-semibold">Your mistakes</h3>
               {open.length > 0 && <span className="font-mono text-[13px] text-muted">{open.length} open</span>}
@@ -310,7 +310,7 @@ export function HomeDashboard() {
 }
 
 function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <section className={`overflow-hidden rounded-xl border border-line bg-surface ${className}`}>{children}</section>;
+  return <section className={`overflow-hidden panel bg-surface ${className}`}>{children}</section>;
 }
 
 function PanelHead({ title, action }: { title: string; action?: React.ReactNode }) {
@@ -325,7 +325,7 @@ function PanelHead({ title, action }: { title: string; action?: React.ReactNode 
 function SectionHead({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
     <div className="mb-4 flex items-end justify-between">
-      <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{title}</h2>
+      <h2 className="font-serif text-[25px] font-medium leading-tight">{title}</h2>
       {action}
     </div>
   );
@@ -436,7 +436,7 @@ function GameRow({ game, side, onAnalyze }: { game: GameSummary; side: "w" | "b"
   const outcome = side ? outcomeFor(game.result, side) : null;
   const opp = side === "b" ? game.white : game.black;
   return (
-    <div className="flex items-center gap-4 border-b border-line px-4 py-3 last:border-b-0 hover:bg-surface">
+    <div className="flex items-center gap-4 border-b border-line px-4 py-3 last:border-b-0 hover:bg-surface-2">
       <span className="w-14 shrink-0">
         <Result outcome={outcome} />
       </span>
@@ -473,7 +473,7 @@ function DailyPuzzleCard() {
     return () => ctrl.abort();
   }, []);
   return (
-    <Link href="/puzzles/daily" className="group flex flex-col rounded-xl border border-line p-5 transition-colors hover:border-line-strong">
+    <Link href="/puzzles/daily" className="group flex flex-col panel p-5 transition-colors hover:border-line-strong">
       <div className="flex items-baseline justify-between">
         <h3 className="text-[16px] font-semibold">Daily puzzle</h3>
         {puzzle && <span className="font-mono text-[13px] text-muted">{puzzle.rating}</span>}
@@ -497,7 +497,7 @@ function DailyPuzzleCard() {
 function BotCard({ bot }: { bot: (typeof BOTS)[number] }) {
   const tier = Math.max(0, LEVELS.findIndex((l) => bot.rating <= l.max));
   return (
-    <Link href={`/play?bot=${bot.id}`} className="group flex flex-col rounded-xl border border-line p-5 transition-colors hover:border-line-strong">
+    <Link href={`/play?bot=${bot.id}`} className="group flex flex-col panel p-5 transition-colors hover:border-line-strong">
       <h3 className="text-[16px] font-semibold">A good match for you</h3>
       <p className="mt-1 text-[14px] text-muted">Based on your ratings.</p>
       <div className="mt-5 flex items-center gap-3.5">

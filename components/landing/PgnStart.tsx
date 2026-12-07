@@ -159,7 +159,7 @@ export function PgnStart({ id }: { id: string }) {
                   spellCheck={false}
                   autoCapitalize="off"
                   placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6…"
-                  className="mt-2 w-full resize-y rounded-xl border border-line bg-surface-2 px-4 py-3 font-mono text-[14px] leading-relaxed outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:"
+                  className="mt-2 w-full resize-y panel bg-surface-2 px-4 py-3 font-mono text-[14px] leading-relaxed outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:"
                 />
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <button type="submit" className="btn btn-primary h-12 flex-1 px-6 text-[16px]">

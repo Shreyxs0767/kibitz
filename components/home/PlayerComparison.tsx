@@ -68,7 +68,7 @@ export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<
     <section>
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Compare with a player</h2>
+          <h2 className="font-serif text-[25px] font-medium leading-tight">Compare with a player</h2>
           <p className="text-[14px] text-muted">Your win rates next to anyone&apos;s, from up to {WANT} recent games each.</p>
         </div>
         {sites.length > 1 && (
@@ -85,7 +85,7 @@ export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<
         )}
       </div>
 
-      <div className="rounded-xl border border-line">
+      <div className="panel">
         <form
           onSubmit={(e) => {
             e.preventDefault();

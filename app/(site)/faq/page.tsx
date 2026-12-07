@@ -14,7 +14,7 @@ export default function FaqPage() {
     <article>
       <JsonLd data={breadcrumbs(["FAQ", "/faq"])} />
       <JsonLd data={faqPage(FAQ)} />
-      <h1 className="text-[34px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[42px]">Frequently asked questions</h1>
+      <h1 className="page-title">Frequently asked questions</h1>
       <p className="mt-5 text-[18px] leading-relaxed text-muted">Everything people ask about reviewing chess games on Kibitz.</p>
       <FaqList faq={FAQ} title="Questions and answers" />
       <ReviewCta />

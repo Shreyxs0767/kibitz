@@ -240,7 +240,7 @@ export function Connect({
                     placeholder={s.placeholder}
                     autoComplete="off"
                     spellCheck={false}
-                    className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface-2 px-4 text-[15px] outline-none transition-colors placeholder:text-faint focus:border-line-strong"
+                    className="h-12 min-w-0 flex-1 panel bg-surface-2 px-4 text-[15px] outline-none transition-colors placeholder:text-faint focus:border-line-strong"
                   />
                   <button type="submit" disabled={busy === s.id} className="btn btn-ghost h-12 px-4 text-[14px]">
                     {busy === s.id ? "Looking…" : "Find me"}

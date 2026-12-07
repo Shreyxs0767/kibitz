@@ -46,12 +46,12 @@ export function SkillProfile({ fetchMore }: { fetchMore?: FetchMine }) {
   return (
     <section>
       <div className="mb-4">
-        <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Skill profile</h2>
+        <h2 className="font-serif text-[25px] font-medium leading-tight">Skill profile</h2>
         <p className="text-[14px] text-muted">From your last {all.length} reviewed games. Tap a skill to train it.</p>
       </div>
 
       {progress ? (
-        <div className="mb-4 rounded-xl border border-line p-4" aria-live="polite">
+        <div className="mb-4 panel p-4" aria-live="polite">
           <div className="flex items-center justify-between gap-3">
             <p className="text-[14px] font-medium">
               {progress.engines === 0 ? "Getting your games ready…" : `Updated ${progress.finished} of ${progress.games} games`}
@@ -65,7 +65,7 @@ export function SkillProfile({ fetchMore }: { fetchMore?: FetchMine }) {
           </div>
         </div>
       ) : stale > 0 ? (
-        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-line p-4">
+        <div className="mb-4 flex flex-wrap items-center gap-3 panel p-4">
           <p className="min-w-[240px] flex-1 text-[13.5px] leading-relaxed">
             <span className="font-medium">Conversion, resourcefulness and time management are new.</span>{" "}
             <span className="text-muted">
@@ -83,7 +83,7 @@ export function SkillProfile({ fetchMore }: { fetchMore?: FetchMine }) {
         note && <p className="mb-4 text-[13.5px] text-muted">{note}</p>
       )}
 
-      <div className="grid overflow-hidden rounded-xl border border-line lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <div className="grid overflow-hidden panel lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="flex items-center justify-center border-b border-line p-6 lg:border-b-0 lg:border-r">
           <div className="w-full max-w-[440px]">
             <Radar
@@ -98,7 +98,7 @@ export function SkillProfile({ fetchMore }: { fetchMore?: FetchMine }) {
             const grade = s.score === null ? null : GRADES[gradeOf(s.score)];
             return (
               <li key={s.id}>
-                <Link href={`/puzzles/${SKILLS[s.id].theme}`} className="group flex items-center gap-4 px-5 py-3 transition-colors hover:bg-surface">
+                <Link href={`/puzzles/${SKILLS[s.id].theme}`} className="group flex items-center gap-4 px-5 py-3 transition-colors hover:bg-surface-2">
                   <span className="min-w-0 flex-1">
                     <span className="block text-[14.5px] font-medium">{SKILLS[s.id].name}</span>
                     <span className="block truncate text-[12.5px] text-faint">{SKILLS[s.id].about}</span>

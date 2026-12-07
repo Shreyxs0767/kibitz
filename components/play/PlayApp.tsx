@@ -103,7 +103,7 @@ function Setup({
   return (
     <div className="grid w-full items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
       <div className="min-w-0">
-        <h1 className="text-[32px] font-semibold tracking-[-0.03em]">Play</h1>
+        <h1 className="page-title">Play</h1>
         <p className="mt-1 max-w-[52ch] text-[15px] leading-relaxed text-muted">
           Seventeen bots, from someone who just learned the rules to full engine strength, or pass the device to a friend. Every game opens in a free review.
         </p>
@@ -322,7 +322,7 @@ function Setup({
             ) : (
               <div className="flex flex-col items-center px-6 pt-6 text-center">
                 <div
-                  className="grid h-20 w-20 place-items-center rounded-xl border border-line bg-surface-2 text-text"
+                  className="grid h-20 w-20 place-items-center panel bg-surface-2 text-text"
                 >
                   <PawnPairIcon size={48} />
                 </div>
@@ -698,7 +698,7 @@ function Game({
       </section>
 
       <aside className="md:relative md:self-stretch">
-        <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 md:absolute md:inset-0">
+        <div className="flex flex-col gap-3 panel bg-surface p-4 md:absolute md:inset-0">
           <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
             {vsBot ? <BotAvatar bot={bot} size={44} /> : <PawnPairIcon size={44} className="shrink-0" />}
             <div className="min-w-0">

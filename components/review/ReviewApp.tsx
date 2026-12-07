@@ -116,7 +116,7 @@ export function ReviewApp() {
     return (
       <div className="flex w-full min-w-0 flex-col">
         {stage.shared && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 panel px-4 py-3">
             <p className="text-[14px]">
               <span className="font-semibold">Shared review.</span> Someone sent you this game. Kibby analysed it on your device.
             </p>
@@ -222,7 +222,7 @@ export function ReviewApp() {
           <Cpu size={15} /> Stockfish 19 · runs on your device
         </p>
         <DemoBoard />
-        <div className="mt-14 rounded-xl border border-line p-4">
+        <div className="mt-14 panel p-4">
           <p className="text-[12px] font-medium text-faint">Every move gets a verdict</p>
           <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-3">
             {SHOWCASE.map((l) => (
@@ -335,7 +335,7 @@ function Analysing({
         </p>
         <button
           onClick={onCancel}
-          className="pressable mt-5 rounded-xl border border-line px-4 py-2 text-[14px] font-medium text-muted hover:bg-surface-2 hover:text-text"
+          className="pressable mt-5 panel px-4 py-2 text-[14px] font-medium text-muted hover:bg-surface-2 hover:text-text"
         >
           Cancel
         </button>

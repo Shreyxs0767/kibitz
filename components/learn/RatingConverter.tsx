@@ -15,7 +15,7 @@ export function RatingConverter() {
   return (
     <div className="mx-auto w-full max-w-[960px] space-y-6 pb-10">
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}>
-        <h1 className="text-[32px] font-semibold tracking-[-0.03em]">Rating converter</h1>
+        <h1 className="page-title">Rating converter</h1>
         <p className="mt-1 max-w-[56ch] text-[15px] leading-relaxed text-muted">
           Every site has its own scale. Enter a rating and see roughly where the same strength lands elsewhere.
         </p>
@@ -50,7 +50,7 @@ export function RatingConverter() {
               inputMode="numeric"
               value={text}
               onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 4))}
-              className="mt-2 h-16 w-full rounded-xl border border-line-strong bg-surface-2 px-4 font-mono text-[34px] font-semibold tabular-nums outline-none focus:border-gold"
+              className="mt-2 h-16 w-full panel-strong bg-surface-2 px-4 font-mono text-[34px] font-semibold tabular-nums outline-none focus:border-gold"
             />
             {!valid && <span className="mt-1.5 block text-[12.5px] text-[var(--l-mistake)]">Enter a rating between 100 and 3500.</span>}
           </label>
@@ -67,7 +67,7 @@ export function RatingConverter() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 + i * 0.04, duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-              className="rounded-xl border border-line bg-surface p-5"
+              className="panel bg-surface p-5"
             >
               <p className="text-[12px] font-medium text-faint">{p.name}</p>
               <div className="mt-3 h-[40px] overflow-hidden">

@@ -95,7 +95,7 @@ export function ProfileView() {
 
       {/* Score against each bot */}
       {BOTS.some((b) => stats.bots[b.id]) && (
-        <section className="rounded-xl border border-line bg-surface p-6">
+        <section className="panel bg-surface p-6">
           <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Your score vs each bot</h2>
           <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {BOTS.filter((b) => stats.bots[b.id]).map((b) => {
@@ -119,7 +119,7 @@ export function ProfileView() {
       )}
 
       {/* Linked accounts */}
-      <section className="rounded-xl border border-line bg-surface p-6">
+      <section className="panel bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Linked accounts</h2>
@@ -163,7 +163,7 @@ export function ProfileView() {
       <VoiceSection />
 
       {/* Data */}
-      <section className="rounded-xl border border-line bg-surface p-6">
+      <section className="panel bg-surface p-6">
         <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Your data</h2>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
           Reviews run on your device and your progress is stored in this browser. Without signing in, clearing your browser data or
@@ -223,7 +223,7 @@ function Tile({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: i * 0.04, duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-      className={`rounded-xl border border-line bg-surface p-4 ${className}`}
+      className={`panel bg-surface p-4 ${className}`}
     >
       <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-faint">
         <span style={{ color: tone }}>{icon}</span>
@@ -257,7 +257,7 @@ function VoiceSection() {
   const voice = useVoice();
   if (!voice.supported) return null;
   return (
-    <section className="rounded-xl border border-line bg-surface p-6">
+    <section className="panel bg-surface p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Kibby&apos;s voice</h2>
@@ -337,7 +337,7 @@ function CloudSection() {
   }[cloud.status];
 
   return (
-    <section className="relative overflow-hidden rounded-xl border border-line bg-surface p-6">
+    <section className="relative overflow-hidden panel bg-surface p-6">
       <div className="relative">
         <h2 className="flex items-center gap-2 text-[22px] font-semibold tracking-[-0.02em]">
           <CloudArrowUp size={24} className="text-[var(--l-best)]" /> Sync across devices
@@ -404,7 +404,7 @@ function CloudSection() {
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
                     inputMode="numeric"
                     autoComplete="one-time-code"
-                    className="h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-2 px-4 font-mono text-[20px] tracking-[0.3em] outline-none focus:border-gold"
+                    className="h-12 min-w-0 flex-1 panel-strong bg-surface-2 px-4 font-mono text-[20px] tracking-[0.3em] outline-none focus:border-gold"
                   />
                   <button type="submit" disabled={busy || code.length < 6} className="btn btn-primary h-12 px-5 text-[14px] disabled:opacity-50">
                     {busy ? "Checking…" : "Sign in"}
@@ -438,7 +438,7 @@ function CloudSection() {
                     onChange={(e) => setEmail(e.target.value)}
                     autoComplete="email"
                     placeholder="you@example.com"
-                    className="h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-2 px-4 text-[15px] outline-none focus:border-gold"
+                    className="h-12 min-w-0 flex-1 panel-strong bg-surface-2 px-4 text-[15px] outline-none focus:border-gold"
                   />
                   <button type="submit" disabled={busy} className="btn btn-primary h-12 px-5 text-[14px] disabled:opacity-50">
                     {busy ? "Sending…" : "Email me a link"}

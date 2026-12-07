@@ -31,7 +31,7 @@ export function Summary({ review }: { review: Review }) {
           return (
             <div
               key={c}
-              className="rise-in relative flex min-w-0 flex-col items-center overflow-hidden rounded-xl border border-line px-2.5 pb-3 pt-3"
+              className="rise-in relative flex min-w-0 flex-col items-center overflow-hidden panel px-2.5 pb-3 pt-3"
               style={{ animationDelay: `${i * 70}ms` }}
             >
               <div className="relative flex w-full min-w-0 items-center justify-center gap-1.5">

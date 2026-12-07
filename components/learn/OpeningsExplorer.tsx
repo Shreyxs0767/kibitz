@@ -133,7 +133,7 @@ export function OpeningsExplorer() {
         </section>
 
         <aside className="space-y-4">
-          <div className="rounded-xl border border-line bg-surface p-4">
+          <div className="panel bg-surface p-4">
             <div className="flex items-baseline justify-between px-1">
               <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
                 <BookOpen size={17} className="text-muted" /> Master moves
@@ -176,7 +176,7 @@ export function OpeningsExplorer() {
           </div>
 
           {result && result.topGames.length > 0 && (
-            <div className="rounded-xl border border-line bg-surface p-4">
+            <div className="panel bg-surface p-4">
               <h2 className="flex items-center gap-1.5 px-1 text-[15px] font-semibold">
                 <Trophy size={17} className="text-muted" /> Top games
               </h2>

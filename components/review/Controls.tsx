@@ -46,7 +46,7 @@ export function Controls({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-1 rounded-xl border border-line bg-surface-2 p-1.5 shadow-[inset_0_1px_0_var(--highlight),0_12px_28px_-16px_rgb(0_0_0/0.8)]">
+    <div className="flex items-center gap-1 panel bg-surface-2 p-1.5 shadow-[inset_0_1px_0_var(--highlight),0_12px_28px_-16px_rgb(0_0_0/0.8)]">
       <Btn label="First move (Home)" onClick={() => onGo(0)} disabled={ply === 0}>
         <CaretDoubleLeft size={18} />
       </Btn>

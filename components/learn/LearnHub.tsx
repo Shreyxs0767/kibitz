@@ -1,4 +1,4 @@
-import { ArrowRight } from "lucide-react";
+import { ArrowLeftRight, ArrowRight, BookOpen, Crown, type LucideIcon, NotebookPen } from "lucide-react";
 import Link from "next/link";
 import { MiniBoard } from "@/components/board/MiniBoard";
 import { GLOSSARY } from "@/lib/learn/glossary";
@@ -17,7 +17,7 @@ export function LearnHub() {
   return (
     <div className="w-full space-y-10 pb-10">
       <header>
-        <h1 className="text-[32px] font-semibold tracking-[-0.03em]">Learn</h1>
+        <h1 className="page-title">Learn</h1>
         <p className="mt-1 max-w-[60ch] text-[15px] text-muted">
           See what masters play in any position, replay famous games, look up any chess word, and find out what your rating means elsewhere.
         </p>
@@ -26,6 +26,7 @@ export function LearnHub() {
       <div className="grid gap-4 md:grid-cols-2">
         <Tile
           href="/learn/openings"
+          icon={BookOpen}
           title="Openings explorer"
           about="Millions of master games. Play any move and see how often it's chosen, how it scores, and the best games that followed."
           cta="Explore openings"
@@ -38,13 +39,14 @@ export function LearnHub() {
 
         <Tile
           href="/learn/classics"
+          icon={Crown}
           title="Classic games"
           about="The Immortal, the Game of the Century, Deep Blue and more, each with a full review."
           cta="Browse games"
           aside={<MiniBoard fen={IMMORTAL} lastMove={{ from: "d6", to: "e7" }} />}
         />
 
-        <Tile href="/learn/ratings" title="Rating converter" about="Chess.com, Lichess and FIDE side by side." cta="Convert a rating">
+        <Tile href="/learn/ratings" icon={ArrowLeftRight} title="Rating converter" about="Chess.com, Lichess and FIDE side by side." cta="Convert a rating">
           <dl className="mt-4 divide-y divide-line border-y border-line text-[13.5px]">
             {RATING_PATH.map((pool, i) => {
               const value = i === 0 ? RATING_FROM : convertRating(RATING_FROM, RATING_PATH[0], pool);
@@ -64,6 +66,7 @@ export function LearnHub() {
 
         <Tile
           href="/learn/glossary"
+          icon={NotebookPen}
           title="Chess glossary"
           about={`${GLOSSARY.length} chess words in plain English, from en passant to zugzwang, with puzzles to practise each tactic.`}
           cta="Open the glossary"
@@ -77,6 +80,7 @@ export function LearnHub() {
 
 function Tile({
   href,
+  icon: Icon,
   title,
   about,
   cta,
@@ -84,6 +88,7 @@ function Tile({
   children,
 }: {
   href: string;
+  icon: LucideIcon;
   title: string;
   about: string;
   cta: string;
@@ -91,8 +96,11 @@ function Tile({
   children?: React.ReactNode;
 }) {
   return (
-    <Link href={href} className="group flex gap-5 rounded-xl border border-line p-6 transition-colors hover:border-line-strong">
+    <Link href={href} className="group flex gap-5 panel p-6 transition-colors hover:border-line-strong">
       <div className="flex min-w-0 flex-1 flex-col">
+        <span className="icon-chip mb-4">
+          <Icon size={17} />
+        </span>
         <h2 className="text-[19px] font-semibold tracking-[-0.02em]">{title}</h2>
         <p className="mt-1 text-[14px] leading-relaxed text-muted">{about}</p>
         {children}
