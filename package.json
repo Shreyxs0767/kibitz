@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "node scripts/copy-engine.mjs",
+    "postinstall": "node scripts/copy-engine.mjs && next typegen",
     "test": "vitest run",
     "openings": "node scripts/build-openings.mjs"
   },
