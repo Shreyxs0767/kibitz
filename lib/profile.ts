@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import type { GameInsight } from "./analysis/weakness";
+import { insightTime, type GameInsight } from "./analysis/weakness";
 import type { Color, Label } from "@/lib/analysis/types";
 import type { GameSummary } from "@/lib/import/types";
 
@@ -142,7 +142,10 @@ export const useBotGames = botGamesStore.use;
 export const insightsStore = createStore<GameInsight[]>("kibitz-insights", []);
 export const useInsights = insightsStore.use;
 export function recordInsight(insight: GameInsight) {
-  insightsStore.set((prev) => [insight, ...prev.filter((g) => g.id !== insight.id)].slice(0, 100));
+  // Newest game played first, so "Last 10" means your last 10 games even when older ones are analysed later
+  insightsStore.set((prev) =>
+    [insight, ...prev.filter((g) => g.id !== insight.id)].sort((a, b) => insightTime(b) - insightTime(a)).slice(0, 100),
+  );
 }
 
 export const NO_SCORE: Score = { won: 0, lost: 0, drawn: 0 };

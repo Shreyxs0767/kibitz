@@ -1,11 +1,11 @@
 import { mistakesFrom } from "@/lib/analysis/mistakes";
 import { buildReview } from "@/lib/analysis/review";
 import type { Color } from "@/lib/analysis/types";
-import { gameKey, insightFrom } from "@/lib/analysis/weakness";
+import { gameKey, gamePlayedAt, insightFrom } from "@/lib/analysis/weakness";
 import { parsePgn, type GameRecord } from "@/lib/game/parse";
 import { loadOpeningBook } from "@/lib/openings/book";
 import { insightsStore, recordInsight, saveMistakes, statsStore } from "@/lib/profile";
-import { analyseGame, DEPTHS, StockfishEngine } from "./engine";
+import { AnalysisCancelled, analyseGame, DEPTHS, StockfishEngine } from "./engine";
 
 export interface RecentGame {
   pgn: string;
@@ -13,13 +13,16 @@ export interface RecentGame {
 }
 
 export interface BatchProgress {
-  game: number; // 1-based, of `games`
+  /** Games fully analysed. */
+  finished: number;
   games: number;
-  done: number; // positions analysed in this game
-  total: number;
+  /** 0 to 1 across the whole batch, counting games still in progress. */
+  fraction: number;
+  /** Engines running side by side. */
+  engines: number;
 }
 
-/** Recent games not already on the weakness dashboard, oldest first, so the newest ends up on top. */
+/** Recent games not already on the weakness dashboard. */
 export function gamesToAnalyse(items: RecentGame[]): { game: GameRecord; side: Color }[] {
   const seen = new Set(insightsStore.get().map((g) => g.id));
   const out: { game: GameRecord; side: Color }[] = [];
@@ -31,12 +34,17 @@ export function gamesToAnalyse(items: RecentGame[]): { game: GameRecord; side: C
       // a broken PGN from the site: skip it rather than stop the batch
     }
   }
-  return out.reverse();
+  return out;
+}
+
+/** How many engines to run at once: each is single-threaded, so one per spare CPU core, at most 4 to spare memory. */
+export function engineCount(games: number, cores = typeof navigator === "undefined" ? 2 : navigator.hardwareConcurrency || 2): number {
+  return Math.max(1, Math.min(4, cores - 1, games));
 }
 
 /**
- * Reviews several of your games in a row at fast depth and adds each to the
- * weakness dashboard, your puzzles and your stats. Returns how many were added.
+ * Reviews several of your games at fast depth, a few at a time in parallel, and
+ * adds each to the weakness dashboard, your puzzles and your stats. Returns how many were added.
  */
 export async function analyseRecent(
   items: RecentGame[],
@@ -44,25 +52,57 @@ export async function analyseRecent(
 ): Promise<number> {
   const todo = gamesToAnalyse(items);
   if (!todo.length) return 0;
-  const engine = new StockfishEngine();
+  // One engine failing stops the others too
+  const ctrl = new AbortController();
+  const stopAll = () => ctrl.abort();
+  signal?.addEventListener("abort", stopAll);
+  const engines = engineCount(todo.length);
+  const live = new Map<number, number>(); // game index → share of it done
+  let next = 0;
+  let added = 0;
+  const report = () => {
+    const partial = [...live.values()].reduce((a, b) => a + b, 0);
+    onProgress?.({ finished: added, games: todo.length, fraction: (added + partial) / todo.length, engines });
+  };
+
   try {
+    if (signal?.aborted) throw new AnalysisCancelled();
     const book = await loadOpeningBook();
-    let added = 0;
-    for (const [i, { game, side }] of todo.entries()) {
-      const analyses = await analyseGame(engine, game, {
-        depth: DEPTHS.fast,
-        signal,
-        onProgress: (done, total) => onProgress?.({ game: i + 1, games: todo.length, done, total }),
-      });
-      const review = buildReview(game, analyses, book);
-      const title = `${game.headers.White ?? "White"} vs ${game.headers.Black ?? "Black"}`;
-      saveMistakes(mistakesFrom(review, title, [side]));
-      recordInsight(insightFrom(review, side, `${gameKey(game)}|${side}`, title));
-      statsStore.set((s) => ({ ...s, reviews: s.reviews + 1 }));
-      added++;
-    }
+    report();
+    const worker = async () => {
+      const engine = new StockfishEngine();
+      try {
+        while (next < todo.length && !ctrl.signal.aborted) {
+          const i = next++;
+          const { game, side } = todo[i];
+          const analyses = await analyseGame(engine, game, {
+            depth: DEPTHS.fast,
+            signal: ctrl.signal,
+            onProgress: (done, total) => {
+              live.set(i, done / Math.max(total, 1));
+              report();
+            },
+          });
+          live.delete(i);
+          const review = buildReview(game, analyses, book);
+          const title = `${game.headers.White ?? "White"} vs ${game.headers.Black ?? "Black"}`;
+          saveMistakes(mistakesFrom(review, title, [side]));
+          recordInsight(insightFrom(review, side, `${gameKey(game)}|${side}`, title, gamePlayedAt(game)));
+          statsStore.set((s) => ({ ...s, reviews: s.reviews + 1 }));
+          added++;
+          report();
+        }
+      } catch (e) {
+        stopAll();
+        throw e;
+      } finally {
+        engine.stop();
+      }
+    };
+    await Promise.all(Array.from({ length: engines }, worker));
+    if (signal?.aborted) throw new AnalysisCancelled();
     return added;
   } finally {
-    engine.stop();
+    signal?.removeEventListener("abort", stopAll);
   }
 }

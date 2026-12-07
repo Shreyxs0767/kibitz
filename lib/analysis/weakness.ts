@@ -21,7 +21,10 @@ export type WeaknessId = keyof typeof WEAKNESSES;
 /** One reviewed game, boiled down for the dashboard. */
 export interface GameInsight {
   id: string;
+  /** When it was reviewed. */
   date: number;
+  /** When the game was played, from its PGN headers, if known. */
+  played?: number;
   title: string;
   side: Color;
   accuracy: number | null;
@@ -81,8 +84,25 @@ export function gameKey(game: GameRecord): string {
   return [game.headers.White, game.headers.Black, game.headers.Date, game.moves.length, game.moves.at(-1)?.uci].join("|");
 }
 
+/** When a game was played, from its PGN date and time headers (UTC). Null if the PGN doesn't say. */
+export function gamePlayedAt(game: GameRecord): number | null {
+  return parsePgnDate(game.headers.UTCDate ?? game.headers.Date, game.headers.UTCTime ?? game.headers.EndTime ?? game.headers.StartTime);
+}
+
+function parsePgnDate(date?: string, time?: string): number | null {
+  if (!date || !/^\d{4}\.\d{2}\.\d{2}$/.test(date)) return null;
+  const t = time && /^\d{2}:\d{2}:\d{2}$/.test(time) ? time : "00:00:00";
+  const ms = Date.parse(`${date.replace(/\./g, "-")}T${t}Z`);
+  return Number.isNaN(ms) ? null : ms;
+}
+
+/** Sort key for the dashboard: when the game was played, else the PGN date kept in its id, else when it was reviewed. */
+export function insightTime(g: GameInsight): number {
+  return g.played ?? parsePgnDate(g.id.split("|")[2]) ?? g.date;
+}
+
 /** The dashboard record for `side` in a finished review. */
-export function insightFrom(review: Review, side: Color, id: string, title: string): GameInsight {
+export function insightFrom(review: Review, side: Color, id: string, title: string, played?: number | null): GameInsight {
   const weak: Partial<Record<WeaknessId, number>> = {};
   let errors = 0;
   for (const m of review.moves) {
@@ -91,7 +111,7 @@ export function insightFrom(review: Review, side: Color, id: string, title: stri
     for (const w of weaknessesOf(m)) weak[w] = (weak[w] ?? 0) + 1;
   }
   const p = review.players[side];
-  return { id, date: Date.now(), title, side, accuracy: p.accuracy, phase: p.phaseAccuracy, errors, weak };
+  return { id, date: Date.now(), ...(played ? { played } : {}), title, side, accuracy: p.accuracy, phase: p.phaseAccuracy, errors, weak };
 }
 
 /** Totals over the newest `n` games: each weakness, most frequent first, and average accuracy per phase. */

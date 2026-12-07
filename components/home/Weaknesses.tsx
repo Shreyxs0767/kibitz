@@ -189,8 +189,8 @@ function AnalyzeRecent({
   async function run(more: boolean) {
     const ctrl = (abort.current = new AbortController());
     setNote(null);
-    // game 0 means "still fetching your games"
-    setProgress({ game: more ? 0 : 1, games: more ? missing : pending, done: 0, total: 1 });
+    // engines 0 means "still starting / fetching your games"
+    setProgress({ finished: 0, games: more ? missing : pending, fraction: 0, engines: 0 });
     try {
       const items = more ? await fetchMore!(target, ctrl.signal) : recent;
       const added = await analyseRecent(items, { signal: ctrl.signal, onProgress: setProgress });
@@ -213,18 +213,16 @@ function AnalyzeRecent({
   }
 
   if (progress) {
-    const share = ((Math.max(progress.game - 1, 0) + progress.done / Math.max(progress.total, 1)) / Math.max(progress.games, 1)) * 100;
+    const share = progress.fraction * 100;
     return (
       <div className="mt-4 rounded-2xl bg-surface-2 p-4" aria-live="polite">
         <div className="flex items-center justify-between gap-3">
-          {progress.game === 0 ? (
-            <p className="text-[14px] font-semibold">Finding your older games…</p>
+          {progress.engines === 0 ? (
+            <p className="text-[14px] font-semibold">Getting your games ready…</p>
           ) : (
             <p className="text-[14px] font-semibold">
-              Analysing game {progress.game} of {progress.games}
-              <span className="ml-2 font-mono text-[12.5px] font-normal text-faint">
-                move {Math.min(progress.done + 1, progress.total)}/{progress.total}
-              </span>
+              Analysed {progress.finished} of {progress.games} games
+              <span className="ml-2 font-mono text-[12.5px] font-normal text-faint">{Math.round(share)}%</span>
             </p>
           )}
           <button type="button" onClick={() => abort.current?.abort()} className="btn btn-ghost h-9 px-3.5 text-[13px]">
@@ -234,7 +232,9 @@ function AnalyzeRecent({
         <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-3" role="progressbar" aria-valuenow={Math.round(share)} aria-valuemin={0} aria-valuemax={100}>
           <div className="h-full rounded-full bg-gold transition-[width] duration-300" style={{ width: `${share}%` }} />
         </div>
-        <p className="mt-2 text-[12.5px] text-faint">Runs on your device. Keep this tab open.</p>
+        <p className="mt-2 text-[12.5px] text-faint">
+          {progress.engines > 1 ? `${progress.engines} engines working at once on your device.` : "Runs on your device."} Keep this tab open.
+        </p>
       </div>
     );
   }

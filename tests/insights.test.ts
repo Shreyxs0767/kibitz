@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { gameKey, type GameInsight, isFork, summarizeInsights } from "@/lib/analysis/weakness";
-import { gamesToAnalyse } from "@/lib/engine/batch";
+import { gameKey, gamePlayedAt, type GameInsight, insightTime, isFork, summarizeInsights } from "@/lib/analysis/weakness";
+import { engineCount, gamesToAnalyse } from "@/lib/engine/batch";
 import { bestMoveIdea } from "@/lib/analysis/explain";
 import { recordInsight } from "@/lib/profile";
 import { parsePgn } from "@/lib/game/parse";
@@ -67,7 +67,7 @@ describe("summarizeInsights", () => {
 });
 
 describe("gamesToAnalyse", () => {
-  it("skips games already on the dashboard and broken PGNs, oldest first", () => {
+  it("skips games already on the dashboard and broken PGNs", () => {
     const mem = new Map<string, string>();
     vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {}, dispatchEvent() {} });
     vi.stubGlobal("localStorage", { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => mem.set(k, v) });
@@ -81,7 +81,7 @@ describe("gamesToAnalyse", () => {
       { pgn: "not chess", side: "b" },
       { pgn: c, side: "b" },
     ]);
-    expect(todo.map((t) => t.game.headers.White)).toEqual(["E", "A"]);
+    expect(todo.map((t) => t.game.headers.White)).toEqual(["A", "E"]);
     vi.unstubAllGlobals();
   });
 });
@@ -95,5 +95,21 @@ describe("bestMoveIdea", () => {
   });
   it("names a forced mate from the line", () => {
     expect(bestMoveIdea("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8", ["Ra8#"])).toMatch(/checkmate/);
+  });
+});
+
+describe("batch helpers", () => {
+  it("runs one engine per spare core, at most 4", () => {
+    expect(engineCount(40, 8)).toBe(4);
+    expect(engineCount(40, 2)).toBe(1);
+    expect(engineCount(2, 8)).toBe(2);
+  });
+  it("reads when a game was played, and sorts old insights by the date in their id", () => {
+    const g = parsePgn(`[White "A"]\n[Black "B"]\n[UTCDate "2024.05.01"]\n[UTCTime "12:30:00"]\n\n1. e4 *`);
+    expect(gamePlayedAt(g)).toBe(Date.UTC(2024, 4, 1, 12, 30));
+    expect(gamePlayedAt(parsePgn("1. e4 *"))).toBeNull();
+    const base = { title: "", side: "w" as const, accuracy: null, phase: { opening: null, middlegame: null, endgame: null }, errors: 0, weak: {} };
+    expect(insightTime({ ...base, id: "A|B|2023.01.02|10|e2e4|w", date: 5 })).toBe(Date.UTC(2023, 0, 2));
+    expect(insightTime({ ...base, id: "x", date: 5 })).toBe(5);
   });
 });
