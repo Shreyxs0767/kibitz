@@ -18,7 +18,7 @@
   --highlight: rgb(255 255 255 / 0.06); /* top inner edge on cards */
   --text: #ecefe8;
   --muted: #95a196;
-  --faint: #616c63;
+  --faint: #838f85;
   --shadow: 0 1px 0 var(--highlight) inset, 0 24px 48px -24px rgb(0 0 0 / 0.75);
 
   /* Felt green for actions, gold for highlights */
@@ -73,13 +73,13 @@
   --highlight: rgb(255 255 255 / 0.9);
   --text: #2a241c;
   --muted: #6b6152;
-  --faint: #9a8f7f;
+  --faint: #716656;
   --shadow: 0 1px 0 var(--highlight) inset, 0 18px 40px -24px rgb(70 50 20 / 0.28);
   --primary: #2f7a47;
   --primary-hover: #348750;
   --primary-soft: rgb(47 122 71 / 0.12);
-  --accent: #b5832a;
-  --accent-soft: rgb(181 131 42 / 0.13);
+  --accent: #8a6118;
+  --accent-soft: rgb(138 97 24 / 0.13);
   --accent-ink: #ffffff;
   --board-frame: linear-gradient(160deg, #cfc6b4, #a99c84);
   --eval-black: #3b3a35;
@@ -359,6 +359,15 @@ body {
 .rise-in {
   animation: rise-in 500ms var(--ease-out) both;
 }
+/* The headline only slides: staying visible from the first frame lets it count as painted straight away */
+@keyframes slide-in {
+  from {
+    transform: translateY(10px);
+  }
+}
+.slide-in {
+  animation: slide-in 500ms var(--ease-out) both;
+}
 
 /* Coach Kibby's mouth flaps while the voice is speaking */
 @keyframes coach-mouth {
@@ -385,6 +394,7 @@ body {
   }
   .coach-mouth,
   .rise-in,
+  .slide-in,
   .drift,
   .drift-slow,
   .skeleton {

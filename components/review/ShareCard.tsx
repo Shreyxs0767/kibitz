@@ -1,12 +1,13 @@
 "use client";
 
-import { ShareNetwork } from "@phosphor-icons/react";
+import { Check, LinkSimple, ShareNetwork } from "@phosphor-icons/react";
 import { useState } from "react";
 import { practiceTheme } from "@/lib/analysis/explain";
 import type { Review } from "@/lib/analysis/review";
 import type { Color } from "@/lib/analysis/types";
 import type { GameRecord } from "@/lib/game/parse";
 import { THEMES } from "@/lib/puzzles/lichess";
+import { shareLink } from "@/lib/share";
 import { SITE_URL } from "@/lib/site";
 
 const W = 1080;
@@ -142,6 +143,34 @@ export function ShareButton({ review, game, side }: { review: Review; game: Game
   return (
     <button onClick={share} disabled={busy} className="btn btn-ghost h-11 px-4 text-[14px]" title="Share a picture of this review">
       <ShareNetwork size={16} weight="bold" /> {busy ? "Making card…" : "Share card"}
+    </button>
+  );
+}
+
+/**
+ * Shares a link that reopens this review (optionally at one move). Uses the
+ * phone's share sheet where there is one, otherwise copies the link.
+ */
+export function ShareLinkButton({ game, side, ply = 0, label = "Copy link" }: { game: GameRecord; side: Color; ply?: number; label?: string }) {
+  const [copied, setCopied] = useState(false);
+  async function share() {
+    try {
+      const url = await shareLink(game, side, ply);
+      const touch = window.matchMedia("(pointer: coarse)").matches;
+      if (touch && navigator.share) await navigator.share({ title: "My Kibitz game review", url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      }
+    } catch {
+      // the share sheet was closed, or the clipboard was refused
+    }
+  }
+  return (
+    <button onClick={share} className="btn btn-ghost h-10 px-4 text-[13.5px]" title="Anyone with the link can open this review">
+      {copied ? <Check size={16} weight="bold" className="text-[var(--l-best)]" /> : <LinkSimple size={16} weight="bold" />}
+      <span aria-live="polite">{copied ? "Link copied" : label}</span>
     </button>
   );
 }

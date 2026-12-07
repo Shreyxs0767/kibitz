@@ -23,6 +23,7 @@ import { colorOf, outcomeFor, type GameSummary } from "@/lib/import/types";
 import { profileStore, useMistakes, useProfile, useStats } from "@/lib/profile";
 import { play } from "@/lib/sound";
 import { Onboarding } from "./Onboarding";
+import { Weaknesses } from "./Weaknesses";
 
 const ease = [0.23, 1, 0.32, 1] as const;
 const rise = (i: number) => ({
@@ -218,6 +219,11 @@ export function HomeDashboard() {
           </SpotlightCard>
         </motion.div>
       </div>
+
+      {/* What keeps costing you games, over your last 10/50/100 reviews */}
+      <motion.section {...rise(3)}>
+        <Weaknesses />
+      </motion.section>
 
       {/* Recent games */}
       {linked && (

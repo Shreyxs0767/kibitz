@@ -1,15 +1,18 @@
 "use client";
 
-import { ArrowRight, CheckCircle, Circle, Cpu, Crown, Infinity as Unlimited } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, Circle, Cpu, Crown, Infinity as Unlimited, Lightbulb } from "@phosphor-icons/react";
 import { LayoutGroup, motion } from "motion/react";
+import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FeatureIcon } from "@/components/ui/FeatureIcon";
 import type { Label } from "@/lib/analysis/types";
 import { LABEL_NAMES } from "@/lib/analysis/types";
 import { mistakesFrom } from "@/lib/analysis/mistakes";
 import { buildReview, type Review } from "@/lib/analysis/review";
+import { readShareHash } from "@/lib/share";
 import { HANDOFF_KEY } from "@/lib/handoff";
-import { profileStore, saveMistakes, statsStore } from "@/lib/profile";
+import { profileStore, recordInsight, saveMistakes, statsStore } from "@/lib/profile";
+import { insightFrom } from "@/lib/analysis/weakness";
 import { play } from "@/lib/sound";
 import { trackPieces } from "@/lib/board/pieces";
 import { AnalysisCancelled, analyseGame, DEPTHS, StockfishEngine, type DepthName } from "@/lib/engine/engine";
@@ -26,7 +29,7 @@ import { BoardColumn, ReviewScreen } from "./ReviewScreen";
 type Stage =
   | { kind: "input"; error?: string }
   | { kind: "analysing"; game: GameRecord; flipped: boolean; done: number; total: number }
-  | { kind: "ready"; game: GameRecord; flipped: boolean; review: Review };
+  | { kind: "ready"; game: GameRecord; flipped: boolean; review: Review; shared?: boolean; ply?: number };
 
 const DEPTH_INFO: Record<DepthName, string> = {
   fast: "Quick look",
@@ -47,6 +50,13 @@ export function ReviewApp() {
   useEffect(() => {
     if (handedOff.current) return;
     handedOff.current = true;
+    // A shared review link: /review#g=…
+    if (location.hash.includes("g=")) {
+      void readShareHash(location.hash).then((shared) =>
+        shared ? start(shared.pgn, shared.side, { shared: true, ply: shared.ply }) : setStage({ kind: "input", error: "That share link is broken or incomplete." }),
+      );
+      return;
+    }
     const raw = sessionStorage.getItem(HANDOFF_KEY);
     if (!raw) return;
     sessionStorage.removeItem(HANDOFF_KEY);
@@ -57,7 +67,7 @@ export function ReviewApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on arrival
   }, []);
 
-  async function start(text: string, side: Color | null) {
+  async function start(text: string, side: Color | null, opts: { shared?: boolean; ply?: number } = {}) {
     const flipped = side === "b";
     let game: GameRecord;
     try {
@@ -80,8 +90,10 @@ export function ReviewApp() {
         loadOpeningBook(),
       ]);
       const review = buildReview(game, analyses, book);
-      setStage({ kind: "ready", game, flipped, review });
+      setStage({ kind: "ready", game, flipped, review, shared: opts.shared, ply: opts.ply });
       play("sparkle");
+      // Someone else's shared game isn't yours: don't add it to your puzzles or stats
+      if (opts.shared) return;
       // Your own mistakes become puzzles. If we can't tell which side was you, keep both.
       const p = profileStore.get();
       const names = [p.chesscom, p.lichess, p.displayName].filter(Boolean).map((n) => n!.toLowerCase());
@@ -90,6 +102,9 @@ export function ReviewApp() {
         : (["w", "b"] as Color[]).filter((c) => names.includes((game.headers[c === "w" ? "White" : "Black"] ?? "").toLowerCase()));
       const title = `${game.headers.White ?? "White"} vs ${game.headers.Black ?? "Black"}`;
       saveMistakes(mistakesFrom(review, title, mine.length ? mine : ["w", "b"]));
+      // Only games where we know your side count towards the weakness dashboard
+      const gameId = [game.headers.White, game.headers.Black, game.headers.Date, game.moves.length, game.moves.at(-1)?.uci].join("|");
+      for (const c of mine) recordInsight(insightFrom(review, c, `${gameId}|${c}`, title));
       statsStore.set((s) => ({ ...s, reviews: s.reviews + 1 }));
     } catch (e) {
       setStage(
@@ -99,7 +114,30 @@ export function ReviewApp() {
   }
 
   if (stage.kind === "ready")
-    return <ReviewScreen game={stage.game} review={stage.review} initialFlipped={stage.flipped} onNewGame={() => setStage({ kind: "input" })} />;
+    return (
+      <div className="flex w-full min-w-0 flex-col">
+        {stage.shared && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[rgb(220_170_72/0.3)] bg-accent-soft px-4 py-3">
+            <p className="text-[14px]">
+              <span className="font-semibold text-accent">Shared review.</span> Someone sent you this game. Kibby analysed it on your device.
+            </p>
+            <Link href="/" className="btn btn-gold h-9 px-4 text-[13px]">
+              Review your own game <ArrowRight size={14} weight="bold" />
+            </Link>
+          </div>
+        )}
+        <ReviewScreen
+          game={stage.game}
+          review={stage.review}
+          initialFlipped={stage.flipped}
+          initialPly={stage.ply}
+          onNewGame={() => {
+            history.replaceState(null, "", "/review");
+            setStage({ kind: "input" });
+          }}
+        />
+      </div>
+    );
 
   if (stage.kind === "analysing")
     return <Analysing stage={stage} depth={depth} onCancel={() => abort.current?.abort()} />;
@@ -211,6 +249,18 @@ export function ReviewApp() {
 }
 
 /** While Stockfish works, the board plays through the game in step with it. */
+/** Kibby's tips while Stockfish works: one per few positions, so they change as the bar fills. */
+const KIBBY_TIPS = [
+  "Checks, captures, threats. Look at those three before every move and half your blunders disappear.",
+  "A knight on the rim is dim. Knights love the centre, where they reach the most squares.",
+  "Before you move, ask: what does my opponent want to do next?",
+  "Castle early. A king in the middle is a target.",
+  "When you're ahead, trade pieces. When you're behind, keep them on.",
+  "Rooks belong on open files and on the seventh rank.",
+  "In the endgame, your king is a fighting piece. March it to the centre.",
+  "Don't take a pawn if it costs you three moves of development.",
+];
+
 function Analysing({
   stage,
   depth,
@@ -282,7 +332,15 @@ function Analysing({
           ))}
         </ol>
 
-        <p className="mt-6 text-[13px] leading-relaxed text-muted">
+        <p key={Math.floor(done / 8)} className="mt-6 flex gap-2.5 rounded-2xl bg-surface-2 p-3.5 text-[13.5px] leading-relaxed text-text/90 animate-[coach-in_200ms_var(--ease-out)]">
+          <Lightbulb size={16} weight="fill" className="mt-0.5 shrink-0 text-gold" />
+          <span>
+            <span className="font-semibold text-gold">Kibby&apos;s tip: </span>
+            {KIBBY_TIPS[Math.floor(done / 8) % KIBBY_TIPS.length]}
+          </span>
+        </p>
+
+        <p className="mt-4 text-[13px] leading-relaxed text-muted">
           Stockfish 19 runs on your device, so nothing is uploaded and there&apos;s no limit on reviews.
         </p>
         <button

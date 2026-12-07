@@ -163,7 +163,7 @@ function Hero() {
           <span className="h-1.5 w-1.5 rounded-full bg-accent" />
           Free forever · Your personal chess analyst
         </span>
-        <h1 className="rise-in mt-4 font-serif text-[38px] font-medium leading-[1.04] tracking-[-0.02em] sm:text-[48px] lg:text-[52px]" style={{ animationDelay: "60ms" }}>
+        <h1 className="slide-in mt-4 font-serif text-[38px] font-medium leading-[1.04] tracking-[-0.02em] sm:text-[48px] lg:text-[52px]">
           Free Chess Game Analysis. <em className="text-accent">Understand Every Move.</em>
         </h1>
         <p className="rise-in mt-4 max-w-[52ch] text-[16px] leading-relaxed text-muted" style={{ animationDelay: "120ms" }}>

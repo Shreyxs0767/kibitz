@@ -33,6 +33,21 @@ export function lineToSan(fen: string, ucis: string[], max = 4): string[] {
   return out;
 }
 
+/** Replays SAN moves from `fen`: each move's UCI and the position after it. Stops at the first illegal move. */
+export function playSanLine(fen: string, sans: string[]): { uci: string; fen: string }[] {
+  const chess = new Chess(fen);
+  const out: { uci: string; fen: string }[] = [];
+  for (const san of sans) {
+    try {
+      const m = chess.move(san);
+      out.push({ uci: m.from + m.to + (m.promotion ?? ""), fen: chess.fen() });
+    } catch {
+      break;
+    }
+  }
+  return out;
+}
+
 /**
  * Plays a line and reports the material swing for `perspective` once the
  * captures have settled (we stop at the first quiet move after the reply),

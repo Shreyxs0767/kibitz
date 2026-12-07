@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { GameInsight } from "./analysis/weakness";
 import type { Color, Label } from "@/lib/analysis/types";
 import type { GameSummary } from "@/lib/import/types";
 
@@ -136,6 +137,13 @@ export const useProfile = profileStore.use;
 export const useStats = statsStore.use;
 export const useMistakes = mistakesStore.use;
 export const useBotGames = botGamesStore.use;
+
+/** One summary per reviewed game (your side only), for the weakness dashboard. Newest first, 100 kept. */
+export const insightsStore = createStore<GameInsight[]>("kibitz-insights", []);
+export const useInsights = insightsStore.use;
+export function recordInsight(insight: GameInsight) {
+  insightsStore.set((prev) => [insight, ...prev.filter((g) => g.id !== insight.id)].slice(0, 100));
+}
 
 export const NO_SCORE: Score = { won: 0, lost: 0, drawn: 0 };
 

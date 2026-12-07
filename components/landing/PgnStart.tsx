@@ -3,6 +3,7 @@
 import { ArrowRight, ClipboardText, FileArrowUp, LinkSimple, Robot } from "@phosphor-icons/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import type { Color } from "@/lib/analysis/types";
 import { GameConfirm } from "@/components/review/GameConfirm";
 import { GameList } from "@/components/review/GameList";
 import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
@@ -74,12 +75,12 @@ export function PgnStart({ id }: { id: string }) {
     check(await f.text(), "file");
   }
 
-  function analyze() {
+  function analyze(side: Color | null) {
     if (!confirm) return;
     try {
       localStorage.removeItem(DRAFT_KEY);
     } catch {}
-    queueReview(confirm.pgn, null);
+    queueReview(confirm.pgn, side);
     router.push("/review");
   }
 

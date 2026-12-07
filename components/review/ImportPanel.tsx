@@ -298,9 +298,9 @@ export function ImportPanel({
           <GameConfirm
             facts={confirm.facts}
             onBack={() => setConfirm(null)}
-            onAnalyze={() => {
+            onAnalyze={(side) => {
               localStorage.removeItem(DRAFT_KEY);
-              onReview(confirm.pgn, null);
+              onReview(confirm.pgn, side);
             }}
           />
         )}

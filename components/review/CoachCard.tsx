@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Lightbulb, SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
+import { ArrowCounterClockwise, ArrowRight, Lightbulb, Play, SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
 import Link from "next/link";
 import { coachLesson, practiceTheme } from "@/lib/analysis/explain";
 import { THEMES } from "@/lib/puzzles/lichess";
@@ -8,7 +8,7 @@ import type { ReviewMove } from "@/lib/analysis/review";
 import { LABEL_NAMES } from "@/lib/analysis/types";
 import { formatScore } from "@/lib/analysis/winPercent";
 import { LabelBadge, labelColor } from "./LabelBadge";
-import { setVoiceOn, useVoice } from "@/lib/speech";
+import { reaction, setVoiceOn, useVoice } from "@/lib/speech";
 import { moodFor, Coach } from "./Coach";
 
 /** Splits "Nf6 is a blunder. It allows mate in 1." into a headline and the rest. */
@@ -29,12 +29,14 @@ export function CoachCard({
   summary,
   compact = false,
   children,
+  line,
+  onLine,
 }: {
   move: ReviewMove | null;
   summary: string;
   compact?: boolean;
   children?: React.ReactNode;
-}) {
+} & LineProps) {
   const tint = move ? labelColor(move.label) : "var(--accent)";
   const voice = useVoice();
   return (
@@ -76,7 +78,7 @@ export function CoachCard({
             borderBottom: `1px solid color-mix(in srgb, ${tint} 28%, transparent)`,
           }}
         />
-        {move ? <MoveComment move={move} compact={compact} /> : <Overview summary={summary} compact={compact} />}
+        {move ? <MoveComment move={move} compact={compact} line={line} onLine={onLine} /> : <Overview summary={summary} compact={compact} />}
         {children}
       </div>
     </div>
@@ -92,38 +94,95 @@ function Overview({ summary, compact }: { summary: string; compact: boolean }) {
   );
 }
 
-/** "14…Nf6 15.Bxf6 gxf6" — a line with move numbers, starting at `ply`. */
-function numbered(sans: string[], ply: number) {
-  return sans
-    .map((san, k) => {
-      const p = ply + k;
-      if (p % 2 === 0) return `${p / 2 + 1}.${san}`;
-      return k === 0 ? `${Math.floor(p / 2) + 1}…${san}` : san;
-    })
-    .join(" ");
+/** Which engine line is being played out on the board, and how far. */
+export type LineKind = "reply" | "best";
+export interface LineState {
+  kind: LineKind;
+  step: number;
+}
+interface LineProps {
+  line?: LineState | null;
+  onLine?: (kind: LineKind, step: number) => void;
 }
 
-/** For a bad move: what it cost, how the opponent punishes it, the better line, and puzzles to practise the skill. */
-function WhyBox({ move, compact }: { move: ReviewMove; compact: boolean }) {
+/** "14…Nf6" for the first move of a line, then "15.Bxf6", "gxf6". */
+function moveToken(san: string, p: number, first: boolean) {
+  if (p % 2 === 0) return `${p / 2 + 1}.${san}`;
+  return first ? `${Math.floor(p / 2) + 1}…${san}` : san;
+}
+
+/**
+ * For a bad move, shown rather than told: a bar of the winning chances you lost,
+ * how the opponent punishes it and the better line as moves you can play out on
+ * the board, and puzzles to practise the skill.
+ */
+function WhyBox({ move, compact, line, onLine }: { move: ReviewMove; compact: boolean } & LineProps) {
   const theme = THEMES.find((t) => t.id === practiceTheme(move));
-  const rows: [string, string][] = [
-    ["Your winning chances", `${Math.round(move.winBest)}% → ${Math.round(move.winPlayed)}%`],
-  ];
-  if (move.replyLine?.length) rows.push([move.label === "miss" ? "What happened instead" : "How it's punished", numbered([move.san, ...move.replyLine], move.ply)]);
-  if (move.bestLine?.length) rows.push(["Better was", numbered(move.bestLine, move.ply)]);
+  const color = labelColor(move.label);
+  const lines: [LineKind, string, string[], string][] = [];
+  if (move.replyLine?.length)
+    lines.push(["reply", move.label === "miss" ? "What happened instead" : "How it's punished", [move.san, ...move.replyLine], "var(--l-blunder)"]);
+  if (move.bestLine?.length) lines.push(["best", "Better was", move.bestLine, "var(--l-best)"]);
+  const before = Math.round(move.winBest);
+  const after = Math.round(move.winPlayed);
   return (
     <div className={`mt-3 rounded-xl bg-surface-2/70 p-3 ${compact ? "text-[12.5px]" : "text-[13px]"}`}>
       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Why it&rsquo;s {move.label === "inaccuracy" ? "an" : "a"} {LABEL_NAMES[move.label].toLowerCase()}</p>
-      <dl className="mt-2 space-y-2">
-        {rows.map(([k, v]) => (
-          <div key={k}>
-            <dt className="text-[12px] text-muted">{k}</dt>
-            <dd className="font-mono text-text">{v}</dd>
+      <div className="mt-2">
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-[12px] text-muted">Your winning chances</span>
+          <span className="font-mono font-semibold text-text">
+            {before}% <span className="text-faint">→</span> <span style={{ color }}>{after}%</span>
+          </span>
+        </div>
+        <div className="relative mt-1.5 h-2 overflow-hidden rounded-full bg-surface-3" role="img" aria-label={`Winning chances fell from ${before}% to ${after}%`}>
+          <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${before}%`, background: `color-mix(in srgb, ${color} 45%, transparent)` }} />
+          <div className="absolute inset-y-0 left-0 rounded-full bg-text/85" style={{ width: `${after}%` }} />
+        </div>
+      </div>
+      {lines.map(([kind, title, sans, tone]) => {
+        const playing = line?.kind === kind;
+        return (
+          <div key={kind} className="mt-3">
+            <div className="flex items-center justify-between gap-2">
+              <span className="flex items-center gap-1.5 text-[12px] text-muted">
+                <span className="h-2 w-2 rounded-full" style={{ background: tone }} />
+                {title}
+              </span>
+              {onLine && (
+                <button
+                  type="button"
+                  onClick={() => onLine(kind, playing ? -1 : 0)}
+                  className="pressable inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[11.5px] font-semibold"
+                  style={{ color: tone, background: `color-mix(in srgb, ${tone} 14%, transparent)` }}
+                >
+                  {playing ? <ArrowCounterClockwise size={11} weight="bold" /> : <Play size={11} weight="fill" />} {playing ? "Back to game" : "Show on board"}
+                </button>
+              )}
+            </div>
+            <div className="mt-1.5 flex flex-wrap gap-1 font-mono">
+              {sans.map((san, k) => {
+                const on = playing && line.step === k + 1;
+                return (
+                  <button
+                    key={k}
+                    type="button"
+                    disabled={!onLine}
+                    onClick={() => onLine?.(kind, k + 1)}
+                    aria-current={on || undefined}
+                    className={`rounded-md px-1.5 py-0.5 text-[12.5px] transition-colors duration-150 ${on ? "font-semibold text-[#12160f]" : "text-text enabled:hover:bg-surface-3"}`}
+                    style={on ? { background: tone } : undefined}
+                  >
+                    {moveToken(san, move.ply + k, k === 0)}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-        ))}
-      </dl>
+        );
+      })}
       {theme && (
-        <Link href={`/puzzles/${theme.id}`} className="mt-2.5 inline-flex items-center gap-1.5 font-semibold text-gold hover:underline">
+        <Link href={`/puzzles/${theme.id}`} className="mt-3 inline-flex items-center gap-1.5 font-semibold text-gold hover:underline">
           Practise this: {theme.name} puzzles <ArrowRight size={13} weight="bold" />
         </Link>
       )}
@@ -131,7 +190,7 @@ function WhyBox({ move, compact }: { move: ReviewMove; compact: boolean }) {
   );
 }
 
-function MoveComment({ move, compact }: { move: ReviewMove; compact: boolean }) {
+function MoveComment({ move, compact, line, onLine }: { move: ReviewMove; compact: boolean } & LineProps) {
   const [headline, rest] = splitExplanation(move.explanation);
   const color = labelColor(move.label);
   const lesson = coachLesson(move);
@@ -164,9 +223,10 @@ function MoveComment({ move, compact }: { move: ReviewMove; compact: boolean }) 
         )}
       </div>
       <p className={`mt-2 leading-relaxed text-muted ${compact ? "text-[13.5px]" : "text-[14.5px]"}`}>
+        {reaction(move.label, move.ply) && <span className="font-semibold text-text">{reaction(move.label, move.ply)} </span>}
         {rest && !/checkmate/.test(headline) ? rest : move.explanation}
       </p>
-      {move.bestLine && <WhyBox move={move} compact={compact} />}
+      {move.bestLine && <WhyBox move={move} compact={compact} line={line} onLine={onLine} />}
       {lesson && (
         <p className={`mt-3 flex gap-2.5 rounded-xl border-l-2 border-gold bg-[#f1cd76]/[0.07] py-2.5 pl-3 pr-3 leading-relaxed text-text/90 ${compact ? "text-[13px]" : "text-[13.5px]"}`}>
           <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#f1cd76]/[0.16]">

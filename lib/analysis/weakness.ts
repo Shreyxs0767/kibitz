@@ -1,0 +1,112 @@
+import { Chess } from "chess.js";
+import { PIECE_VALUE } from "./material";
+import type { Review, ReviewMove } from "./review";
+import type { Color, Label, Phase } from "./types";
+
+/** The kinds of mistake the weakness dashboard counts. */
+export const WEAKNESSES = {
+  hanging: { name: "Hanging pieces", theme: "hangingPiece", tip: "Before every move, check what your opponent can capture next." },
+  missedFork: { name: "Missed forks", theme: "fork", tip: "Look for one move that attacks two things, especially with knights and queens." },
+  allowedFork: { name: "Walking into forks", theme: "fork", tip: "Keep your king and queen off squares a knight can hit at the same time." },
+  allowedMate: { name: "Missed mate threats", theme: "mate", tip: "Ask what checks your opponent has before you move." },
+  missedMate: { name: "Missed checkmates", theme: "mate", tip: "Checks first: every check in a sharp position deserves a look." },
+  missedWin: { name: "Missed wins", theme: "advantage", tip: "When your opponent slips, slow down and look for the punishment." },
+  opening: { name: "Opening inaccuracies", theme: "opening", tip: "Develop, castle and fight for the centre before going for attacks." },
+  middlegame: { name: "Middlegame mistakes", theme: "middlegame", tip: "Make a plan: find your worst piece and improve it." },
+  endgame: { name: "Poor endgames", theme: "endgame", tip: "Activate your king and push passed pawns; endings reward patience." },
+} as const;
+export type WeaknessId = keyof typeof WEAKNESSES;
+
+/** One reviewed game, boiled down for the dashboard. */
+export interface GameInsight {
+  id: string;
+  date: number;
+  title: string;
+  side: Color;
+  accuracy: number | null;
+  phase: Record<Phase, number | null>;
+  /** Inaccuracies, mistakes, misses and blunders. */
+  errors: number;
+  weak: Partial<Record<WeaknessId, number>>;
+}
+
+const BAD: Label[] = ["inaccuracy", "mistake", "miss", "blunder"];
+
+/** True if the move leaves its piece attacking two or more targets: the king, bigger pieces, or undefended ones. */
+export function isFork(fen: string, uci: string): boolean {
+  const chess = new Chess(fen);
+  let m;
+  try {
+    m = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+  } catch {
+    return false;
+  }
+  const me = m.color;
+  const them = me === "w" ? "b" : "w";
+  const mine = PIECE_VALUE[m.promotion ?? m.piece];
+  let targets = 0;
+  for (const row of chess.board())
+    for (const sq of row) {
+      if (!sq || sq.color !== them || sq.type === "p") continue;
+      if (!chess.attackers(sq.square, me).includes(m.to)) continue;
+      if (sq.type === "k" || PIECE_VALUE[sq.type] > mine || chess.attackers(sq.square, them).length === 0) targets++;
+    }
+  return targets >= 2;
+}
+
+/** What went wrong with one bad move (a move can be several things at once). */
+export function weaknessesOf(m: ReviewMove): WeaknessId[] {
+  if (!BAD.includes(m.label)) return [];
+  const out: WeaknessId[] = [m.phase];
+  const e = m.explanation;
+  if (/allows mate/.test(e)) out.push("allowedMate");
+  else if (/mate in/.test(e)) out.push("missedMate");
+  else if (m.label === "miss") out.push("missedWin");
+  if (/loses (your|a pawn|material)/.test(e)) out.push("hanging");
+  if (m.bestUci && m.bestUci !== m.uci && isFork(m.fenBefore, m.bestUci)) out.push("missedFork");
+  const reply = m.replyLine?.[0];
+  if (reply) {
+    const after = new Chess(m.fenAfter);
+    try {
+      const r = after.move(reply);
+      if (isFork(m.fenAfter, r.from + r.to + (r.promotion ?? ""))) out.push("allowedFork");
+    } catch {}
+  }
+  return out;
+}
+
+/** The dashboard record for `side` in a finished review. */
+export function insightFrom(review: Review, side: Color, id: string, title: string): GameInsight {
+  const weak: Partial<Record<WeaknessId, number>> = {};
+  let errors = 0;
+  for (const m of review.moves) {
+    if (m.color !== side || !BAD.includes(m.label)) continue;
+    errors++;
+    for (const w of weaknessesOf(m)) weak[w] = (weak[w] ?? 0) + 1;
+  }
+  const p = review.players[side];
+  return { id, date: Date.now(), title, side, accuracy: p.accuracy, phase: p.phaseAccuracy, errors, weak };
+}
+
+/** Totals over the newest `n` games: each weakness, most frequent first, and average accuracy per phase. */
+export function summarizeInsights(all: GameInsight[], n: number) {
+  const games = all.slice(0, n);
+  const totals = new Map<WeaknessId, number>();
+  for (const g of games) for (const [k, v] of Object.entries(g.weak)) totals.set(k as WeaknessId, (totals.get(k as WeaknessId) ?? 0) + (v ?? 0));
+  const avg = (xs: (number | null)[]) => {
+    const ok = xs.filter((x): x is number => x !== null);
+    return ok.length ? ok.reduce((a, b) => a + b, 0) / ok.length : null;
+  };
+  return {
+    games: games.length,
+    weaknesses: [...totals].sort((a, b) => b[1] - a[1]).map(([id, count]) => ({ id, count, perGame: count / Math.max(1, games.length) })),
+    accuracy: avg(games.map((g) => g.accuracy)),
+    phase: {
+      opening: avg(games.map((g) => g.phase.opening)),
+      middlegame: avg(games.map((g) => g.phase.middlegame)),
+      endgame: avg(games.map((g) => g.phase.endgame)),
+    } as Record<Phase, number | null>,
+    /** Oldest first, for the trend line. */
+    trend: games.map((g) => g.accuracy).reverse(),
+  };
+}

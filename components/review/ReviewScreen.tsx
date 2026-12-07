@@ -10,14 +10,17 @@ import {
   Lightbulb,
   ListNumbers,
   Lightning,
+  PuzzlePiece,
   Target,
 } from "@phosphor-icons/react";
 import { Chess } from "chess.js";
 import { LayoutGroup, motion } from "motion/react";
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Board, type BoardInput } from "@/components/board/Board";
 import type { BoardArrow } from "@/components/board/Arrow";
-import { coachLesson, uciToSan } from "@/lib/analysis/explain";
+import { coachLesson, playSanLine, uciToSan } from "@/lib/analysis/explain";
+import { mistakesFrom } from "@/lib/analysis/mistakes";
 import { PIECE_VALUE } from "@/lib/analysis/material";
 import type { Review, ReviewMove } from "@/lib/analysis/review";
 import { biggestMistake, summarize } from "@/lib/analysis/summary";
@@ -32,7 +35,7 @@ import type { GameRecord } from "@/lib/game/parse";
 import { moveSound, play } from "@/lib/sound";
 import { reaction, speak, stopSpeaking, useVoice, warmVoice } from "@/lib/speech";
 import { nullMoveFen, useLiveEngine } from "@/hooks/useLiveEngine";
-import { CoachCard } from "./CoachCard";
+import { CoachCard, type LineKind, type LineState } from "./CoachCard";
 import { Controls } from "./Controls";
 import { EnginePanel } from "./EnginePanel";
 import { EvalBar } from "./EvalBar";
@@ -41,7 +44,7 @@ import { MoveList } from "./MoveList";
 import { Coach } from "./Coach";
 import { PlayerStrip } from "./PlayerStrip";
 import { Summary } from "./Summary";
-import { ShareButton } from "./ShareCard";
+import { ShareButton, ShareLinkButton } from "./ShareCard";
 
 type Tab = "overview" | "moves" | "engine";
 const TABS: { id: Tab; label: string; wide?: boolean }[] = [
@@ -222,16 +225,19 @@ export function ReviewScreen({
   game,
   review,
   initialFlipped = false,
+  initialPly = 0,
   onNewGame,
 }: {
   game: GameRecord;
   review: Review;
   /** Start from Black's side, e.g. when it's the user's own game as Black. */
   initialFlipped?: boolean;
+  /** Open on this move, e.g. from a shared link. */
+  initialPly?: number;
   onNewGame: () => void;
 }) {
   const last = game.moves.length;
-  const [ply, setPly] = useState(0);
+  const [ply, setPly] = useState(() => Math.min(initialPly, game.moves.length));
   const [flipped, setFlipped] = useState(initialFlipped);
   // On wide screens the report has its own column, so open on the move list
   const [tab, setTab] = useState<Tab>(() =>
@@ -246,6 +252,8 @@ export function ReviewScreen({
   // Both only apply to the ply they were started on, so moving on clears them
   const [retryState, setRetry] = useState<Retry | null>(null);
   const [bestAt, setBestAt] = useState<number | null>(null);
+  // An engine line being played out on the board (how a mistake is punished, or the better line)
+  const [lineAt, setLineAt] = useState<(LineState & { ply: number; auto: boolean }) | null>(null);
 
   const frames = useMemo(
     () =>
@@ -261,6 +269,8 @@ export function ReviewScreen({
   );
 
   const worst = useMemo(() => biggestMistake(review), [review]);
+  // Your mistakes are already saved as puzzles (ReviewApp); this counts them for the button
+  const puzzles = useMemo(() => mistakesFrom(review, "", [flipped ? "b" : "w"]).length, [review, flipped]);
 
   const go = useCallback(
     (p: number) => setPly(Math.max(0, Math.min(last, p))),
@@ -271,6 +281,25 @@ export function ReviewScreen({
   const retry = retryState?.ply === ply ? retryState : null;
   const showBest = bestAt === ply && !!move?.bestUci && !retry;
   const fen = move ? move.fenAfter : game.startFen;
+  const lineMoves = useMemo(
+    () =>
+      move && {
+        reply: playSanLine(move.fenBefore, [move.san, ...(move.replyLine ?? [])]),
+        best: playSanLine(move.fenBefore, move.bestLine ?? []),
+      },
+    [move],
+  );
+  const activeLine = lineAt?.ply === ply && !retry && !showBest ? lineAt : null;
+  const onLine = useCallback(
+    (kind: LineKind, step: number) => setLineAt(step < 0 ? null : { ply, kind, step, auto: step === 0 }),
+    [ply],
+  );
+  // "Show on board" plays the line one move at a time
+  useEffect(() => {
+    if (!activeLine?.auto || !lineMoves || activeLine.step >= lineMoves[activeLine.kind].length) return;
+    const t = setTimeout(() => setLineAt((l) => l && { ...l, step: l.step + 1 }), activeLine.step === 0 ? 450 : 950);
+    return () => clearTimeout(t);
+  }, [activeLine, lineMoves]);
   const gameOver = ply === last && game.ending !== null;
   const nextKey =
     review.keyMoments.map((i) => i + 1).find((p) => p > ply) ?? null;
@@ -296,7 +325,7 @@ export function ReviewScreen({
     if (!voice.on) return;
     const m = ply > 0 ? review.moves[ply - 1] : null;
     const lesson = m && coachLesson(m);
-    const t = setTimeout(() => speak(m ? `${reaction(m.label, ply)} ${m.explanation} ${lesson ?? ""}` : summary), 350);
+    const t = setTimeout(() => speak(m ? `${reaction(m.label, m.ply)} ${m.explanation} ${lesson ?? ""}` : summary), 350);
     return () => clearTimeout(t);
   }, [ply, review, summary, voice.on]);
   useEffect(() => {
@@ -392,7 +421,27 @@ export function ReviewScreen({
     };
   }
 
+  if (!view && activeLine && move && lineMoves) {
+    const seq = lineMoves[activeLine.kind];
+    const k = Math.min(activeLine.step, seq.length);
+    const prev = seq[k - 1];
+    view = {
+      pieces: trackPieces(move.fenBefore, seq.slice(0, k).map((m) => m.uci))[k],
+      fen: prev ? prev.fen : move.fenBefore,
+      lastMove: prev ? { from: prev.uci.slice(0, 2), to: prev.uci.slice(2, 4) } : null,
+      marks: prev ? [{ square: prev.uci.slice(2, 4), color: activeLine.kind === "best" ? "var(--l-best)" : "var(--l-blunder)" }] : [],
+    };
+  }
+  const lineTone = activeLine?.kind === "best" ? "var(--l-best)" : "var(--l-blunder)";
+
   const arrows: BoardArrow[] = [];
+  // While a line plays: an arrow for the move that comes next
+  const nextInLine = activeLine && lineMoves ? lineMoves[activeLine.kind][activeLine.step] : null;
+  if (nextInLine) arrows.push({ from: nextInLine.uci.slice(0, 2), to: nextInLine.uci.slice(2, 4), color: lineTone });
+  // A bad move: red arrow for the opponent's punishing reply, next to the green better move
+  const punish = lineMoves?.reply[1];
+  if (!view && punish && move && ["inaccuracy", "mistake", "blunder"].includes(move.label))
+    arrows.push({ from: punish.uci.slice(0, 2), to: punish.uci.slice(2, 4), color: "var(--l-blunder)" });
   if (
     !view &&
     move?.bestUci &&
@@ -480,7 +529,13 @@ export function ReviewScreen({
           >
             Start from move 1 <ArrowRight size={16} weight="bold" />
           </button>
+          {puzzles > 0 && (
+            <Link href="/puzzles/mistakes" className="btn btn-ghost h-11 px-4 text-[14px]">
+              <PuzzlePiece size={16} weight="fill" className="text-gold" /> Solve {puzzles} mistake{puzzles === 1 ? "" : "s"} as puzzles
+            </Link>
+          )}
           <ShareButton review={review} game={game} side={flipped ? "b" : "w"} />
+          <ShareLinkButton game={game} side={flipped ? "b" : "w"} />
           <button
             onClick={onNewGame}
             className="btn btn-ghost h-11 px-4 text-[14px]"
@@ -511,6 +566,9 @@ export function ReviewScreen({
               {showBest ? "Hide best" : "Show best"}
             </button>
           )}
+          {move && review.keyMoments.includes(ply - 1) && (
+            <ShareLinkButton game={game} side={flipped ? "b" : "w"} ply={ply} label="Share this move" />
+          )}
           {ply < last && (
             <button
               onClick={() => step(ply + 1)}
@@ -535,7 +593,7 @@ export function ReviewScreen({
         onDone={() => setRetry(null)}
       />
     ) : (
-      <CoachCard move={move} summary={summary} compact={compact}>
+      <CoachCard move={move} summary={summary} compact={compact} line={activeLine} onLine={onLine}>
         {actions}
       </CoachCard>
     );
