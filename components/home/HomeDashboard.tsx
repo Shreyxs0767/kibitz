@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
+import { Coach } from "@/components/review/Coach";
 import { DemoBoard } from "@/components/review/DemoBoard";
 import { OUTCOME, when } from "@/components/review/GameList";
 import { labelColor, LabelBadge } from "@/components/review/LabelBadge";
@@ -14,6 +15,7 @@ import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
 import { FeatureIcon, ink, TONES } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { BotAvatar } from "@/components/play/BotAvatar";
+import { fullMoves } from "@/lib/analysis/skills";
 import { BOTS, LEVELS } from "@/lib/engine/bots";
 import { OPERA_GAME } from "@/lib/game/samples";
 import { queueReview } from "@/lib/handoff";
@@ -268,7 +270,13 @@ export function HomeDashboard() {
       </motion.section>
       {linked && (
         <motion.section {...rise(3)}>
-          <HeadToHead accounts={{ chesscom: profile.chesscom, lichess: profile.lichess }} />
+          <HeadToHead
+            accounts={{ chesscom: profile.chesscom, lichess: profile.lichess }}
+            rivals={(games ?? []).flatMap((g) => {
+              const side = sideIn(g);
+              return side && (g.source === "chesscom" || g.source === "lichess") ? [{ site: g.source, name: (side === "w" ? g.black : g.white).name }] : [];
+            })}
+          />
         </motion.section>
       )}
 
@@ -360,37 +368,110 @@ export function HomeDashboard() {
   );
 }
 
+/** A PGN header's value, if present. */
+const header = (pgn: string, key: string) => pgn.match(new RegExp(`\\[${key} "([^"]*)"\\]`))?.[1];
+
+/** "600+5" → "10+5", "600" → "10 min"; daily and odd formats left out. */
+function timeControl(pgn: string) {
+  const m = header(pgn, "TimeControl")?.match(/^(\d+)(?:\+(\d+))?$/);
+  if (!m) return null;
+  const mins = Math.round(Number(m[1]) / 60);
+  return m[2] && m[2] !== "0" ? `${mins}+${m[2]}` : `${mins} min`;
+}
+
+/** How the game ended, in a few words, from the Termination header. */
+function howItEnded(pgn: string) {
+  const t = header(pgn, "Termination") ?? "";
+  const by = t.match(/(?:won|drawn) by (.+)/i)?.[1];
+  if (by) return `by ${by.toLowerCase()}`;
+  if (/time/i.test(t)) return "on time";
+  return null;
+}
+
+const POINTS: Record<string, [string, string]> = { "1-0": ["1", "0"], "0-1": ["0", "1"], "1/2-1/2": ["½", "½"] };
+
 function FeaturedGame({ game, side, onAnalyze }: { game: GameSummary; side: "w" | "b" | null; onAnalyze: (g: GameSummary) => void }) {
   const end = useMemo(() => finalFen(game.pgn), [game.pgn]);
   const outcome = side ? outcomeFor(game.result, side) : null;
   const o = outcome ? OUTCOME[outcome] : null;
   const opp = side === "b" ? game.white : game.black;
+  const tint = o?.color ?? "var(--gold)";
+  const [wp, bp] = POINTS[game.result] ?? ["", ""];
+  // Opponent on top, you at the bottom, like the board
+  const rows = [
+    { p: side === "b" ? game.white : game.black, color: side === "b" ? "w" : "b", pts: side === "b" ? wp : bp, you: false },
+    { p: side === "b" ? game.black : game.white, color: side === "b" ? "b" : "w", pts: side === "b" ? bp : wp, you: !!side },
+  ];
+  const facts = [
+    [game.speed && game.speed[0].toUpperCase() + game.speed.slice(1), timeControl(game.pgn)].filter(Boolean).join(" · "),
+    `${fullMoves(game.pgn)} moves`,
+    o && howItEnded(game.pgn) ? `${o.label} ${howItEnded(game.pgn)}` : null,
+  ].filter(Boolean) as string[];
   return (
     <SpotlightCard tilt className="h-full p-6 md:p-8">
-      <div className="flex h-full flex-col gap-8 sm:flex-row sm:items-center">
+      {/* A glow in the result's colour */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -left-20 -top-28 h-80 w-80 rounded-full opacity-60"
+        style={{ background: `radial-gradient(closest-side, color-mix(in srgb, ${tint} 28%, transparent), transparent)` }}
+      />
+      <div className="relative flex h-full flex-col gap-8 sm:flex-row sm:items-center">
         <div className="flex flex-1 flex-col self-stretch">
-          <span className="inline-flex items-center gap-2 self-start rounded-full bg-surface-2 px-3 py-1 text-[12px] font-semibold text-muted">
-            Latest game · {when(game.playedAt)}
-          </span>
-          <h2 className="mt-5 font-serif text-[34px] font-medium leading-[1.05] tracking-tight">
-            {o ? (
-              <span style={{ color: o.color }}>{o.label}</span>
-            ) : (
-              game.result
-            )}{" "}
-            vs {opp.name}
-            {opp.rating ? <span className="text-muted"> ({opp.rating})</span> : null}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1 text-[12px] font-semibold text-muted">
+              <span className="h-1.5 w-1.5 rounded-full" style={{ background: tint }} />
+              Latest game · {when(game.playedAt)}
+            </span>
+            {o && (
+              <span
+                className="rounded-full px-3 py-1 text-[12px] font-bold uppercase tracking-[0.08em]"
+                style={{ color: o.color, background: `color-mix(in srgb, ${o.color} 15%, transparent)` }}
+              >
+                {o.label}
+              </span>
+            )}
+          </div>
+          <h2 className="mt-4 font-serif text-[32px] font-medium leading-[1.05] tracking-tight">
+            vs <span className="break-all">{opp.name}</span>
           </h2>
-          <p className="mt-2 text-[15px] text-muted">
-            {[game.speed && game.speed[0].toUpperCase() + game.speed.slice(1), game.opening].filter(Boolean).join(" · ")}
-          </p>
-          <p className="mt-4 max-w-[40ch] text-[15px] leading-relaxed text-muted">
-            Where did it turn? Kibby will find the key moments and turn your mistakes into puzzles.
-          </p>
-          <div className="mt-auto flex flex-wrap gap-3 pt-7">
+          {game.opening && <p className="mt-1.5 text-[14.5px] text-muted">{game.opening}</p>}
+
+          <div className="mt-5 overflow-hidden rounded-2xl border border-line bg-surface-2/70">
+            {rows.map((r) => (
+              <div key={r.color} className="flex items-center gap-3 px-4 py-2.5 [&+&]:border-t [&+&]:border-line">
+                <span
+                  className="h-4 w-4 shrink-0 rounded-[5px] border border-line-strong"
+                  style={{ background: r.color === "w" ? "#f1ede4" : "#26231f" }}
+                  aria-label={r.color === "w" ? "White" : "Black"}
+                />
+                <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold">
+                  {r.p.name}
+                  {r.you && <span className="ml-2 rounded-md bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.06em] text-gold">You</span>}
+                </span>
+                {r.p.rating ? <span className="font-mono text-[13px] text-muted">{r.p.rating}</span> : null}
+                <span className="w-6 text-right font-mono text-[15px] font-bold">{r.pts}</span>
+              </div>
+            ))}
+          </div>
+
+          {facts.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {facts.map((f) => (
+                <span key={f} className="rounded-lg bg-surface-2 px-2.5 py-1 text-[12px] font-semibold text-muted">
+                  {f}
+                </span>
+              ))}
+            </div>
+          )}
+
+          <div className="mt-auto flex flex-wrap items-center gap-4 pt-6">
             <button onClick={() => onAnalyze(game)} className="btn btn-gold h-12 px-6 text-[15px]">
               Analyze this game <ArrowRight size={18} weight="bold" />
             </button>
+            <span className="flex items-center gap-2 text-[13px] text-faint">
+              <Coach mood="thinking" size={28} />
+              {outcome === "loss" ? "Where did it turn? I'll find out." : outcome === "win" ? "Let's see what went right." : "I'll find the key moments."}
+            </span>
           </div>
         </div>
         {end && (
