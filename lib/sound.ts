@@ -129,22 +129,6 @@ function knock(at: number, { freq = 1700, body = 150, gain = 0.5, length = 0.07 
   osc.stop(at + 0.1);
 }
 
-/** A soft, round "pop" for buttons and page switches: a quick downward sine, no sharp edge. */
-function pop(at: number) {
-  const ac = audio();
-  const osc = ac.createOscillator();
-  osc.type = "sine";
-  // Pitched high enough for laptop and phone speakers, which barely play low notes
-  osc.frequency.setValueAtTime(1100, at);
-  osc.frequency.exponentialRampToValueAtTime(620, at + 0.06);
-  const g = ac.createGain();
-  g.gain.setValueAtTime(0.0001, at);
-  g.gain.exponentialRampToValueAtTime(0.32, at + 0.005);
-  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.1);
-  osc.connect(g).connect(output());
-  osc.start(at);
-  osc.stop(at + 0.13);
-}
 
 /** A soft bell tone. */
 function tone(at: number, freq: number, { gain = 0.07, length = 0.35, type = "sine" as OscillatorType } = {}) {
@@ -194,7 +178,8 @@ export function play(name: SoundName) {
       case "sparkle":
         return [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(t + i * 0.07, f, { gain: 0.035, length: 0.5 }));
       case "click":
-        return pop(t);
+        // Silent on purpose: a sound on every button and page switch was annoying
+        return;
     }
   } catch {
     // Audio is a nicety: never let it break a move
