@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
 import { ReviewCta, Sections } from "@/components/content/Article";
 import { breadcrumbs, JsonLd } from "@/components/JsonLd";
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   };
 }
 
-export default async function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+async function BlogPostPageBody({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const post = BLOG_POSTS.find((p) => p.slug === slug);
   if (!post) notFound();
@@ -56,5 +57,14 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
       <Sections sections={post.sections} />
       <ReviewCta />
     </article>
+  );
+}
+
+// Reading the URL inside Suspense keeps navigation to this page instant (same as /puzzles/[mode]).
+export default function BlogPostPage({ params }: { params: Promise<{ slug: string }> }) {
+  return (
+    <Suspense>
+      <BlogPostPageBody params={params} />
+    </Suspense>
   );
 }

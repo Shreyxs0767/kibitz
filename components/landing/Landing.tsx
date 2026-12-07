@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, CaretDown, ChalkboardTeacher, Check, ClipboardText, Cpu, Lightning, MagnifyingGlass, PuzzlePiece, Robot, ShieldCheck, X } from "@phosphor-icons/react";
-import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
+import { motion, useInView, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -28,6 +28,8 @@ export function Landing() {
   const story = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({ target: story, offset: ["start start", "end end"] });
   const reduce = !!useReducedMotion();
+  // The 3D scene (three.js, ~270 KB) loads only once you scroll near it, so the PGN box appears faster
+  const sceneNear = useInView(story, { once: true, margin: "300px 0px" });
   // A sign-in link that fell back to the home page: finish signing in on Profile
   useEffect(() => {
     if (/access_token|error_description/.test(location.hash)) location.replace(`/profile${location.hash}`);
@@ -43,7 +45,7 @@ export function Landing() {
       <section ref={story} className="relative h-[420vh]">
         <div className="sticky top-0 h-dvh overflow-hidden">
           <div className="absolute inset-0 md:left-[18%]">
-            <ChessScene progress={scrollYProgress} still={reduce} />
+            {sceneNear && <ChessScene progress={scrollYProgress} still={reduce} />}
           </div>
           {/* Scrims keep the text readable over the board */}
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,var(--bg)_8%,rgb(11_14_12/0.7)_38%,transparent_65%)] light:bg-[linear-gradient(90deg,var(--bg)_8%,rgb(242_237_228/0.7)_38%,transparent_65%)]" />
