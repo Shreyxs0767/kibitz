@@ -285,7 +285,7 @@ export function HomeDashboard() {
         <motion.section {...rise(3)}>
           <div className="mb-4 flex items-end justify-between">
             <h2 className="font-serif text-[28px] font-medium tracking-tight">Recent games</h2>
-            <Link href="/review" className="text-[14px] font-semibold text-muted hover:text-text">
+            <Link href="/review" className="inline-flex min-h-10 items-center text-[14px] font-semibold text-muted hover:text-text">
               More in Review →
             </Link>
           </div>

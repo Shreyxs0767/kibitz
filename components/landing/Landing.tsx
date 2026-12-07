@@ -236,7 +236,7 @@ function Imports() {
           <div key={name} className="glass rounded-3xl p-6">
             <h3 className="text-[20px] font-semibold">{name}</h3>
             <p className="mt-2 text-[15px] leading-relaxed text-muted">{text}</p>
-            <Link href={href} className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-accent hover:underline">
+            <Link href={href} className="mt-2 inline-flex min-h-10 items-center gap-1.5 text-[14px] font-semibold text-accent hover:underline">
               {link} <ArrowRight size={14} weight="bold" />
             </Link>
           </div>
@@ -559,10 +559,11 @@ export function SiteFooter() {
         {FOOTER_LINKS.map(([group, links]) => (
           <div key={group}>
             <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-faint">{group}</p>
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-2">
               {links.map(([label, href]) => (
                 <li key={href}>
-                  <Link href={href} className="text-muted hover:text-text">
+                  {/* Tall enough to tap comfortably on a phone */}
+                  <Link href={href} className="inline-flex min-h-10 items-center text-muted hover:text-text">
                     {label}
                   </Link>
                 </li>

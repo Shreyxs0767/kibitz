@@ -57,7 +57,7 @@ export function ProfileView() {
                 <PencilSimple size={13} weight="bold" />
               </span>
             </button>
-            <button type="button" onClick={() => setPicking(true)} className="text-[12px] text-faint hover:text-text">
+            <button type="button" onClick={() => setPicking(true)} className="min-h-10 px-2 text-[12px] text-faint hover:text-text">
               Change avatar
             </button>
           </div>

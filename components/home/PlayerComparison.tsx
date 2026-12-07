@@ -154,7 +154,7 @@ export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<
                 type="button"
                 disabled={loading}
                 onClick={() => compare(r)}
-                className="pressable rounded-full border border-line bg-surface px-3 py-1 text-[12.5px] font-semibold text-muted transition-colors duration-150 hover:border-[rgb(143_193_255/0.5)] hover:text-text"
+                className="pressable rounded-full border border-line bg-surface px-3.5 py-2 text-[12.5px] font-semibold text-muted transition-colors duration-150 hover:border-[rgb(143_193_255/0.5)] hover:text-text"
               >
                 {r}
               </button>
