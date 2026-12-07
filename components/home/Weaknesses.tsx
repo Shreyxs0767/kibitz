@@ -183,7 +183,8 @@ function AnalyzeRecent({
   useEffect(() => () => abort.current?.abort(), []);
 
   // Home only loads your latest games: a bigger window needs older ones fetched first
-  const missing = target > recent.length && fetchMore ? target - have : 0;
+  // Last 50 / Last 100 picked but fewer games reviewed: say so plainly, and offer to fill it
+  const missing = target > 10 && have < target ? target - have : 0;
 
   async function run(more: boolean) {
     const ctrl = (abort.current = new AbortController());
@@ -240,14 +241,29 @@ function AnalyzeRecent({
 
   if (missing > 0)
     return (
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        <button type="button" onClick={() => run(true)} className="btn btn-gold h-11 px-5 text-[14px]">
-          <Lightning size={16} weight="fill" />
-          Analyze {missing} more game{missing === 1 ? "" : "s"}
-        </button>
-        <span className="text-[13px] text-faint">
-          {note ?? `Fills your Last ${target}. About 5 seconds a game, so roughly ${Math.max(1, Math.round((missing * 5) / 60))} min.`}
-        </span>
+      <div className="mt-4 rounded-2xl border border-[rgb(220_170_72/0.3)] bg-accent-soft p-4">
+        <p className="text-[15px] font-semibold">
+          Last {target} needs {target} reviewed games. You have {have} so far.
+        </p>
+        <p className="mt-1 text-[13.5px] leading-relaxed text-muted">
+          So for now this shows all {have} of them.{" "}
+          {fetchMore
+            ? `Analyze ${missing} more from your linked account to fill it (about ${Math.max(1, Math.round((missing * 5) / 60))} min, on your device).`
+            : "Link Chess.com or Lichess on Home, or review more games, to fill it."}
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          {fetchMore ? (
+            <button type="button" onClick={() => run(true)} className="btn btn-gold h-11 px-5 text-[14px]">
+              <Lightning size={16} weight="fill" />
+              Analyze {missing} more game{missing === 1 ? "" : "s"}
+            </button>
+          ) : (
+            <Link href="/review" className="btn btn-gold inline-flex h-11 px-5 text-[14px]">
+              Review a game <ArrowRight size={15} weight="bold" />
+            </Link>
+          )}
+          {note && <span className="text-[13px] text-muted">{note}</span>}
+        </div>
       </div>
     );
   if (!pending) return note ? <p className="mt-4 text-[13.5px] text-muted">{note}</p> : null;
