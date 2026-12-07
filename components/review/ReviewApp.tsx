@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Cpu, Crown, Infinity as Unlimited } from "@phosphor-icons/react";
+import { ArrowRight, CheckCircle, Circle, Cpu, Crown, Infinity as Unlimited } from "@phosphor-icons/react";
 import { LayoutGroup, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FeatureIcon } from "@/components/ui/FeatureIcon";
@@ -225,6 +225,15 @@ function Analysing({
   const ply = Math.min(done, game.moves.length);
   const pct = total ? done / total : 0;
   const cm = game.moves[Math.min(done, game.moves.length - 1)];
+  const engineDone = done >= total;
+  // Only steps that really happen: the PGN was read and replayed before this screen appeared
+  const stages: [string, "done" | "now" | "todo"][] = [
+    ["Reading your game", "done"],
+    ["Replaying the moves", "done"],
+    [`Running Stockfish on every position (${Math.min(done + 1, total)}/${total})`, engineDone ? "done" : "now"],
+    ["Detecting mistakes and blunders", engineDone ? "now" : "todo"],
+    ["Preparing Kibby's explanations", engineDone ? "now" : "todo"],
+  ];
   const current = done < game.moves.length ? `${Math.floor(cm.ply / 2) + 1}${cm.color === "w" ? "." : "…"}${cm.san}` : null;
   return (
     <div className="grid w-full items-start gap-4 md:grid-cols-[minmax(0,1fr)_340px] md:gap-5 xl:grid-cols-[minmax(0,1fr)_400px] xl:gap-7">
@@ -255,6 +264,23 @@ function Analysing({
             )}
           </div>
         </div>
+
+        <ol className="mt-6 space-y-2 text-[14px]">
+          {stages.map(([label, state]) => (
+            <li key={label} className={`flex items-center gap-2.5 ${state === "todo" ? "text-faint" : state === "now" ? "font-semibold" : "text-muted"}`}>
+              {state === "done" ? (
+                <CheckCircle size={18} weight="fill" className="shrink-0 text-[var(--l-best)]" />
+              ) : state === "now" ? (
+                <span className="grid h-[18px] w-[18px] shrink-0 place-items-center">
+                  <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-accent" />
+                </span>
+              ) : (
+                <Circle size={18} className="shrink-0" />
+              )}
+              {label}
+            </li>
+          ))}
+        </ol>
 
         <p className="mt-6 text-[13px] leading-relaxed text-muted">
           Stockfish 19 runs on your device, so nothing is uploaded and there&apos;s no limit on reviews.

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, CaretDown, ChalkboardTeacher, Check, Lightning, MagnifyingGlass, PuzzlePiece, Robot, ShieldCheck, X } from "@phosphor-icons/react";
+import { ArrowRight, CaretDown, ChalkboardTeacher, Check, ClipboardText, Cpu, Lightning, MagnifyingGlass, PuzzlePiece, Robot, ShieldCheck, X } from "@phosphor-icons/react";
 import { motion, useReducedMotion, useScroll, useTransform, type MotionValue } from "motion/react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -14,6 +14,8 @@ import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { LABEL_NAMES, type Label } from "@/lib/analysis/types";
 import { BotAvatar } from "@/components/play/BotAvatar";
 import { BOTS } from "@/lib/engine/bots";
+import { FAQ } from "@/lib/content/faq";
+import { PgnStart } from "./PgnStart";
 
 const ChessScene = dynamic(() => import("./ChessScene"), {
   ssr: false,
@@ -34,6 +36,8 @@ export function Landing() {
   return (
     <div className="relative">
       <LandingNav />
+      <Hero />
+      <HowItWorks />
 
       {/* The 3D story: the board stays pinned while you scroll through four beats */}
       <section ref={story} className="relative h-[420vh]">
@@ -50,11 +54,11 @@ export function Landing() {
               <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-accent" />
               Free forever · Unlimited reviews
             </span>
-            <h1 className="mt-6 font-serif text-[54px] font-medium leading-[0.98] tracking-[-0.02em] md:text-[92px]">
+            <h2 className="mt-6 font-serif text-[54px] font-medium leading-[0.98] tracking-[-0.02em] md:text-[92px]">
               Every move,
               <br />
               <em className="text-accent">explained.</em>
-            </h1>
+            </h2>
             <p className="mt-6 max-w-[46ch] text-[17px] leading-relaxed text-muted">
               Bring a game from Chess.com or Lichess. Stockfish 19 grades every move right on your device, and Kibby the
               coach tells you what really happened. No sign-up, no daily cap.
@@ -138,12 +142,105 @@ export function Landing() {
         </div>
       </section>
 
+      <Imports />
       <Features />
       <Compare />
       <Faq />
       <FinalCta />
-      <Footer />
+      <SiteFooter />
     </div>
+  );
+}
+
+/** Above the fold: what Kibitz is, and the box to paste your game into. */
+function Hero() {
+  return (
+    <section className="relative mx-auto grid min-h-dvh max-w-[1180px] items-center gap-12 px-5 pb-20 pt-24 lg:grid-cols-[1.15fr_0.85fr]">
+      <div className="min-w-0">
+        <span className="rise-in inline-flex items-center gap-2 rounded-full border border-[rgb(220_170_72/0.3)] bg-accent-soft px-3 py-1 text-[13px] font-semibold text-accent">
+          <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+          Free forever · Your personal chess analyst
+        </span>
+        <h1 className="rise-in mt-4 font-serif text-[38px] font-medium leading-[1.04] tracking-[-0.02em] sm:text-[48px] lg:text-[52px]" style={{ animationDelay: "60ms" }}>
+          Free Chess Game Analysis. <em className="text-accent">Understand Every Move.</em>
+        </h1>
+        <p className="rise-in mt-4 max-w-[52ch] text-[16px] leading-relaxed text-muted" style={{ animationDelay: "120ms" }}>
+          Unlimited chess game reviews with Stockfish 19, right in your browser. Find your blunders, see the better move, and
+          let Kibby explain exactly what happened.
+        </p>
+        <div className="rise-in mt-6" style={{ animationDelay: "180ms" }}>
+          <PgnStart id="start" />
+        </div>
+      </div>
+      <div className="rise-in relative mx-auto hidden w-full max-w-[460px] lg:block" style={{ animationDelay: "240ms" }}>
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[10%] -z-10 h-[80%] rounded-full bg-[radial-gradient(closest-side,rgb(241_205_118/0.16),transparent)] blur-2xl" />
+        <DemoBoard />
+        <div className="glass mt-14 flex items-start gap-3 rounded-3xl p-4">
+          <Coach mood="delighted" size={48} />
+          <p className="text-[14px] leading-relaxed">
+            <strong className="font-semibold">Hi, I&apos;m Kibby.</strong> Stockfish finds the mistakes. I help you understand
+            them, one move at a time.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const STEPS: [typeof ClipboardText, string, string][] = [
+  [ClipboardText, "Add your game", "Paste a PGN, upload a .pgn file, or import a game from Chess.com or Lichess by username."],
+  [Cpu, "Stockfish checks every move", "Stockfish 19 runs on your own device, so there's no queue, no upload and no daily limit."],
+  [ChalkboardTeacher, "Kibby explains what happened", "Every mistake comes with what went wrong, the better move, and puzzles to practise the idea."],
+];
+
+function HowItWorks() {
+  return (
+    <section aria-labelledby="how" className="mx-auto max-w-[1180px] px-5 pb-24">
+      <Eyebrow>How it works</Eyebrow>
+      <h2 id="how" className="mt-3 font-serif text-[34px] font-medium leading-tight tracking-tight md:text-[44px]">
+        From pasted game to clear lessons in three steps
+      </h2>
+      <ol className="mt-8 grid gap-4 md:grid-cols-3">
+        {STEPS.map(([Icon, title, text], i) => (
+          <li key={title} className="glass rounded-3xl p-6">
+            <div className="flex items-center gap-3">
+              <span className="grid h-11 w-11 place-items-center rounded-2xl bg-surface-3 text-gold">
+                <Icon size={22} weight="duotone" />
+              </span>
+              <span className="font-mono text-[13px] text-faint">Step {i + 1}</span>
+            </div>
+            <h3 className="mt-4 text-[18px] font-semibold">{title}</h3>
+            <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{text}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Imports() {
+  const sites: [string, string, string, string][] = [
+    ["Chess.com", "/chess-com-game-review", "Type your Chess.com username and your recent games appear, newest first. Pick one and the review starts. No PGN copying needed.", "Chess.com game review"],
+    ["Lichess", "/lichess-game-analysis", "Paste a Lichess game link to open that game, or type a username to list their recent games. Rated, casual and correspondence all work.", "Lichess game analysis"],
+  ];
+  return (
+    <section aria-labelledby="imports" className="mx-auto max-w-[1180px] px-5 py-24 md:py-32">
+      <Eyebrow>Your games, wherever you play</Eyebrow>
+      <h2 id="imports" className="mt-3 max-w-[22ch] font-serif text-[34px] font-medium leading-tight tracking-tight md:text-[48px]">
+        Review Chess.com and Lichess games for free
+      </h2>
+      <div className="mt-8 grid gap-4 md:grid-cols-2">
+        {sites.map(([name, href, text, link]) => (
+          <div key={name} className="glass rounded-3xl p-6">
+            <h3 className="text-[20px] font-semibold">{name}</h3>
+            <p className="mt-2 text-[15px] leading-relaxed text-muted">{text}</p>
+            <Link href={href} className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold text-accent hover:underline">
+              {link} <ArrowRight size={14} weight="bold" />
+            </Link>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -183,14 +280,15 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
 }
 
 const NAV_LINKS = [
-  ["Features", "#features"],
-  ["Why free", "#free"],
-  ["FAQ", "#faq"],
-  ["Puzzles", "/puzzles"],
+  ["Review", "/review"],
   ["Play", "/play"],
+  ["Puzzles", "/puzzles"],
+  ["Learn", "/learn"],
+  ["Blog", "/blog"],
+  ["FAQ", "/faq"],
 ] as const;
 
-function LandingNav() {
+export function LandingNav() {
   const [hover, setHover] = useState<string | null>(null);
   return (
     <header className="fixed inset-x-0 top-0 z-40 flex justify-center px-4 pt-4">
@@ -202,9 +300,8 @@ function LandingNav() {
         {/* A soft pill follows the pointer between the links */}
         <div className="hidden items-center rounded-full bg-surface-2/60 p-1 text-[14px] text-muted shadow-[inset_0_1px_3px_rgb(0_0_0/0.25)] md:flex" onMouseLeave={() => setHover(null)}>
           {NAV_LINKS.map(([label, href]) => {
-            const Tag = href.startsWith("#") ? "a" : Link;
             return (
-              <Tag key={href} href={href} onMouseEnter={() => setHover(href)} className="relative rounded-full px-4 py-1.5 transition-colors duration-150 hover:text-text">
+              <Link key={href} href={href} onMouseEnter={() => setHover(href)} className="relative rounded-full px-4 py-1.5 transition-colors duration-150 hover:text-text">
                 {hover === href && (
                   <motion.span
                     layoutId="landing-nav-pill"
@@ -213,7 +310,7 @@ function LandingNav() {
                   />
                 )}
                 <span className="relative">{label}</span>
-              </Tag>
+              </Link>
             );
           })}
         </div>
@@ -379,16 +476,6 @@ function Compare() {
   );
 }
 
-const FAQ: [string, string][] = [
-  ["Is Kibitz really free?", "Yes. Game reviews, puzzles, bots, the coach and the openings explorer are all free with no daily limit. There is no paid plan."],
-  ["Do I need an account?", "No. Everything works straight away and your progress is saved in your browser. You can sign in with your email to sync it across devices."],
-  ["Where can I import games from?", "Chess.com and Lichess (just type your username), or paste any PGN. You can also replay famous classic games."],
-  ["How accurate is the review?", "Kibitz runs Stockfish 19, the strongest free engine, right on your device. You choose how deep it thinks."],
-  ["Does Coach Kibby really talk?", "Yes. Kibby reads every comment and lesson aloud in a natural voice that runs on your device. Pick a voice on Profile, or tap the speaker under Kibby's face to mute it."],
-  ["Where do the puzzles come from?", "From the free Lichess puzzle database: real positions from real games, in 69 themes. Your own mistakes become puzzles too."],
-  ["Does it work on my phone?", "Yes. Every page works on phones, tablets and laptops."],
-];
-
 function Faq() {
   return (
     <section id="faq" className="mx-auto max-w-[860px] px-5 pb-28">
@@ -428,13 +515,9 @@ function FinalCta() {
               <br />
               your last game <em className="text-accent">turned.</em>
             </h2>
-            <div className="mt-9 flex flex-wrap gap-4">
-              <Link href="/review" className="btn btn-gold h-[52px] px-7 text-[16px]">
-                Review a game <ArrowRight size={18} weight="bold" />
-              </Link>
-              <Link href="/puzzles" className="btn btn-ghost h-[52px] px-6 text-[16px]">
-                Solve a puzzle
-              </Link>
+            <p className="mt-4 max-w-[44ch] text-[16px] leading-relaxed text-muted">Paste it below. It takes about a minute, and it&apos;s free every time.</p>
+            <div className="mt-8 max-w-[620px]">
+              <PgnStart id="start-again" />
             </div>
           </div>
           <div className="hidden md:block">
@@ -446,9 +529,46 @@ function FinalCta() {
   );
 }
 
-function Footer() {
+const FOOTER_LINKS: [string, [string, string][]][] = [
+  ["Game review", [
+    ["Free chess game review", "/free-chess-game-review"],
+    ["Chess.com game review", "/chess-com-game-review"],
+    ["Lichess game analysis", "/lichess-game-analysis"],
+    ["Unlimited chess analysis", "/unlimited-chess-analysis"],
+  ]],
+  ["Tools", [
+    ["Chess blunder checker", "/chess-blunder-checker"],
+    ["Chess mistake analyzer", "/chess-mistake-analyzer"],
+    ["Chess accuracy calculator", "/chess-accuracy-calculator"],
+    ["Rating converter", "/learn/ratings"],
+  ]],
+  ["Kibitz", [
+    ["Blog", "/blog"],
+    ["FAQ", "/faq"],
+    ["Privacy", "/privacy"],
+    ["Puzzles", "/puzzles"],
+  ]],
+];
+
+export function SiteFooter() {
   return (
     <footer className="border-t border-line">
+      <nav aria-label="Footer" className="mx-auto grid max-w-[1180px] grid-cols-2 gap-8 px-5 pt-12 text-[14px] sm:grid-cols-3">
+        {FOOTER_LINKS.map(([group, links]) => (
+          <div key={group}>
+            <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-faint">{group}</p>
+            <ul className="mt-3 space-y-2">
+              {links.map(([label, href]) => (
+                <li key={href}>
+                  <Link href={href} className="text-muted hover:text-text">
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </nav>
       <div className="mx-auto flex max-w-[1180px] flex-col gap-6 px-5 py-10 text-[13px] text-faint md:flex-row md:items-start md:justify-between">
         <div className="max-w-[44ch] space-y-2">
           <Wordmark />

@@ -1,10 +1,18 @@
 import type { Metadata } from "next";
+import { faqPage, JsonLd, SITE_GRAPH } from "@/components/JsonLd";
 import { Landing } from "@/components/landing/Landing";
+import { FAQ } from "@/lib/content/faq";
 
 export const metadata: Metadata = {
-  title: "Kibitz · Every chess move, explained, free",
+  alternates: { canonical: "/" },
 };
 
 export default function Home() {
-  return <Landing />;
+  return (
+    <>
+      <JsonLd data={SITE_GRAPH} />
+      <JsonLd data={faqPage(FAQ)} />
+      <Landing />
+    </>
+  );
 }

@@ -20,7 +20,7 @@ import type { BoardArrow } from "@/components/board/Arrow";
 import { coachLesson, uciToSan } from "@/lib/analysis/explain";
 import { PIECE_VALUE } from "@/lib/analysis/material";
 import type { Review, ReviewMove } from "@/lib/analysis/review";
-import { summarize } from "@/lib/analysis/summary";
+import { biggestMistake, summarize } from "@/lib/analysis/summary";
 import type { Color, Label, PositionAnalysis } from "@/lib/analysis/types";
 import { winPercentFor } from "@/lib/analysis/winPercent";
 import {
@@ -41,6 +41,7 @@ import { MoveList } from "./MoveList";
 import { Coach } from "./Coach";
 import { PlayerStrip } from "./PlayerStrip";
 import { Summary } from "./Summary";
+import { ShareButton } from "./ShareCard";
 
 type Tab = "overview" | "moves" | "engine";
 const TABS: { id: Tab; label: string; wide?: boolean }[] = [
@@ -259,6 +260,8 @@ export function ReviewScreen({
     [review, game],
   );
 
+  const worst = useMemo(() => biggestMistake(review), [review]);
+
   const go = useCallback(
     (p: number) => setPly(Math.max(0, Math.min(last, p))),
     [last],
@@ -466,12 +469,18 @@ export function ReviewScreen({
     <div className="mt-3.5 flex flex-wrap items-center gap-2">
       {ply === 0 ? (
         <>
+          {worst !== null && (
+            <button onClick={() => step(worst + 1)} className="btn btn-gold h-11 px-5 text-[14px]">
+              Biggest mistake <ArrowRight size={16} weight="bold" />
+            </button>
+          )}
           <button
             onClick={() => step(1)}
-            className="btn btn-gold h-11 px-5 text-[14px]"
+            className={`btn h-11 px-5 text-[14px] ${worst === null ? "btn-gold" : "btn-ghost"}`}
           >
-            Start review <ArrowRight size={16} weight="bold" />
+            Start from move 1 <ArrowRight size={16} weight="bold" />
           </button>
+          <ShareButton review={review} game={game} side={flipped ? "b" : "w"} />
           <button
             onClick={onNewGame}
             className="btn btn-ghost h-11 px-4 text-[14px]"

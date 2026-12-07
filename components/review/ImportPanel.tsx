@@ -11,9 +11,11 @@ import { BOTS } from "@/lib/engine/bots";
 import type { Color } from "@/lib/analysis/types";
 import { chessComPager, type GamePager } from "@/lib/import/chesscom";
 import { fetchLichessGame, lichessPager, parseLichessInput } from "@/lib/import/lichess";
-import { splitPgn, summariseFromPgn } from "@/lib/import/pgnFile";
+import { checkPgn, describeGame, DRAFT_KEY, type GameFacts } from "@/lib/import/pgnCheck";
+import { summariseFromPgn } from "@/lib/import/pgnFile";
 import { ImportError, type GameSummary } from "@/lib/import/types";
 import { useBotGames, type BotGame } from "@/lib/profile";
+import { GameConfirm } from "./GameConfirm";
 import { GameList, GameListSkeleton } from "./GameList";
 
 type Tab = "chesscom" | "lichess" | "pgn" | "bots";
@@ -74,6 +76,8 @@ export function ImportPanel({
   const [pgn, setPgn] = useState("");
   const [dragging, setDragging] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
+  // A pasted or uploaded game waiting for "Analyze this game"
+  const [confirm, setConfirm] = useState<{ pgn: string; facts: GameFacts } | null>(null);
   const botGames = useBotGames();
   const ccInput = useRef<HTMLInputElement>(null);
   const liInput = useRef<HTMLInputElement>(null);
@@ -98,12 +102,21 @@ export function ImportPanel({
     const saved = loadNames();
     if (ccInput.current && saved.chesscom) ccInput.current.value = saved.chesscom;
     if (liInput.current && saved.lichess) liInput.current.value = saved.lichess;
+    // ?from=chesscom (links from the home page) opens that tab; a saved draft refills the PGN box
+    const from = new URLSearchParams(location.search).get("from");
+    const draft = localStorage.getItem(DRAFT_KEY);
+    /* eslint-disable react-hooks/set-state-in-effect -- reads browser-only state once, after hydration */
+    if (TABS.some((t) => t.id === from)) setTab(from as Tab);
+    else if (draft) setTab("pgn");
+    if (draft) setPgn(draft);
+    /* eslint-enable react-hooks/set-state-in-effect */
     return () => request.current?.abort();
   }, []);
 
   function switchTab(t: Tab) {
     request.current?.abort();
     setTab(t);
+    setConfirm(null);
     setList(null);
     setError(null);
     setLoading(false);
@@ -180,20 +193,25 @@ export function ImportPanel({
     });
   }
 
+  /** Shows "Game detected" for one game, or a friendly error if its moves don't make sense. */
+  function confirmGame(pgn: string) {
+    try {
+      setConfirm({ pgn, facts: describeGame(pgn) });
+      setError(null);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
   function reviewText(text: string, source: "paste" | "file") {
-    const games = splitPgn(text);
-    if (games.length === 0) {
-      setError(
-        source === "file"
-          ? "That file has no chess games in it."
-          : text.trim()
-            ? "That doesn't look like a chess game. Check that the whole PGN was copied."
-            : "Paste a game first.",
-      );
+    const check = checkPgn(text, source);
+    if (!check.ok) {
+      setError(check.error);
       return;
     }
+    const games = check.games;
     if (games.length === 1) {
-      onReview(games[0], null);
+      confirmGame(games[0]);
       return;
     }
     setError(null);
@@ -276,7 +294,17 @@ export function ImportPanel({
       </LayoutGroup>
 
       <div id="import-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="space-y-3">
-        {tab === "chesscom" && (
+        {confirm && (
+          <GameConfirm
+            facts={confirm.facts}
+            onBack={() => setConfirm(null)}
+            onAnalyze={() => {
+              localStorage.removeItem(DRAFT_KEY);
+              onReview(confirm.pgn, null);
+            }}
+          />
+        )}
+        {!confirm && tab === "chesscom" && (
           <form onSubmit={findChessCom} className="flex flex-col gap-2">
             <label htmlFor="cc-name" className="text-[14px] font-semibold">
               Chess.com username
@@ -305,7 +333,7 @@ export function ImportPanel({
           </form>
         )}
 
-        {tab === "lichess" && (
+        {!confirm && tab === "lichess" && (
           <form onSubmit={openLichess} className="flex flex-col gap-2">
             <label htmlFor="li-name" className="text-[14px] font-semibold">
               Lichess game link or username
@@ -334,7 +362,7 @@ export function ImportPanel({
           </form>
         )}
 
-        {tab === "bots" &&
+        {!confirm && tab === "bots" &&
           (botGames.length ? (
             <div className="space-y-2">
               <p className="text-[13px] text-muted">
@@ -359,7 +387,7 @@ export function ImportPanel({
             </div>
           ))}
 
-        {tab === "pgn" && (
+        {!confirm && tab === "pgn" && (
           <form
             className="flex flex-col gap-2"
             onSubmit={(e) => {
@@ -373,7 +401,12 @@ export function ImportPanel({
             <textarea
               id="pgn"
               value={pgn}
-              onChange={(e) => setPgn(e.target.value)}
+              onChange={(e) => {
+                setPgn(e.target.value);
+                try {
+                  localStorage.setItem(DRAFT_KEY, e.target.value);
+                } catch {}
+              }}
               rows={5}
               placeholder={'[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Nf3 …'}
               className="w-full resize-y rounded-2xl border border-line bg-surface-2 px-4 py-3 font-mono text-[13px] leading-relaxed shadow-[inset_0_2px_4px_rgb(0_0_0/0.18)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)]"
