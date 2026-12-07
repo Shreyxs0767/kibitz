@@ -24,6 +24,8 @@ import { colorOf, outcomeFor, type GameSummary } from "@/lib/import/types";
 import { profileStore, useMistakes, useProfile, useStats } from "@/lib/profile";
 import { play } from "@/lib/sound";
 import { Onboarding } from "./Onboarding";
+import { HeadToHead } from "./HeadToHead";
+import { SkillProfile } from "./SkillProfile";
 import { Weaknesses } from "./Weaknesses";
 
 const ease = [0.23, 1, 0.32, 1] as const;
@@ -259,6 +261,16 @@ export function HomeDashboard() {
           fetchMore={linked ? fetchMine : undefined}
         />
       </motion.section>
+
+      {/* Six skills on one chart, then you against any player */}
+      <motion.section {...rise(3)}>
+        <SkillProfile />
+      </motion.section>
+      {linked && (
+        <motion.section {...rise(3)}>
+          <HeadToHead accounts={{ chesscom: profile.chesscom, lichess: profile.lichess }} />
+        </motion.section>
+      )}
 
       {/* Recent games */}
       {linked && (
