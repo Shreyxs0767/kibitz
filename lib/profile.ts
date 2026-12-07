@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { insightTime, type GameInsight } from "./analysis/weakness";
 import type { Color, Label } from "@/lib/analysis/types";
 import type { GameSummary } from "@/lib/import/types";
+import { HANDOFF_KEY } from "./handoff";
 
 /**
  * Everything Kibitz remembers about you, kept in this browser (localStorage).
@@ -73,6 +74,9 @@ const DEFAULT_STATS: Stats = {
   bots: {},
 };
 
+/** Every store below, so a reset can't miss one added later. */
+const stores: { clear: () => void }[] = [];
+
 function createStore<T extends object>(key: string, fallback: T) {
   const listeners = new Set<() => void>();
   let raw: string | null = null;
@@ -116,6 +120,8 @@ function createStore<T extends object>(key: string, fallback: T) {
   };
 
   const use = () => useSyncExternalStore(subscribe, get, () => fallback);
+  const clear = () => set(() => fallback);
+  stores.push({ clear });
   return { get, set, use, subscribe };
 }
 
@@ -204,4 +210,19 @@ export function ratePuzzle(puzzleRating: number, solved: boolean) {
     puzzlesFailed: s.puzzlesFailed + (solved ? 0 : 1),
     streak: solved ? s.streak + 1 : 0,
   }));
+}
+
+/** Saved in plain localStorage outside the stores: usernames typed on Review and an unfinished pasted PGN. */
+const LOOSE_KEYS = ["kibitz-import", "kibitz-pgn-draft"];
+
+/**
+ * Deletes all your progress on this device: profile, stats, mistakes, bot games,
+ * weakness history and training. Settings (theme, sound, voice) stay.
+ */
+export function resetAllProgress() {
+  stores.forEach((s) => s.clear());
+  try {
+    LOOSE_KEYS.forEach((k) => localStorage.removeItem(k));
+    sessionStorage.removeItem(HANDOFF_KEY);
+  } catch {}
 }

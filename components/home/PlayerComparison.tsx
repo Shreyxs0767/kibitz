@@ -48,8 +48,11 @@ function Plate({ name, you, sub }: { name: string; you?: boolean; sub: string })
   );
 }
 
-/** You against any player on the same site: six win rates side by side on one chart. */
-export function HeadToHead({ accounts, rivals = [] }: { accounts: Partial<Record<Site, string>>; rivals?: { site: Site; name: string }[] }) {
+/**
+ * Your win rates next to any player's on the same site: six slices side by side on one chart.
+ * Each side is measured from their own games, not games against each other.
+ */
+export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<Record<Site, string>>; rivals?: { site: Site; name: string }[] }) {
   const sites = (Object.keys(SITE_NAMES) as Site[]).filter((s) => accounts[s]);
   const [picked, setPicked] = useState<Site | undefined>(undefined);
   const site = picked && accounts[picked] ? picked : sites[0];
@@ -93,7 +96,7 @@ export function HeadToHead({ accounts, rivals = [] }: { accounts: Partial<Record
         <div className="flex items-center gap-3">
           <FeatureIcon icon={Sword} tone="blue" size={38} />
           <div>
-            <h2 className="font-serif text-[24px] font-medium leading-tight tracking-tight">Head-to-head</h2>
+            <h2 className="font-serif text-[24px] font-medium leading-tight tracking-tight">Player comparison</h2>
             <p className="text-[13px] text-faint">Your win rates next to any player&apos;s, from up to {WANT} recent games each</p>
           </div>
         </div>

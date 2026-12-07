@@ -6,10 +6,10 @@ import { useCallback, useState, useSyncExternalStore, type ReactNode } from "rea
 import { Connect } from "@/components/home/Onboarding";
 import { AvatarPicker } from "@/components/profile/AvatarPicker";
 import { Avatar } from "@/components/shell/AppShell";
-import { cloudEnabled, sendSignInEmail, signOut, useCloud, verifyCode } from "@/lib/cloud";
+import { cloudEnabled, deleteAllProgress, sendSignInEmail, signOut, syncsHistory, useCloud, verifyCode } from "@/lib/cloud";
 import { BotAvatar } from "@/components/play/BotAvatar";
 import { BOTS } from "@/lib/engine/bots";
-import { botGamesStore, mistakesStore, profileStore, statsStore, useMistakes, useProfile, useStats, type Profile } from "@/lib/profile";
+import { profileStore, useMistakes, useProfile, useStats, type Profile } from "@/lib/profile";
 import { play } from "@/lib/sound";
 import { setVoiceName, setVoiceOn, speak, useVoice, VOICES } from "@/lib/speech";
 
@@ -21,6 +21,7 @@ export function ProfileView() {
   const [linking, setLinking] = useState(false);
   const [draft, setDraft] = useState<Partial<Profile>>({});
   const [confirmReset, setConfirmReset] = useState(false);
+  const signedIn = !!useCloud().user;
   const [picking, setPicking] = useState(false);
   const closePicker = useCallback(() => setPicking(false), []);
   const name = profile.displayName || profile.chesscom || profile.lichess || "Guest";
@@ -167,19 +168,18 @@ export function ProfileView() {
         <h2 className="font-serif text-[26px] font-medium">Your data</h2>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
           Reviews run on your device and your progress is stored in this browser. Without signing in, clearing your browser data or
-          using another device starts fresh.
+          using another device starts fresh. Your theme, sound and voice settings stay as they are after a reset.
         </p>
         <div className="mt-5">
           {confirmReset ? (
             <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[rgb(232_92_74/0.35)] bg-[rgb(232_92_74/0.08)] p-3">
-              <p className="mr-auto text-[14px]">Delete all stats, saved mistakes and linked accounts from this device? This can&apos;t be undone.</p>
+              <p className="mr-auto text-[14px]">
+                Delete your profile, linked accounts, stats, puzzle rating, saved mistakes, bot games, weakness and skill history and training
+                {signedIn ? " from this device and your account" : " from this device"}? This can&apos;t be undone.
+              </p>
               <button
                 onClick={() => {
-                  // An empty object falls back to the default stats when read
-                  statsStore.set(() => ({}) as never);
-                  mistakesStore.set(() => []);
-                  botGamesStore.set(() => []);
-                  profileStore.set(() => ({ onboarded: false }));
+                  deleteAllProgress();
                   play("end");
                   setConfirmReset(false);
                 }}
@@ -345,7 +345,23 @@ function CloudSection() {
           <CloudArrowUp size={24} weight="duotone" className="text-[var(--l-best)]" /> Sync across devices
         </h2>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
-          Sign in with your email and your stats, puzzle rating and saved mistakes follow you to any phone or computer. No password.
+          Sign in with your email to take your progress to any phone or computer. No password.
+        </p>
+        <ul className="mt-3 grid max-w-[620px] gap-x-6 gap-y-1 text-[13px] text-muted sm:grid-cols-2">
+          {[
+            "Profile and linked accounts",
+            "Stats and puzzle rating",
+            "Saved mistakes",
+            ...(syncsHistory() ? ["Weakness and skill history", "Puzzle training"] : []),
+          ].map((t) => (
+            <li key={t} className="flex items-center gap-1.5">
+              <CheckCircle size={14} weight="fill" className="shrink-0 text-[var(--l-best)]" /> {t}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 max-w-[60ch] text-[12.5px] leading-relaxed text-faint">
+          Stays on this device: bot games, your theme, sound and voice settings{syncsHistory() ? "" : ", weakness history and puzzle training"}. Game
+          moves are never uploaded; the weakness history is one short summary per game.
         </p>
 
         <div className="mt-5 max-w-[520px]">

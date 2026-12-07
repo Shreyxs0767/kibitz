@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mergeData, type CloudData } from "@/lib/cloud";
-import type { SavedMistake, Stats } from "@/lib/profile";
+import type { GameInsight } from "@/lib/analysis/weakness";
+import { insightsStore, mistakesStore, profileStore, resetAllProgress, statsStore, trainingStore, type SavedMistake, type Stats } from "@/lib/profile";
 
 const stats = (over: Partial<Stats> = {}): Stats => ({
   reviews: 0,
@@ -26,7 +27,27 @@ const mistake = (id: string, date: number, solved?: boolean): SavedMistake => ({
   solved,
 });
 
-const data = (over: Partial<CloudData> = {}): CloudData => ({ profile: { onboarded: true }, stats: stats(), mistakes: [], ...over });
+const data = (over: Partial<CloudData> = {}): CloudData => ({
+  profile: { onboarded: true },
+  stats: stats(),
+  mistakes: [],
+  insights: [],
+  training: { themes: {}, bestShuffle: 0, bestSmartDash: 0 },
+  ...over,
+});
+
+const insight = (id: string, played: number): GameInsight => ({
+  id,
+  date: played,
+  played,
+  title: id,
+  side: "w",
+  accuracy: 80,
+  phase: { opening: 80, middlegame: 80, endgame: null },
+  errors: 1,
+  weak: {},
+  result: "win",
+});
 
 describe("mergeData", () => {
   it("keeps this device's data when the account is new", () => {
@@ -97,5 +118,82 @@ describe("avatar sync", () => {
   it("survives the trip through the database as JSON", () => {
     const sent = JSON.parse(JSON.stringify(data({ profile: { onboarded: true, avatar: "player-teal" } }).profile));
     expect(mergeData(data(), { profile: sent }).profile.avatar).toBe("player-teal");
+  });
+});
+
+describe("syncing with a base (what both sides last agreed on)", () => {
+  const base = data({ stats: stats({ reviews: 10, puzzlesSolved: 5 }), mistakes: [mistake("a", 1)], insights: [insight("g1", 1)] });
+
+  it("adds up progress made on two devices at once instead of keeping the bigger number", () => {
+    const phone = data({ ...base, stats: stats({ reviews: 13, puzzlesSolved: 5 }) });
+    const laptop = { ...base, stats: stats({ reviews: 15, puzzlesSolved: 7 }) };
+    const merged = mergeData(phone, laptop, base);
+    expect(merged.stats.reviews).toBe(18);
+    expect(merged.stats.puzzlesSolved).toBe(7);
+  });
+
+  it("carries a reset on one device to the account instead of bringing old data back", () => {
+    const wiped = data({ profile: { onboarded: false } });
+    const merged = mergeData(wiped, { ...base, profile: { onboarded: true, chesscom: "me" } }, { ...base, profile: { onboarded: true, chesscom: "me" } });
+    expect(merged.stats.reviews).toBe(0);
+    expect(merged.mistakes).toEqual([]);
+    expect(merged.insights).toEqual([]);
+    expect(merged.profile).toEqual({ onboarded: false });
+  });
+
+  it("keeps new games from the other device while honouring deletions", () => {
+    const merged = mergeData(data({ ...base, insights: [] }), { ...base, insights: [insight("g1", 1), insight("g2", 2)] }, base);
+    expect(merged.insights.map((g) => g.id)).toEqual(["g2"]);
+  });
+
+  it("unlinking an account on one device sticks", () => {
+    const b = data({ profile: { onboarded: true, chesscom: "me" } });
+    const merged = mergeData(data({ profile: { onboarded: true } }), b, b);
+    expect(merged.profile.chesscom).toBeUndefined();
+  });
+
+  it("joins weakness history and training from a device that never synced, without doubling", () => {
+    const merged = mergeData(
+      data({ insights: [insight("g1", 1)], training: { themes: { fork: { tried: 4, missed: 1 } }, bestShuffle: 3, bestSmartDash: 0 } }),
+      data({ insights: [insight("g2", 2)], training: { themes: { fork: { tried: 4, missed: 1 } }, bestShuffle: 5, bestSmartDash: 2 } }),
+    );
+    expect(merged.insights.map((g) => g.id)).toEqual(["g2", "g1"]);
+    expect(merged.training).toEqual({ themes: { fork: { tried: 4, missed: 1 } }, bestShuffle: 5, bestSmartDash: 2 });
+  });
+
+  it("doesn't treat history as deleted when the account table has no history column yet", () => {
+    const merged = mergeData(data({ insights: [insight("g1", 1)] }), { stats: stats() }, base);
+    expect(merged.insights.map((g) => g.id)).toEqual(["g1"]);
+  });
+});
+
+describe("resetAllProgress", () => {
+  it("clears every progress store and loose key, but keeps settings", () => {
+    const mem = new Map<string, string>([
+      ["kibitz-theme", "light"],
+      ["kibitz-import", "{}"],
+    ]);
+    vi.stubGlobal("window", { addEventListener() {}, removeEventListener() {} });
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => mem.get(k) ?? null,
+      setItem: (k: string, v: string) => mem.set(k, v),
+      removeItem: (k: string) => mem.delete(k),
+    });
+    vi.stubGlobal("sessionStorage", { removeItem() {} });
+    statsStore.set((s) => ({ ...s, reviews: 9 }));
+    mistakesStore.set(() => [mistake("a", 1)]);
+    insightsStore.set(() => [insight("g1", 1)]);
+    trainingStore.set((t) => ({ ...t, bestShuffle: 7 }));
+    profileStore.set(() => ({ onboarded: true, chesscom: "me" }));
+
+    resetAllProgress();
+    expect(statsStore.get().reviews).toBe(0);
+    expect(mistakesStore.get()).toEqual([]);
+    expect(insightsStore.get()).toEqual([]);
+    expect(trainingStore.get().bestShuffle).toBe(0);
+    expect(profileStore.get()).toEqual({ onboarded: false });
+    expect(mem.has("kibitz-import")).toBe(false);
+    expect(mem.get("kibitz-theme")).toBe("light");
+    vi.unstubAllGlobals();
   });
 });

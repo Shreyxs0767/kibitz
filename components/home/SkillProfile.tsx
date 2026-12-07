@@ -18,7 +18,7 @@ const GRADES: Record<Grade, { label: string; color: string }> = {
   weak: { label: "Weak spot", color: "var(--l-blunder)" },
 };
 
-/** Six skills on one chart, scored 0–100 from your reviewed games, each with puzzles to train it. */
+/** Nine skills on one chart, scored 0–100 from your reviewed games, each with puzzles to train it. */
 export function SkillProfile({ fetchMore }: { fetchMore?: FetchMine }) {
   const all = useInsights();
   const skills = useMemo(() => skillProfile(all), [all]);
@@ -91,7 +91,7 @@ export function SkillProfile({ fetchMore }: { fetchMore?: FetchMine }) {
       <div className="mt-4 grid items-center gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="mx-auto w-full max-w-[500px]">
           <Radar
-            label="Your six skills, scored 0 to 100"
+            label={`Your ${skills.length} skills, scored 0 to 100`}
             axes={skills.map((s) => ({ name: SKILLS[s.id].name }))}
             series={[{ values: skills.map((s) => s.score), color: "var(--gold)" }]}
           />

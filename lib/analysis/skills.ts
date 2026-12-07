@@ -31,7 +31,7 @@ const perGame = (games: GameInsight[], ids: WeaknessId[]) =>
 // 0 slips a game scores 100; each extra slip a game costs less than the one before
 const fromRate = (rate: number, k: number) => 100 / (1 + k * rate);
 
-/** Six 0–100 skill scores from your reviewed games. Absolute scales, not compared with other players. */
+/** Nine 0–100 skill scores from your reviewed games. Absolute scales, not compared with other players. */
 export function skillProfile(games: GameInsight[]): Skill[] {
   if (!games.length) return (Object.keys(SKILLS) as SkillId[]).map((id) => ({ id, score: null }));
   const phase = (p: "opening" | "middlegame" | "endgame") => avg(games.flatMap((g) => (g.phase[p] === null ? [] : [g.phase[p]!])));

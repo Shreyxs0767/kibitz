@@ -6,8 +6,14 @@ create table if not exists public.kibitz_data (
   profile jsonb not null default '{}'::jsonb,
   stats jsonb not null default '{}'::jsonb,
   mistakes jsonb not null default '[]'::jsonb,
+  insights jsonb not null default '[]'::jsonb,
+  training jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
+
+-- Added later: weakness/skill history and puzzle training. Safe to run on an existing table.
+alter table public.kibitz_data add column if not exists insights jsonb not null default '[]'::jsonb;
+alter table public.kibitz_data add column if not exists training jsonb not null default '{}'::jsonb;
 
 -- Row level security: every player can only see and change their own row.
 alter table public.kibitz_data enable row level security;
