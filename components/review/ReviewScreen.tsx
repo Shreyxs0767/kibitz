@@ -731,7 +731,7 @@ export function ReviewScreen({
                   key={t.id}
                   role="tab"
                   aria-selected={tab === t.id}
-                  onClick={() => setTab(t.id)}
+                  onClick={() => (tab !== t.id && play("click"), setTab(t.id))}
                   className={`relative flex-1 rounded-xl py-2 text-[13px] font-semibold transition-colors duration-150 ${t.wide === false ? "xl:hidden" : ""} ${
                     tab === t.id ? "text-text" : "text-muted hover:text-text"
                   }`}

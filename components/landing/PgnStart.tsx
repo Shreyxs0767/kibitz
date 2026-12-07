@@ -11,6 +11,7 @@ import { OPERA_GAME } from "@/lib/game/samples";
 import { queueReview } from "@/lib/handoff";
 import { checkPgn, describeGame, DRAFT_KEY, type GameFacts } from "@/lib/import/pgnCheck";
 import { summariseFromPgn } from "@/lib/import/pgnFile";
+import { play } from "@/lib/sound";
 import type { GameSummary } from "@/lib/import/types";
 
 type Tab = "paste" | "upload" | "import";
@@ -121,6 +122,7 @@ export function PgnStart({ id }: { id: string }) {
                   aria-selected={on}
                   aria-controls={`${uid}-panel`}
                   onClick={() => {
+                    if (!on) play("click");
                     setTab(t.id);
                     setError(null);
                     setMany(null);

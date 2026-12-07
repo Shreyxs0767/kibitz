@@ -5,7 +5,7 @@
  * the browser's built-in speech is only a last resort after a failure.
  */
 import { useSyncExternalStore } from "react";
-import { audio } from "./sound";
+import { audio, output } from "./sound";
 
 // The most human-sounding Kokoro voices first (Heart and Bella are its top-rated)
 /** `coach` picks which coach face goes with the voice (see components/review/Coach). */
@@ -115,13 +115,17 @@ async function speakNatural(sentences: string[], mine: number) {
   for (const job of jobs) {
     const { samples, rate } = await job;
     if (mine !== generation) return;
+    // The model's loudness varies a lot between sentences: bring each one up to the same clear level
+    let peak = 0;
+    for (const v of samples) peak = Math.max(peak, Math.abs(v));
+    if (peak > 0.01) for (let i = 0; i < samples.length; i++) samples[i] *= 0.95 / peak;
     const buffer = ctx.createBuffer(1, samples.length, rate);
     buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     // A hair faster and brighter sounds eager instead of read-aloud
     src.playbackRate.value = 1.03;
-    src.connect(ctx.destination);
+    src.connect(output());
     source = src;
     set({ talking: true });
     src.start();

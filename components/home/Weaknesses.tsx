@@ -26,6 +26,7 @@ import { summarizeInsights, WEAKNESSES, type WeaknessId } from "@/lib/analysis/w
 import { analyseRecent, gamesToAnalyse, type BatchProgress, type RecentGame } from "@/lib/engine/batch";
 import { AnalysisCancelled } from "@/lib/engine/engine";
 import { useInsights } from "@/lib/profile";
+import { play } from "@/lib/sound";
 
 const WINDOWS = [10, 50, 100] as const;
 const PHASES: [Phase, string][] = [
@@ -73,7 +74,10 @@ export function Segmented<T extends string | number>({
           key={String(o)}
           type="button"
           aria-pressed={value === o}
-          onClick={() => onChange(o)}
+          onClick={() => {
+            if (value !== o) play("click");
+            onChange(o);
+          }}
           className={`pressable relative h-8 rounded-full px-3.5 text-[13px] font-semibold transition-colors duration-150 ${value === o ? "text-text" : "text-muted hover:text-text"}`}
         >
           {value === o && (

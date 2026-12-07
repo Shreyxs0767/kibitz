@@ -432,7 +432,7 @@ function FeaturedGame({ game, side, onAnalyze }: { game: GameSummary; side: "w" 
             )}
           </div>
           <h2 className="mt-4 font-serif text-[32px] font-medium leading-[1.05] tracking-tight">
-            vs <span className="break-all">{opp.name}</span>
+            vs <span className="[overflow-wrap:anywhere]">{opp.name}</span>
           </h2>
           {game.opening && <p className="mt-1.5 text-[14.5px] text-muted">{game.opening}</p>}
 

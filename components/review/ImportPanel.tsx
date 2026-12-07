@@ -13,6 +13,7 @@ import { chessComPager, type GamePager } from "@/lib/import/chesscom";
 import { fetchLichessGame, lichessPager, parseLichessInput } from "@/lib/import/lichess";
 import { checkPgn, describeGame, DRAFT_KEY, type GameFacts } from "@/lib/import/pgnCheck";
 import { summariseFromPgn } from "@/lib/import/pgnFile";
+import { play } from "@/lib/sound";
 import { ImportError, type GameSummary } from "@/lib/import/types";
 import { useBotGames, type BotGame } from "@/lib/profile";
 import { GameConfirm } from "./GameConfirm";
@@ -264,7 +265,7 @@ export function ImportPanel({
                 id={`tab-${t.id}`}
                 aria-selected={on}
                 aria-controls="import-panel"
-                onClick={() => switchTab(t.id)}
+                onClick={() => (tab !== t.id && play("click"), switchTab(t.id))}
                 className={`group relative flex flex-col items-center gap-1.5 rounded-2xl px-1 pb-2 pt-2.5 text-[12.5px] font-semibold transition-colors duration-150 sm:text-[13.5px] ${
                   on ? "text-text" : "text-muted hover:text-text"
                 }`}

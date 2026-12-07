@@ -20,6 +20,7 @@ export type SoundName =
 const KEY = "kibitz-sound";
 const listeners = new Set<() => void>();
 let ctx: AudioContext | null = null;
+let master: AudioNode | null = null;
 let noise: AudioBuffer | null = null;
 
 export function soundOn(): boolean {
@@ -63,6 +64,13 @@ export function warmSounds() {
 export function audio() {
   if (!ctx) {
     const ac = (ctx = new AudioContext());
+    // Everything plays through a limiter, so sounds can be loud without crackling when they overlap
+    const limiter = ac.createDynamicsCompressor();
+    limiter.threshold.value = -6;
+    limiter.knee.value = 0;
+    limiter.ratio.value = 12;
+    limiter.connect(ac.destination);
+    master = limiter;
     noise = ac.createBuffer(1, ac.sampleRate * 0.25, ac.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
@@ -71,8 +79,14 @@ export function audio() {
       files.forEach(([n, bytes]) => ac.decodeAudioData(bytes).then((b) => (buffers[n] = b), () => {})),
     );
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  if (ctx.state !== "running") void ctx.resume();
   return ctx;
+}
+
+/** Where every sound connects: the shared limiter in front of the speakers. */
+export function output(): AudioNode {
+  audio();
+  return master!;
 }
 
 /** Plays a recorded sample; falls back to a synthesised knock until it has loaded. */
@@ -84,7 +98,7 @@ function sample(name: Sample, at: number, volume = 1) {
   src.buffer = buffer;
   const g = ac.createGain();
   g.gain.value = SAMPLES[name] * volume;
-  src.connect(g).connect(ac.destination);
+  src.connect(g).connect(output());
   src.start(at);
 }
 
@@ -100,7 +114,7 @@ function knock(at: number, { freq = 1700, body = 150, gain = 0.5, length = 0.07 
   const g = ac.createGain();
   g.gain.setValueAtTime(gain, at);
   g.gain.exponentialRampToValueAtTime(0.001, at + length);
-  src.connect(band).connect(g).connect(ac.destination);
+  src.connect(band).connect(g).connect(output());
   src.start(at);
   src.stop(at + length + 0.02);
 
@@ -110,7 +124,7 @@ function knock(at: number, { freq = 1700, body = 150, gain = 0.5, length = 0.07 
   const og = ac.createGain();
   og.gain.setValueAtTime(gain * 0.7, at);
   og.gain.exponentialRampToValueAtTime(0.001, at + 0.09);
-  osc.connect(og).connect(ac.destination);
+  osc.connect(og).connect(output());
   osc.start(at);
   osc.stop(at + 0.1);
 }
@@ -120,13 +134,14 @@ function pop(at: number) {
   const ac = audio();
   const osc = ac.createOscillator();
   osc.type = "sine";
-  osc.frequency.setValueAtTime(620, at);
-  osc.frequency.exponentialRampToValueAtTime(360, at + 0.07);
+  // Pitched high enough for laptop and phone speakers, which barely play low notes
+  osc.frequency.setValueAtTime(1100, at);
+  osc.frequency.exponentialRampToValueAtTime(620, at + 0.06);
   const g = ac.createGain();
   g.gain.setValueAtTime(0.0001, at);
-  g.gain.exponentialRampToValueAtTime(0.05, at + 0.006);
-  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.11);
-  osc.connect(g).connect(ac.destination);
+  g.gain.exponentialRampToValueAtTime(0.32, at + 0.005);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + 0.1);
+  osc.connect(g).connect(output());
   osc.start(at);
   osc.stop(at + 0.13);
 }
@@ -141,7 +156,7 @@ function tone(at: number, freq: number, { gain = 0.07, length = 0.35, type = "si
   g.gain.setValueAtTime(0.0001, at);
   g.gain.exponentialRampToValueAtTime(gain, at + 0.012);
   g.gain.exponentialRampToValueAtTime(0.0001, at + length);
-  osc.connect(g).connect(ac.destination);
+  osc.connect(g).connect(output());
   osc.start(at);
   osc.stop(at + length + 0.02);
 }
