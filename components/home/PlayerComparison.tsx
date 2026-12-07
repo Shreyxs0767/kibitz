@@ -1,11 +1,8 @@
 "use client";
 
-import { ArrowRight, Sword } from "lucide-react";
-import { motion, useReducedMotion } from "motion/react";
+import { ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { FeatureIcon } from "@/components/ui/FeatureIcon";
 import { Radar } from "@/components/ui/Radar";
-import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { RATES, winRates, type WinRate } from "@/lib/analysis/skills";
 import { fetchChessComGames } from "@/lib/import/chesscom";
 import { fetchLichessGames } from "@/lib/import/lichess";
@@ -15,8 +12,8 @@ import { Segmented } from "./Weaknesses";
 type Site = "chesscom" | "lichess";
 const SITE_NAMES: Record<Site, string> = { chesscom: "Chess.com", lichess: "Lichess" };
 const WANT = 100;
-const THEM = "#8fc1ff";
-const ease = [0.23, 1, 0.32, 1] as const;
+const YOU = "var(--gold)";
+const THEM = "var(--muted)";
 
 function fetchGames(site: Site, name: string, signal: AbortSignal): Promise<GameSummary[]> {
   return site === "chesscom" ? fetchChessComGames(name, { signal, want: WANT, maxMonths: 6 }) : fetchLichessGames(name, { signal, want: WANT });
@@ -25,27 +22,6 @@ function fetchGames(site: Site, name: string, signal: AbortSignal): Promise<Game
 interface Result {
   you: { name: string; rates: WinRate[] };
   them: { name: string; rates: WinRate[] };
-}
-
-/** A round initial badge for a player, gold for you and blue for them. */
-function Plate({ name, you, sub }: { name: string; you?: boolean; sub: string }) {
-  const color = you ? "var(--gold)" : THEM;
-  return (
-    <div className={`flex min-w-0 items-center gap-3 ${you ? "" : "sm:flex-row-reverse sm:text-right"}`}>
-      <span
-        className="grid h-12 w-12 shrink-0 place-items-center rounded-full font-serif text-[22px] font-medium text-[#14110b]"
-        style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${color} 60%, white), ${color})`, boxShadow: `0 10px 24px -12px ${color}` }}
-      >
-        {name ? name[0].toUpperCase() : "?"}
-      </span>
-      <span className="min-w-0">
-        <span className="block text-[11px] font-bold uppercase tracking-[0.1em]" style={{ color }}>
-          {sub}
-        </span>
-        <span className="block truncate text-[16px] font-semibold">{name || "Pick a player"}</span>
-      </span>
-    </div>
-  );
 }
 
 /**
@@ -61,7 +37,6 @@ export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const abort = useRef<AbortController | null>(null);
-  const reduce = useReducedMotion();
   useEffect(() => () => abort.current?.abort(), []);
   const me = site && accounts[site];
   if (!site || !me) return null;
@@ -90,15 +65,11 @@ export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<
   const trail = result ? result.you.rates.filter((r, i) => r.rate !== null && result.them.rates[i].rate !== null && r.rate < result.them.rates[i].rate!).length : 0;
 
   return (
-    <SpotlightCard className="p-6 md:p-7">
-      <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(closest-side,rgb(143_193_255/0.14),transparent)]" />
-      <div className="relative flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <FeatureIcon icon={Sword} tone="blue" size={38} />
-          <div>
-            <h2 className="font-serif text-[24px] font-medium leading-tight tracking-tight">Player comparison</h2>
-            <p className="text-[13px] text-faint">Your win rates next to any player&apos;s, from up to {WANT} recent games each</p>
-          </div>
+    <section>
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-[20px] font-semibold tracking-[-0.02em]">Compare with a player</h2>
+          <p className="text-[14px] text-muted">Your win rates next to anyone&apos;s, from up to {WANT} recent games each.</p>
         </div>
         {sites.length > 1 && (
           <Segmented
@@ -114,144 +85,129 @@ export function PlayerComparison({ accounts, rivals = [] }: { accounts: Partial<
         )}
       </div>
 
-      {/* The versus stage: you on the left, whoever you pick on the right */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          compare(rival);
-        }}
-        className="relative mt-5 overflow-hidden rounded-2xl border border-line bg-[linear-gradient(100deg,rgb(220_170_72/0.1),transparent_40%,transparent_60%,rgb(143_193_255/0.1))] p-4 sm:p-5"
-      >
-        <div className="grid items-center gap-4 sm:grid-cols-[1fr_auto_1fr]">
-          <Plate name={me} you sub="You" />
-          <span className="mx-auto grid h-11 w-11 place-items-center rounded-full border border-line-strong bg-surface font-serif text-[15px] italic text-muted shadow-[0_0_0_6px_var(--surface-2)]">
-            vs
-          </span>
-          <Plate name={rival.trim()} sub="Opponent" />
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <label className="min-w-[200px] flex-1">
-            <span className="sr-only">A {SITE_NAMES[site]} username to compare with</span>
-            <input
-              value={rival}
-              onChange={(e) => setRival(e.target.value)}
-              placeholder={`Any ${SITE_NAMES[site]} username`}
-              autoCapitalize="off"
-              spellCheck={false}
-              className="h-11 w-full rounded-2xl border border-line bg-surface px-4 text-[15px] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)]"
-            />
-          </label>
-          <button type="submit" disabled={!rival.trim() || loading} className="btn btn-gold h-11 px-5 text-[14px]">
-            {loading ? "Comparing…" : "Compare"} {!loading && <ArrowRight size={15} />}
-          </button>
-        </div>
-        {recent.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="text-[12px] text-faint">Played lately:</span>
-            {recent.map((r) => (
-              <button
-                key={r}
-                type="button"
-                disabled={loading}
-                onClick={() => compare(r)}
-                className="pressable rounded-full border border-line bg-surface px-3.5 py-2 text-[12.5px] font-semibold text-muted transition-colors duration-150 hover:border-[rgb(143_193_255/0.5)] hover:text-text"
-              >
-                {r}
-              </button>
-            ))}
+      <div className="rounded-xl border border-line">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            compare(rival);
+          }}
+          className="border-b border-line p-4"
+        >
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[14px]">
+              <span className="font-medium">{me}</span> <span className="text-faint">vs</span>
+            </span>
+            <label className="min-w-[200px] flex-1">
+              <span className="sr-only">A {SITE_NAMES[site]} username to compare with</span>
+              <input
+                value={rival}
+                onChange={(e) => setRival(e.target.value)}
+                placeholder={`Any ${SITE_NAMES[site]} username`}
+                autoCapitalize="off"
+                spellCheck={false}
+                className="h-10 w-full rounded-lg border border-line bg-transparent px-3 text-[14px] outline-none transition-colors placeholder:text-faint focus:border-line-strong"
+              />
+            </label>
+            <button type="submit" disabled={!rival.trim() || loading} className="btn btn-primary h-10 rounded-lg px-4 text-[14px]">
+              {loading ? "Comparing…" : "Compare"} {!loading && <ArrowRight size={15} />}
+            </button>
+          </div>
+          {recent.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+              <span className="text-faint">Played lately:</span>
+              {recent.map((r) => (
+                <button
+                  key={r}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => compare(r)}
+                  className="min-h-8 text-muted underline-offset-4 hover:text-text hover:underline"
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+          )}
+          {error && (
+            <p role="alert" className="mt-3 text-[13px]" style={{ color: "var(--l-blunder)" }}>
+              {error}
+            </p>
+          )}
+        </form>
+
+        {!result ? (
+          <p className="px-4 py-10 text-center text-[14px] text-faint">Pick a player to see both of you on one chart.</p>
+        ) : (
+          <div className="grid lg:grid-cols-2">
+            <div className="border-b border-line p-5 lg:border-b-0 lg:border-r">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[13px]">
+                <span className="flex items-center gap-4">
+                  <Key color={YOU} label={result.you.name} />
+                  <Key color={THEM} label={result.them.name} dashed />
+                </span>
+                <span className="text-muted">
+                  {lead > trail ? `You lead in ${lead} of 6` : lead < trail ? `${result.them.name} leads in ${trail} of 6` : "Even"}
+                </span>
+              </div>
+              <div className="mx-auto max-w-[440px]">
+                <Radar
+                  label={`Win rates: ${result.you.name} against ${result.them.name}`}
+                  showValues={false}
+                  axes={result.you.rates.map((r) => RATES[r.id])}
+                  series={[
+                    { values: result.you.rates.map((r) => r.rate), color: YOU },
+                    { values: result.them.rates.map((r) => r.rate), color: THEM, dashed: true },
+                  ]}
+                />
+              </div>
+            </div>
+            <table className="w-full text-[14px]">
+              <thead>
+                <tr className="border-b border-line text-left text-[12px] text-faint">
+                  <th className="px-5 py-2.5 font-normal">Win rate</th>
+                  <th className="px-3 py-2.5 text-right font-normal">You</th>
+                  <th className="px-5 py-2.5 text-right font-normal">Them</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {result.you.rates.map((r, i) => {
+                  const t = result.them.rates[i];
+                  const youAhead = r.rate !== null && t.rate !== null && r.rate > t.rate;
+                  const themAhead = r.rate !== null && t.rate !== null && t.rate > r.rate;
+                  return (
+                    <tr key={r.id}>
+                      <td className="px-5 py-3">
+                        {RATES[r.id].name} <span className="text-[12.5px] text-faint">{RATES[r.id].sub}</span>
+                      </td>
+                      <td className={`px-3 py-3 text-right font-mono tabular-nums ${youAhead ? "font-semibold text-text" : "text-muted"}`} title={`${r.games} games`}>
+                        {r.rate === null ? "—" : `${r.rate}%`}
+                      </td>
+                      <td className={`px-5 py-3 text-right font-mono tabular-nums ${themAhead ? "font-semibold text-text" : "text-muted"}`} title={`${t.games} games`}>
+                        {t.rate === null ? "—" : `${t.rate}%`}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         )}
-        {loading && (
-          <div className="absolute inset-x-0 bottom-0 h-0.5 overflow-hidden" aria-hidden>
-            <div className="h-full w-full animate-[shimmer_1.1s_linear_infinite] bg-[linear-gradient(90deg,transparent,var(--gold),transparent)] bg-[length:200%_100%]" />
-          </div>
-        )}
-      </form>
-      {error && (
-        <p role="alert" className="mt-3 rounded-xl px-3 py-2 text-[13px]" style={{ color: "var(--l-blunder)", background: "color-mix(in srgb, var(--l-blunder) 10%, transparent)" }}>
-          {error}
+      </div>
+      {result && (
+        <p className="mt-4 max-w-[90ch] text-[12.5px] leading-relaxed text-faint">
+          Each row is a win rate (a draw counts as half a win). Vs stronger only counts games against a higher-rated opponent; short and long games are
+          up to 30 moves and 40 or more. Based on {result.you.rates[0].games} of your games and {result.them.rates[0].games} of theirs.
         </p>
       )}
+    </section>
+  );
+}
 
-      {!result ? (
-        // A faded preview of the chart, so it's clear what a comparison gives you
-        <div className="relative mx-auto mt-4 max-w-[440px] opacity-40" aria-hidden>
-          <Radar label="" showValues={false} axes={Object.values(RATES)} series={[]} />
-          <p className="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-[13px] font-semibold text-muted">Your chart appears here</p>
-        </div>
-      ) : (
-        <div className="mt-6 grid items-center gap-6 xl:grid-cols-2">
-          <div className="mx-auto w-full max-w-[500px]">
-            <p className="mb-2 text-center text-[14px]">
-              {lead > trail ? (
-                <span className="font-semibold text-gold">You lead in {lead} of 6</span>
-              ) : lead < trail ? (
-                <span className="font-semibold" style={{ color: THEM }}>
-                  {result.them.name} leads in {trail} of 6
-                </span>
-              ) : (
-                <span className="font-semibold text-muted">Dead even</span>
-              )}
-            </p>
-            <Radar
-              label={`Win rates: ${result.you.name} against ${result.them.name}`}
-              showValues={false}
-              axes={result.you.rates.map((r) => RATES[r.id])}
-              series={[
-                { values: result.you.rates.map((r) => r.rate), color: "var(--gold)" },
-                { values: result.them.rates.map((r) => r.rate), color: THEM, dashed: true },
-              ]}
-            />
-          </div>
-          <ul className="space-y-2">
-            {result.you.rates.map((r, i) => {
-              const t = result.them.rates[i];
-              const youAhead = r.rate !== null && t.rate !== null && r.rate > t.rate;
-              const themAhead = r.rate !== null && t.rate !== null && t.rate > r.rate;
-              return (
-                <li key={r.id} className="rounded-2xl border border-line bg-surface-2/60 px-4 py-3">
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-[14px] font-semibold">
-                      {RATES[r.id].name} <span className="text-[12px] font-normal text-faint">{RATES[r.id].sub}</span>
-                    </span>
-                    <span className="font-mono text-[14px] tabular-nums">
-                      <span className={youAhead ? "font-bold text-gold" : "text-gold/60"} title={`${r.games} games`}>
-                        {r.rate === null ? "—" : `${r.rate}%`}
-                      </span>
-                      <span className="mx-1.5 text-[11px] text-faint">vs</span>
-                      <span className={themAhead ? "font-bold" : "opacity-60"} style={{ color: THEM }} title={`${t.games} games`}>
-                        {t.rate === null ? "—" : `${t.rate}%`}
-                      </span>
-                    </span>
-                  </div>
-                  {/* Two bars on one track: yours and theirs */}
-                  <div className="mt-2 space-y-1">
-                    {[
-                      [r.rate, "var(--gold)"],
-                      [t.rate, THEM],
-                    ].map(([v, c], k) => (
-                      <div key={k} className="h-1.5 overflow-hidden rounded-full bg-surface-3">
-                        <motion.div
-                          className="h-full origin-left rounded-full"
-                          style={{ width: `${(v as number | null) ?? 0}%`, background: c as string }}
-                          initial={reduce ? false : { scaleX: 0 }}
-                          animate={{ scaleX: 1 }}
-                          transition={{ duration: 0.7, delay: i * 0.05, ease }}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="text-[12.5px] leading-relaxed text-faint xl:col-span-2">
-            Every spoke is a win rate (a draw counts as half a win), so further out is better. Vs stronger only counts games against a higher-rated
-            opponent; short and long games are up to 30 moves and 40 or more. Based on {result.you.rates[0].games} of your games and{" "}
-            {result.them.rates[0].games} of theirs.
-          </p>
-        </div>
-      )}
-    </SpotlightCard>
+function Key({ color, label, dashed }: { color: string; label: string; dashed?: boolean }) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      <span className="w-4 border-t-2" style={{ borderColor: color, borderStyle: dashed ? "dashed" : "solid" }} />
+      <span className="truncate">{label}</span>
+    </span>
   );
 }

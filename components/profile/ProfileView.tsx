@@ -37,9 +37,8 @@ export function ProfileView() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
-        className="glass relative overflow-hidden rounded-[30px] p-6 md:p-8"
+        className="glass relative overflow-hidden rounded-xl p-6 md:p-8"
       >
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.22),transparent_70%)]" />
         <div className="relative flex flex-wrap items-center gap-5">
           <div className="flex shrink-0 flex-col items-center gap-1.5">
             <button
@@ -53,7 +52,7 @@ export function ProfileView() {
               <span className="absolute inset-0 grid place-items-center rounded-full bg-black/55 text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100">
                 <Camera size={24} />
               </span>
-              <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full bg-[#f1cd76] text-[#1b1406] shadow-[0_2px_8px_rgb(0_0_0/0.45)] ring-2 ring-[var(--surface)]">
+              <span className="absolute -bottom-0.5 -right-0.5 grid h-7 w-7 place-items-center rounded-full bg-[#f1cd76] text-[#1b1406] ring-2 ring-[var(--surface)]">
                 <PencilSimple size={13} />
               </span>
             </button>
@@ -63,7 +62,7 @@ export function ProfileView() {
           </div>
           <AvatarPicker open={picking} onClose={closePicker} />
           <div className="min-w-0 flex-1">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Your profile</p>
+            <p className="text-[13px] text-muted">Your profile</p>
             <label className="group mt-1 flex items-center gap-2">
               <span className="sr-only">Display name</span>
               <input
@@ -72,7 +71,7 @@ export function ProfileView() {
                 placeholder={name}
                 onBlur={(e) => saveName(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-                className="w-full min-w-0 bg-transparent font-serif text-[38px] font-medium leading-tight tracking-tight outline-none placeholder:text-text focus:placeholder:text-faint"
+                className="w-full min-w-0 bg-transparent text-[22px] font-semibold tracking-[-0.02em] leading-tight tracking-tight outline-none placeholder:text-text focus:placeholder:text-faint"
               />
               <PencilSimple size={18} className="shrink-0 text-faint transition-colors group-hover:text-text" />
             </label>
@@ -96,13 +95,13 @@ export function ProfileView() {
 
       {/* Score against each bot */}
       {BOTS.some((b) => stats.bots[b.id]) && (
-        <section className="rounded-[26px] border border-line bg-surface p-6">
-          <h2 className="font-serif text-[26px] font-medium">Your score vs each bot</h2>
+        <section className="rounded-xl border border-line bg-surface p-6">
+          <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Your score vs each bot</h2>
           <ul className="mt-4 grid gap-2 sm:grid-cols-2">
             {BOTS.filter((b) => stats.bots[b.id]).map((b) => {
               const s = stats.bots[b.id];
               return (
-                <li key={b.id} className="flex items-center gap-3 rounded-2xl bg-surface-2 px-3 py-2.5">
+                <li key={b.id} className="flex items-center gap-3 rounded-xl bg-surface-2 px-3 py-2.5">
                   <BotAvatar bot={b} size={36} round />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[14px] font-semibold">{b.name}</span>
@@ -120,10 +119,10 @@ export function ProfileView() {
       )}
 
       {/* Linked accounts */}
-      <section className="rounded-[26px] border border-line bg-surface p-6 shadow-[var(--shadow)]">
+      <section className="rounded-xl border border-line bg-surface p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-serif text-[26px] font-medium">Linked accounts</h2>
+            <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Linked accounts</h2>
             <p className="mt-1 text-[14px] text-muted">We read your public games and ratings. Nothing is posted anywhere.</p>
           </div>
           {!linking && (
@@ -164,15 +163,15 @@ export function ProfileView() {
       <VoiceSection />
 
       {/* Data */}
-      <section className="rounded-[26px] border border-line bg-surface p-6 shadow-[var(--shadow)]">
-        <h2 className="font-serif text-[26px] font-medium">Your data</h2>
+      <section className="rounded-xl border border-line bg-surface p-6">
+        <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Your data</h2>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
           Reviews run on your device and your progress is stored in this browser. Without signing in, clearing your browser data or
           using another device starts fresh. Your theme, sound and voice settings stay as they are after a reset.
         </p>
         <div className="mt-5">
           {confirmReset ? (
-            <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[rgb(232_92_74/0.35)] bg-[rgb(232_92_74/0.08)] p-3">
+            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[rgb(232_92_74/0.35)] bg-[rgb(232_92_74/0.08)] p-3">
               <p className="mr-auto text-[14px]">
                 Delete your profile, linked accounts, stats, puzzle rating, saved mistakes, bot games, weakness and skill history and training
                 {signedIn ? " from this device and your account" : " from this device"}? This can&apos;t be undone.
@@ -224,9 +223,9 @@ function Tile({
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: i * 0.04, duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-      className={`rounded-[22px] border border-line bg-surface p-4 shadow-[var(--shadow)] ${className}`}
+      className={`rounded-xl border border-line bg-surface p-4 ${className}`}
     >
-      <p className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.08em] text-faint">
+      <p className="flex items-center gap-1.5 text-[11.5px] font-medium text-faint">
         <span style={{ color: tone }}>{icon}</span>
         {label}
       </p>
@@ -238,10 +237,10 @@ function Tile({
 
 function Account({ site, username, onUnlink }: { site: string; username?: string; onUnlink: () => void }) {
   return (
-    <div className={`flex items-center gap-3 rounded-2xl p-4 ${username ? "bg-surface-2" : "border border-dashed border-line-strong"}`}>
+    <div className={`flex items-center gap-3 rounded-xl p-4 ${username ? "bg-surface-2" : "border border-dashed border-line-strong"}`}>
       <span className="grid h-11 w-11 place-items-center rounded-xl bg-surface-3 font-semibold text-muted">{site[0]}</span>
       <div className="min-w-0 flex-1">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-faint">{site}</p>
+        <p className="text-[12px] font-medium text-faint">{site}</p>
         <p className={`truncate text-[16px] font-semibold ${username ? "" : "text-faint"}`}>{username ?? "Not linked"}</p>
       </div>
       {username && (
@@ -258,10 +257,10 @@ function VoiceSection() {
   const voice = useVoice();
   if (!voice.supported) return null;
   return (
-    <section className="rounded-[26px] border border-line bg-surface p-6 shadow-[var(--shadow)]">
+    <section className="rounded-xl border border-line bg-surface p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-serif text-[26px] font-medium">Kibby&apos;s voice</h2>
+          <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Kibby&apos;s voice</h2>
           <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
             Kibby reads each comment aloud with a natural voice that runs on your device. The first time, it downloads once (about 90 MB).
           </p>
@@ -283,7 +282,7 @@ function VoiceSection() {
                 speak(`Hey, I'm Kibby! Let's look at your game together and find the moments that really mattered.`);
               }}
               aria-pressed={active}
-              className={`pressable flex items-center justify-between rounded-2xl border p-4 text-left disabled:opacity-50 ${
+              className={`pressable flex items-center justify-between rounded-xl border p-4 text-left disabled:opacity-50 ${
                 active ? "border-gold/60 bg-[#f1cd76]/[0.07]" : "border-line bg-surface-2/60 hover:border-line-strong"
               }`}
             >
@@ -338,10 +337,9 @@ function CloudSection() {
   }[cloud.status];
 
   return (
-    <section className="relative overflow-hidden rounded-[26px] border border-line bg-surface p-6 shadow-[var(--shadow)]">
-      <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgb(120_180_140/0.16),transparent_70%)]" />
+    <section className="relative overflow-hidden rounded-xl border border-line bg-surface p-6">
       <div className="relative">
-        <h2 className="flex items-center gap-2 font-serif text-[26px] font-medium">
+        <h2 className="flex items-center gap-2 text-[22px] font-semibold tracking-[-0.02em]">
           <CloudArrowUp size={24} className="text-[var(--l-best)]" /> Sync across devices
         </h2>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
@@ -366,13 +364,13 @@ function CloudSection() {
 
         <div className="mt-5 max-w-[520px]">
           {!cloudEnabled ? (
-            <p className="flex items-center gap-2 rounded-2xl bg-surface-2 p-4 text-[13.5px] text-muted">
+            <p className="flex items-center gap-2 rounded-xl bg-surface-2 p-4 text-[13.5px] text-muted">
               <CloudSlash size={18} className="shrink-0 text-faint" /> Sign-in isn&apos;t switched on for this copy of Kibitz yet.
             </p>
           ) : !cloud.ready ? (
-            <div className="skeleton h-[52px] rounded-2xl" />
+            <div className="skeleton h-[52px] rounded-xl" />
           ) : cloud.user ? (
-            <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-surface-2 p-4">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl bg-surface-2 p-4">
               <CloudCheck size={26} className="shrink-0 text-[var(--l-best)]" />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-[15px] font-semibold">{cloud.user.email}</p>
@@ -392,8 +390,8 @@ function CloudSection() {
               }}
               className="space-y-3"
             >
-              <p className="flex gap-2 rounded-2xl bg-surface-2 p-4 text-[14px] leading-relaxed">
-                <EnvelopeSimple size={20} className="mt-0.5 shrink-0 text-gold" />
+              <p className="flex gap-2 rounded-xl bg-surface-2 p-4 text-[14px] leading-relaxed">
+                <EnvelopeSimple size={20} className="mt-0.5 shrink-0 text-muted" />
                 <span>
                   We emailed <strong>{sentTo}</strong>. Tap the link in it, or type the code from the email here.
                 </span>
@@ -408,7 +406,7 @@ function CloudSection() {
                     autoComplete="one-time-code"
                     className="h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-2 px-4 font-mono text-[20px] tracking-[0.3em] outline-none focus:border-gold"
                   />
-                  <button type="submit" disabled={busy || code.length < 6} className="btn btn-gold h-12 px-5 text-[14px] disabled:opacity-50">
+                  <button type="submit" disabled={busy || code.length < 6} className="btn btn-primary h-12 px-5 text-[14px] disabled:opacity-50">
                     {busy ? "Checking…" : "Sign in"}
                   </button>
                 </div>
@@ -442,7 +440,7 @@ function CloudSection() {
                     placeholder="you@example.com"
                     className="h-12 min-w-0 flex-1 rounded-xl border border-line-strong bg-surface-2 px-4 text-[15px] outline-none focus:border-gold"
                   />
-                  <button type="submit" disabled={busy} className="btn btn-gold h-12 px-5 text-[14px] disabled:opacity-50">
+                  <button type="submit" disabled={busy} className="btn btn-primary h-12 px-5 text-[14px] disabled:opacity-50">
                     {busy ? "Sending…" : "Email me a link"}
                   </button>
                 </div>

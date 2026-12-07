@@ -177,7 +177,7 @@ export function BoardColumn({
         <div className="board-3d-stage min-w-0 flex-1">
           {/* Board in a soft bevelled frame */}
           <div
-            className={`${tilt ? "board-3d" : "board-flat"} rounded-[14px] p-[5px] shadow-[0_1px_0_var(--highlight)_inset,0_30px_60px_-24px_rgb(0_0_0/0.75)]`}
+            className={`${tilt ? "board-3d" : "board-flat"} rounded-[14px] p-[5px]`}
             style={{ background: "var(--board-frame)" }}
           >
             <Board
@@ -507,19 +507,19 @@ export function ReviewScreen({
       {ply === 0 ? (
         <>
           {worst !== null && (
-            <button onClick={() => step(worst + 1)} className="btn btn-gold h-11 px-5 text-[14px]">
+            <button onClick={() => step(worst + 1)} className="btn btn-primary h-11 px-5 text-[14px]">
               Biggest mistake <ArrowRight size={16} />
             </button>
           )}
           <button
             onClick={() => step(1)}
-            className={`btn h-11 px-5 text-[14px] ${worst === null ? "btn-gold" : "btn-ghost"}`}
+            className={`btn h-11 px-5 text-[14px] ${worst === null ? "btn-primary" : "btn-ghost"}`}
           >
             Start from move 1 <ArrowRight size={16} />
           </button>
           {puzzles > 0 && (
             <Link href="/puzzles/mistakes" className="btn btn-ghost h-11 px-4 text-[14px]">
-              <PuzzlePiece size={16} className="text-gold" /> Solve {puzzles} mistake{puzzles === 1 ? "" : "s"} as puzzles
+              <PuzzlePiece size={16} className="text-muted" /> Solve {puzzles} mistake{puzzles === 1 ? "" : "s"} as puzzles
             </Link>
           )}
           <ShareButton review={review} game={game} side={flipped ? "b" : "w"} />
@@ -548,7 +548,7 @@ export function ReviewScreen({
             <button
               onClick={() => (play("click"), setBestAt(showBest ? null : ply))}
               aria-pressed={showBest}
-              className={`btn h-10 px-4 text-[13.5px] ${showBest ? "btn-gold" : "btn-ghost"}`}
+              className={`btn h-10 px-4 text-[13.5px] ${showBest ? "btn-primary" : "btn-ghost"}`}
             >
               <Lightbulb size={16} />{" "}
               {showBest ? "Hide best" : "Show best"}
@@ -623,7 +623,7 @@ export function ReviewScreen({
   const report = (
     <div className="space-y-3">
       {review.opening && (
-        <p className="flex min-w-0 items-center gap-2 rounded-2xl border border-line bg-surface-2 py-1.5 pl-1.5 pr-3 text-[13px] shadow-[inset_0_1px_0_var(--highlight)]">
+        <p className="flex min-w-0 items-center gap-2 rounded-xl border border-line bg-surface-2 py-1.5 pl-1.5 pr-3 text-[13px]">
           <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[rgb(180_140_102/0.18)] text-[var(--l-book)]">
             <BookOpen size={16} />
           </span>
@@ -641,9 +641,9 @@ export function ReviewScreen({
     <div className="grid w-full items-start gap-4 md:grid-cols-[minmax(0,1fr)_340px] md:gap-5 xl:grid-cols-[256px_minmax(0,1fr)_350px] xl:gap-5">
       {/* Wide screens: the game report gets its own column, like a scoresheet */}
       <aside className="relative hidden self-stretch xl:block">
-        <div className="glass absolute inset-0 flex flex-col rounded-[26px] p-4">
+        <div className="glass absolute inset-0 flex flex-col rounded-xl p-4">
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-gold">
+            <p className="text-[12px] font-medium text-gold">
               Game report
             </p>
             {nextKey !== null && (
@@ -684,12 +684,12 @@ export function ReviewScreen({
       </section>
 
       {/* Phones: controls stay at the bottom of the screen */}
-      <div className="sticky bottom-3 z-20 rounded-2xl bg-bg/70 backdrop-blur-md md:hidden">
+      <div className="sticky bottom-3 z-20 rounded-xl bg-bg/70 backdrop-blur-md md:hidden">
         {controls}
       </div>
 
       <aside className="md:relative md:self-stretch">
-        <div className="flex flex-col gap-3.5 md:absolute md:inset-0 md:rounded-[26px] md:border md:border-line md:bg-surface md:p-4 md:shadow-[var(--shadow)]">
+        <div className="flex flex-col gap-3.5 md:absolute md:inset-0 md:rounded-xl md:border md:border-line md:bg-surface md:p-4 md:">
           <div className="hidden md:block">{coach(false)}</div>
           {graph}
           {nextKey !== null && (
@@ -711,7 +711,7 @@ export function ReviewScreen({
           )}
 
           <LayoutGroup>
-            <div className="flex rounded-2xl bg-surface-2 p-1 shadow-[inset_0_2px_6px_rgb(0_0_0/0.22)]" role="tablist">
+            <div className="flex rounded-xl bg-surface-2 p-1" role="tablist">
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -725,7 +725,7 @@ export function ReviewScreen({
                   {tab === t.id && (
                     <motion.span
                       layoutId="tab-pill"
-                      className="absolute inset-0 rounded-xl bg-surface-3 shadow-[inset_0_1px_0_var(--highlight),0_0_0_1px_rgb(241_205_118/0.25),0_4px_10px_-4px_rgb(0_0_0/0.5)]"
+                      className="absolute inset-0 rounded-xl bg-surface-3"
                       transition={{
                         type: "spring",
                         duration: 0.32,
@@ -812,14 +812,14 @@ function RetryCard({
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
-        className="min-w-0 flex-1 rounded-2xl px-4 py-3"
+        className="min-w-0 flex-1 rounded-xl px-4 py-3"
         style={{
           background: `color-mix(in srgb, ${tone} 11%, var(--surface-2))`,
           border: `1px solid color-mix(in srgb, ${tone} 30%, transparent)`,
         }}
       >
         <p
-          className="text-[11px] font-semibold uppercase tracking-[0.08em]"
+          className="text-[11px] font-medium"
           style={{ color: tone }}
         >
           {retry.ok === null ? "Your turn" : retry.ok ? "Correct" : "Not quite"}

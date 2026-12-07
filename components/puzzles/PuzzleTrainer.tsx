@@ -289,13 +289,13 @@ function Trainer({ mode }: { mode: string }) {
       </section>
 
       <aside className="md:relative md:self-stretch">
-        <div className="flex flex-col gap-3.5 rounded-[26px] border border-line bg-surface p-4 shadow-[var(--shadow)] md:absolute md:inset-0">
+        <div className="flex flex-col gap-3.5 rounded-xl border border-line bg-surface p-4 md:absolute md:inset-0">
           <div className="flex items-center justify-between">
             <div>
-              <Link href="/puzzles" className="text-[12px] font-semibold uppercase tracking-[0.1em] text-gold hover:underline">
+              <Link href="/puzzles" className="text-[13px] text-muted hover:text-text">
                 Puzzles
               </Link>
-              <h1 className="font-serif text-[26px] font-medium leading-tight">{title}</h1>
+              <h1 className="text-[22px] font-semibold tracking-[-0.02em] leading-tight">{title}</h1>
             </div>
             <div className="text-right">
               <p className="font-mono text-[22px] font-semibold tabular-nums">{stats.puzzleRating}</p>
@@ -366,13 +366,13 @@ function Trainer({ mode }: { mode: string }) {
                 <button onClick={() => setReveal((r) => r + 1)} disabled={phase !== "play"} className="btn btn-ghost h-11 text-[13px]">
                   Solution
                 </button>
-                <button onClick={() => setTilt((v) => !v)} aria-pressed={tilt} className={`btn h-11 text-[13px] ${tilt ? "btn-gold" : "btn-ghost"}`}>
+                <button onClick={() => setTilt((v) => !v)} aria-pressed={tilt} className={`btn h-11 text-[13px] ${tilt ? "btn-primary" : "btn-ghost"}`}>
                   <Cube size={16} strokeWidth={tilt ? 2.5 : 2} /> 3D
                 </button>
               </div>
             ) : (
               <>
-                <button onClick={next} disabled={idx + 1 >= queue.length && mode === "mistakes"} className="btn btn-gold h-12 w-full text-[15px]">
+                <button onClick={next} disabled={idx + 1 >= queue.length && mode === "mistakes"} className="btn btn-primary h-12 w-full text-[15px]">
                   {idx + 1 >= queue.length && mode === "mistakes" ? "All done" : "Next puzzle"} <ArrowRight size={17} />
                 </button>
                 {puzzle?.url && (
@@ -492,11 +492,11 @@ function Dash({ seconds, smart = false }: { seconds: number; smart?: boolean }) 
       <div className="mx-auto w-full max-w-[980px] py-6">
         <div className="grid items-center gap-8 md:grid-cols-[1fr_1fr]">
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">{name}</p>
-            <h1 className="mt-2 font-serif text-[44px] font-medium leading-[1.03] tracking-tight">
+            <p className="text-[14px] text-muted">{name}</p>
+            <h1 className="mt-1 text-[32px] font-semibold tracking-[-0.03em]">
               {state === "over" ? (newBest ? "New personal best!" : "Time!") : `${minutes} minutes. Go.`}
             </h1>
-            <p className="mt-3 max-w-[42ch] text-[15px] leading-relaxed text-muted">
+            <p className="mt-1 max-w-[42ch] text-[15px] leading-relaxed text-muted">
               {smart
                 ? `Solve as many as you can. The puzzles come from the themes you miss most and from your own games. A wrong move costs ${DASH_PENALTY} seconds.`
                 : `Solve as many puzzles as you can. They start easy and get harder. A wrong move costs ${DASH_PENALTY} seconds.`}
@@ -506,13 +506,12 @@ function Dash({ seconds, smart = false }: { seconds: number; smart?: boolean }) 
                 {error}
               </p>
             )}
-            <button onClick={start} disabled={state === "loading"} className="btn btn-gold mt-7 h-13 px-7 py-3.5 text-[16px]">
+            <button onClick={start} disabled={state === "loading"} className="btn btn-primary mt-7 h-13 px-7 py-3.5 text-[16px]">
               <Lightning size={18} /> {state === "loading" ? "Loading…" : state === "over" ? "Play again" : `Start the ${smart ? "Smart Dash" : "dash"}`}
             </button>
           </div>
-          <div className="glass relative overflow-hidden rounded-[30px] p-8 text-center">
-            <div className="pointer-events-none absolute -top-24 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.35),transparent_70%)]" />
-            <p className="relative text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{state === "over" ? "Your score" : "Your best"}</p>
+          <div className="glass relative overflow-hidden rounded-xl p-8 text-center">
+            <p className="relative text-[12px] font-medium text-muted">{state === "over" ? "Your score" : "Your best"}</p>
             <motion.p
               key={state}
               initial={{ scale: 0.8, opacity: 0 }}
@@ -541,8 +540,8 @@ function Dash({ seconds, smart = false }: { seconds: number; smart?: boolean }) 
       <section className="mx-auto w-full md:max-w-[max(360px,calc(100dvh-8rem))]">
         {puzzle && <PuzzleBoard key={puzzle.id} puzzle={puzzle} tilt={false} oneTry onFinish={finish} onPhase={() => {}} hint={false} reveal={0} />}
       </section>
-      <aside className="glass flex flex-col items-center gap-5 rounded-[26px] p-6 text-center">
-        <div className="flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.1em] text-muted">
+      <aside className="glass flex flex-col items-center gap-5 rounded-xl p-6 text-center">
+        <div className="flex items-center gap-2 text-[13px] font-medium text-muted">
           <Timer size={16} /> Time left
         </div>
         <motion.p
@@ -654,11 +653,11 @@ function SmartShuffle() {
       <div className="mx-auto w-full max-w-[980px] py-6">
         <div className="grid items-center gap-8 md:grid-cols-[1fr_1fr]">
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Smart Shuffle</p>
-            <h1 className="mt-2 font-serif text-[44px] font-medium leading-[1.03] tracking-tight">
+            <p className="text-[14px] text-muted">Smart Shuffle</p>
+            <h1 className="mt-1 text-[32px] font-semibold tracking-[-0.03em]">
               {state === "over" ? (newBest ? "New personal best!" : "Out of lives.") : "Puzzles picked for you."}
             </h1>
-            <p className="mt-3 max-w-[44ch] text-[15px] leading-relaxed text-muted">
+            <p className="mt-1 max-w-[44ch] text-[15px] leading-relaxed text-muted">
               Kibitz mixes the mistakes from your reviewed games with puzzles on the themes you get wrong most. You have three lives: each wrong move
               costs one.
             </p>
@@ -681,13 +680,12 @@ function SmartShuffle() {
                 {error}
               </p>
             )}
-            <button onClick={start} disabled={state === "loading"} className="btn btn-gold mt-7 h-13 px-7 py-3.5 text-[16px]">
+            <button onClick={start} disabled={state === "loading"} className="btn btn-primary mt-7 h-13 px-7 py-3.5 text-[16px]">
               <Shuffle size={18} /> {state === "loading" ? "Picking your puzzles…" : state === "over" ? "Shuffle again" : "Start shuffling"}
             </button>
           </div>
-          <div className="glass relative overflow-hidden rounded-[30px] p-8 text-center">
-            <div className="pointer-events-none absolute -top-24 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.35),transparent_70%)]" />
-            <p className="relative text-[12px] font-semibold uppercase tracking-[0.1em] text-muted">{state === "over" ? "Solved this run" : "Your best run"}</p>
+          <div className="glass relative overflow-hidden rounded-xl p-8 text-center">
+            <p className="relative text-[12px] font-medium text-muted">{state === "over" ? "Solved this run" : "Your best run"}</p>
             <motion.p
               key={state}
               initial={{ scale: 0.8, opacity: 0 }}
@@ -716,13 +714,13 @@ function SmartShuffle() {
           <div className="skeleton aspect-square w-full rounded-[18px]" />
         )}
       </section>
-      <aside className="glass flex flex-col gap-4 rounded-[26px] p-5">
+      <aside className="glass flex flex-col gap-4 rounded-xl p-5">
         <div className="flex items-center justify-between">
           <div>
-            <Link href="/puzzles" className="text-[12px] font-semibold uppercase tracking-[0.1em] text-gold hover:underline">
+            <Link href="/puzzles" className="text-[13px] text-muted hover:text-text">
               Puzzles
             </Link>
-            <h1 className="font-serif text-[26px] font-medium leading-tight">Smart Shuffle</h1>
+            <h1 className="text-[22px] font-semibold tracking-[-0.02em] leading-tight">Smart Shuffle</h1>
           </div>
           <div className="text-right">
             <motion.p key={score} initial={{ scale: 1.3 }} animate={{ scale: 1 }} className="font-mono text-[30px] font-semibold leading-none text-[var(--l-best)]">
@@ -761,7 +759,7 @@ function SmartShuffle() {
                 The answer starts with <span className="font-mono font-semibold text-[var(--l-best)]">{answerSan(missed)}</span>.{" "}
                 {missed.source === "lichess" && explain(missed)}
               </p>
-              <button onClick={lives > 0 ? advance : end} className="btn btn-gold mt-3 h-11 w-full text-[14px]">
+              <button onClick={lives > 0 ? advance : end} className="btn btn-primary mt-3 h-11 w-full text-[14px]">
                 {lives > 0 ? "Next puzzle" : "See how you did"} <ArrowRight size={16} />
               </button>
             </motion.div>
@@ -795,7 +793,7 @@ function SessionReview({ done }: { done: Done[] }) {
   if (!done.length) return null;
   return (
     <section className="mt-10">
-      <h2 className="font-serif text-[26px] font-medium">Look back at this session</h2>
+      <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Look back at this session</h2>
       <p className="text-[13px] text-muted">Every puzzle you saw, with the answer to the ones you missed.</p>
       <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {done.map(({ puzzle, clean, ms }, i) => {
@@ -840,14 +838,14 @@ function SessionReview({ done }: { done: Done[] }) {
 
 function Empty({ title, body }: { title: string; body: string }) {
   return (
-    <div className="glass mx-auto mt-8 max-w-[520px] rounded-[28px] p-8 text-center">
+    <div className="glass mx-auto mt-8 max-w-[520px] rounded-xl p-8 text-center">
       <div className="flex justify-center">
         <Coach mood="thinking" size={72} />
       </div>
-      <h2 className="mt-4 font-serif text-[28px] font-medium">{title}</h2>
+      <h2 className="mt-4 text-[22px] font-semibold tracking-[-0.02em]">{title}</h2>
       <p className="mx-auto mt-2 max-w-[40ch] text-[14.5px] leading-relaxed text-muted">{body}</p>
       <div className="mt-6 flex justify-center gap-2">
-        <Link href="/review" className="btn btn-gold h-11 px-5 text-[14px]">
+        <Link href="/review" className="btn btn-primary h-11 px-5 text-[14px]">
           Review a game
         </Link>
         <Link href="/puzzles" className="btn btn-ghost h-11 px-5 text-[14px]">

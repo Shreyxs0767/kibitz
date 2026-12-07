@@ -12,7 +12,7 @@ export default function PrivacyPage() {
   return (
     <article>
       <JsonLd data={breadcrumbs(["Privacy", "/privacy"])} />
-      <h1 className="font-serif text-[40px] font-medium leading-[1.08] tracking-tight md:text-[52px]">Privacy</h1>
+      <h1 className="text-[34px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[42px]">Privacy</h1>
       <p className="mt-5 text-[18px] leading-relaxed text-muted">
         Short version: your games are analysed in your own browser, we don&apos;t track you, and nothing is stored on a server unless you choose to sign in.
       </p>

@@ -54,8 +54,8 @@ type List = { games: GameSummary[]; username?: string; note?: string; more?: Gam
 const memory: { tab: Tab; list: List | null } = { tab: "pgn", list: null };
 
 const inputClass =
-  "h-12 w-full rounded-2xl border border-line bg-surface-2 pl-11 pr-3.5 text-[15px] shadow-[inset_0_2px_4px_rgb(0_0_0/0.18)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)]";
-const primaryClass = "btn btn-gold h-12 shrink-0 px-5 text-[15px]";
+  "h-12 w-full rounded-xl border border-line bg-surface-2 pl-11 pr-3.5 text-[15px] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:";
+const primaryClass = "btn btn-primary h-12 shrink-0 px-5 text-[15px]";
 const fieldIcon = "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-faint";
 
 /**
@@ -252,7 +252,7 @@ export function ImportPanel({
       }}
     >
       <LayoutGroup id="import-tabs">
-        <div className="grid grid-cols-3 gap-1.5 rounded-[20px] sm:grid-cols-5 bg-surface-2 p-1.5 shadow-[inset_0_2px_6px_rgb(0_0_0/0.22)]" role="tablist" aria-label="Where is your game?">
+        <div className="grid grid-cols-3 gap-1.5 rounded-xl sm:grid-cols-5 bg-surface-2 p-1.5" role="tablist" aria-label="Where is your game?">
           {TABS.map((t) => {
             const on = tab === t.id;
             const [light, dark] = TONES[t.tone];
@@ -266,14 +266,14 @@ export function ImportPanel({
                 aria-selected={on}
                 aria-controls="import-panel"
                 onClick={() => (tab !== t.id && play("click"), switchTab(t.id))}
-                className={`group relative flex flex-col items-center gap-1.5 rounded-2xl px-1 pb-2 pt-2.5 text-[12.5px] font-semibold transition-colors duration-150 sm:text-[13.5px] ${
+                className={`group relative flex flex-col items-center gap-1.5 rounded-xl px-1 pb-2 pt-2.5 text-[12.5px] font-semibold transition-colors duration-150 sm:text-[13.5px] ${
                   on ? "text-text" : "text-muted hover:text-text"
                 }`}
               >
                 {on && (
                   <motion.span
                     layoutId="import-pill"
-                    className="absolute inset-0 rounded-2xl bg-surface-3 shadow-[inset_0_1px_0_var(--highlight),0_0_0_1px_rgb(241_205_118/0.28),0_8px_18px_-8px_rgb(0_0_0/0.6)]"
+                    className="absolute inset-0 rounded-xl bg-surface-3"
                     transition={{ type: "spring", duration: 0.32, bounce: 0.12 }}
                   />
                 )}
@@ -369,13 +369,13 @@ export function ImportPanel({
               <GameList games={botGames} sideOf={(g) => (g as BotGame).side} onPick={(g, side) => onReview(g.pgn, side)} />
             </div>
           ) : (
-            <div className="flex flex-col items-center rounded-2xl border border-dashed border-line-strong bg-surface-2/50 px-5 py-6 text-center">
+            <div className="flex flex-col items-center rounded-xl border border-dashed border-line-strong bg-surface-2/50 px-5 py-6 text-center">
               <div className="flex -space-x-3">
                 {[BOTS[1], BOTS[Math.floor(BOTS.length / 2)], BOTS[BOTS.length - 2]].map((b, i) => (
                   <BotAvatar key={b.id} bot={b} size={48} round className={`ring-4 ring-[var(--surface-2)] ${i === 1 ? "z-10 -translate-y-1.5" : ""}`} />
                 ))}
               </div>
-              <p className="mt-4 font-serif text-[20px] font-medium">No bot games yet</p>
+              <p className="mt-4 text-[17px] font-semibold">No bot games yet</p>
               <p className="mt-1 max-w-[36ch] text-[14px] leading-relaxed text-muted">
                 Games you finish against a bot on the Play page are saved here, ready to review.
               </p>
@@ -407,7 +407,7 @@ export function ImportPanel({
               }}
               rows={5}
               placeholder={'[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Nf3 …'}
-              className="w-full resize-y rounded-2xl border border-line bg-surface-2 px-4 py-3 font-mono text-[13px] leading-relaxed shadow-[inset_0_2px_4px_rgb(0_0_0/0.18)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)]"
+              className="w-full resize-y rounded-xl border border-line bg-surface-2 px-4 py-3 font-mono text-[13px] leading-relaxed outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:"
             />
             <div className="flex flex-wrap gap-2 pt-1">
               <button type="submit" disabled={!pgn.trim()} className={primaryClass}>
@@ -422,9 +422,9 @@ export function ImportPanel({
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
-              className="pressable group flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong bg-surface-2/50 px-4 py-8 text-center hover:border-[rgb(241_205_118/0.5)] hover:bg-surface-2"
+              className="pressable group flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong bg-surface-2/50 px-4 py-8 text-center hover:border-line-strong hover:bg-surface-2"
             >
-              <FileArrowUp size={32} className="text-gold transition-transform duration-300 group-hover:-translate-y-0.5" />
+              <FileArrowUp size={32} className="text-muted transition-transform duration-300 group-hover:-translate-y-0.5" />
               <span className="text-[15px] font-semibold">Choose a .pgn file</span>
               <span className="text-[13px] text-faint">Or drop it anywhere on this card. Files with many games let you pick one.</span>
             </button>

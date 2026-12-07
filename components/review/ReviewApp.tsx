@@ -1,10 +1,9 @@
 "use client";
 
-import { ArrowRight, CircleCheck as CheckCircle, Circle, Cpu, Crown, Infinity as Unlimited, Lightbulb } from "lucide-react";
+import { ArrowRight, CircleCheck as CheckCircle, Circle, Cpu, Infinity as Unlimited, Lightbulb } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FeatureIcon } from "@/components/ui/FeatureIcon";
 import type { Label } from "@/lib/analysis/types";
 import { LABEL_NAMES } from "@/lib/analysis/types";
 import { mistakesFrom } from "@/lib/analysis/mistakes";
@@ -117,11 +116,11 @@ export function ReviewApp() {
     return (
       <div className="flex w-full min-w-0 flex-col">
         {stage.shared && (
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[rgb(220_170_72/0.3)] bg-accent-soft px-4 py-3">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line px-4 py-3">
             <p className="text-[14px]">
-              <span className="font-semibold text-accent">Shared review.</span> Someone sent you this game. Kibby analysed it on your device.
+              <span className="font-semibold">Shared review.</span> Someone sent you this game. Kibby analysed it on your device.
             </p>
-            <Link href="/" className="btn btn-gold h-9 px-4 text-[13px]">
+            <Link href="/" className="btn btn-primary h-9 px-4 text-[13px]">
               Review your own game <ArrowRight size={14} />
             </Link>
           </div>
@@ -145,20 +144,18 @@ export function ReviewApp() {
   return (
     <div className="grid w-full items-center gap-12 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)] lg:gap-16 lg:py-8">
       <div className="min-w-0">
-        <p className="rise-in inline-flex items-center gap-1.5 rounded-full bg-[rgb(241_205_118/0.12)] px-3 py-1 text-[12px] font-semibold text-gold shadow-[inset_0_0_0_1px_rgb(241_205_118/0.22)]">
+        <p className="rise-in inline-flex items-center gap-1.5 text-[13px] text-muted">
           <Unlimited size={15} /> Unlimited · No daily cap
         </p>
         <h1 className="rise-in mt-4 max-w-[16ch] font-serif text-4xl font-medium leading-[1.05] tracking-tight md:text-[56px]" style={{ animationDelay: "60ms" }}>
-          Free Game <em className="text-gold">Review</em>
+          Free Game Review
         </h1>
         <p className="rise-in mt-4 max-w-[52ch] text-[16px] leading-relaxed text-muted" style={{ animationDelay: "120ms" }}>
           Paste or upload a PGN, or import from Chess.com or Lichess. Stockfish 19 checks every move right here on your
           device and Kibby explains each one in plain English. No account, no daily limit.
         </p>
 
-        <div className="rise-in glass relative mt-8 overflow-hidden rounded-[28px] p-4 sm:p-6" style={{ animationDelay: "180ms" }}>
-          <div aria-hidden className="pointer-events-none absolute -top-24 left-1/2 h-48 w-[80%] -translate-x-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(241_205_118/0.16),transparent)]" />
-          <div aria-hidden className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[rgb(241_205_118/0.5)] to-transparent" />
+        <div className="rise-in glass relative mt-8 overflow-hidden rounded-xl p-4 sm:p-6" style={{ animationDelay: "180ms" }}>
           <div className="relative">
           <ImportPanel onReview={(text, side) => start(text, side)} error={stage.error}>
             <fieldset className="border-t border-line pt-5">
@@ -167,7 +164,7 @@ export function ReviewApp() {
                 How deep should Stockfish look?
               </p>
               <LayoutGroup id="depth">
-                <div className="grid grid-cols-3 gap-1 rounded-2xl bg-surface-2 p-1 shadow-[inset_0_2px_6px_rgb(0_0_0/0.22)]">
+                <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1">
                   {(Object.keys(DEPTHS) as DepthName[]).map((d) => {
                     const on = depth === d;
                     return (
@@ -181,7 +178,7 @@ export function ReviewApp() {
                         {on && (
                           <motion.span
                             layoutId="depth-pill"
-                            className="absolute inset-0 rounded-xl bg-surface-3 shadow-[inset_0_1px_0_var(--highlight),0_0_0_1px_rgb(241_205_118/0.28)]"
+                            className="absolute inset-0 rounded-xl bg-surface-3"
                             transition={{ type: "spring", duration: 0.32, bounce: 0.12 }}
                           />
                         )}
@@ -207,14 +204,13 @@ export function ReviewApp() {
             <button
               type="button"
               onClick={() => start(OPERA_GAME, null)}
-              className="pressable group flex w-full items-center gap-3 rounded-2xl bg-surface-2 p-2.5 pr-4 text-left hover:bg-surface-3"
+              className="pressable group flex w-full items-center gap-3 rounded-lg border border-line px-4 py-3 text-left hover:border-line-strong"
             >
-              <FeatureIcon icon={Crown} tone="gold" size={40} />
               <span className="min-w-0 flex-1">
                 <span className="block text-[13px] text-faint">No game handy?</span>
-                <span className="block text-[14px] font-semibold text-gold">Try a famous game: Morphy&apos;s Opera Game, 1858</span>
+                <span className="block text-[14px] font-medium">Try a famous game: Morphy&apos;s Opera Game, 1858</span>
               </span>
-              <ArrowRight size={16} className="shrink-0 text-gold transition-transform duration-200 group-hover:translate-x-1" />
+              <ArrowRight size={16} className="shrink-0 text-faint transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-text" />
             </button>
           </ImportPanel>
           </div>
@@ -222,18 +218,12 @@ export function ReviewApp() {
       </div>
 
       <div className="rise-in relative mx-auto w-full max-w-[440px] px-4 pb-8 lg:max-w-[520px]" style={{ animationDelay: "240ms" }}>
-        {/* A warm pool of light under the board */}
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-[12%] -z-10 h-[80%] rounded-full bg-[radial-gradient(closest-side,rgb(241_205_118/0.16),transparent)] blur-2xl" />
-        <p className="mb-4 ml-auto flex w-fit items-center gap-2 rounded-full border border-line bg-glass px-3 py-1.5 text-[12px] font-semibold text-muted backdrop-blur-xl">
-          <Cpu size={15} className="text-gold" /> Stockfish 19 · runs on your device
+        <p className="mb-4 ml-auto flex w-fit items-center gap-2 text-[12.5px] text-muted">
+          <Cpu size={15} /> Stockfish 19 · runs on your device
         </p>
-        <div className="[perspective:1600px]">
-          <div className="transition-transform duration-700 ease-[cubic-bezier(0.23,1,0.32,1)] [transform:rotateY(-12deg)_rotateX(7deg)] hover:[transform:none] motion-reduce:[transform:none]">
-            <DemoBoard />
-          </div>
-        </div>
-        <div className="glass mt-14 rounded-2xl p-4">
-          <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-faint">Every move gets a verdict</p>
+        <DemoBoard />
+        <div className="mt-14 rounded-xl border border-line p-4">
+          <p className="text-[12px] font-medium text-faint">Every move gets a verdict</p>
           <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-3">
             {SHOWCASE.map((l) => (
               <span key={l} className="flex items-center gap-2 text-[13px] font-semibold">
@@ -294,7 +284,7 @@ function Analysing({
         <div className="flex items-center gap-3">
           <Coach mood="thinking" size={52} />
           <div>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-accent">Analysing · {depth}</p>
+            <p className="text-[12px] font-medium text-accent">Analysing · {depth}</p>
             <p className="mt-0.5 text-[18px] font-semibold tracking-tight">Kibby is studying your game</p>
           </div>
         </div>
@@ -332,8 +322,8 @@ function Analysing({
           ))}
         </ol>
 
-        <p key={Math.floor(done / 8)} className="mt-6 flex gap-2.5 rounded-2xl bg-surface-2 p-3.5 text-[13.5px] leading-relaxed text-text/90 animate-[coach-in_200ms_var(--ease-out)]">
-          <Lightbulb size={16} className="mt-0.5 shrink-0 text-gold" />
+        <p key={Math.floor(done / 8)} className="mt-6 flex gap-2.5 rounded-xl bg-surface-2 p-3.5 text-[13.5px] leading-relaxed text-text/90 animate-[coach-in_200ms_var(--ease-out)]">
+          <Lightbulb size={16} className="mt-0.5 shrink-0 text-muted" />
           <span>
             <span className="font-semibold text-gold">Kibby&apos;s tip: </span>
             {KIBBY_TIPS[Math.floor(done / 8) % KIBBY_TIPS.length]}

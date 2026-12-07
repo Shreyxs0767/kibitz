@@ -5,7 +5,7 @@ import type { SeoPage } from "@/lib/content/seo";
 export function FaqList({ faq, title = "Questions" }: { faq: [string, string][]; title?: string }) {
   return (
     <section className="mt-14">
-      <h2 className="font-serif text-[30px] font-medium tracking-tight">{title}</h2>
+      <h2 className="text-[24px] font-semibold tracking-[-0.02em]">{title}</h2>
       <div className="mt-5 divide-y divide-line rounded-3xl border border-line bg-surface/60">
         {faq.map(([q, a]) => (
           <details key={q} className="group px-6 [&_summary::-webkit-details-marker]:hidden">

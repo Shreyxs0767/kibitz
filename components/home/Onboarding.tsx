@@ -45,7 +45,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
         initial={{ opacity: 0, y: 24, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: "spring", duration: 0.5, bounce: 0.18 }}
-        className="glass relative w-full max-w-[520px] overflow-hidden rounded-[30px] p-6 md:p-8"
+        className="glass relative w-full max-w-[520px] overflow-hidden rounded-xl p-6 md:p-8"
       >
         {/* Progress bars */}
         <div className="mb-8 flex items-center justify-between">
@@ -90,7 +90,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                 <div className="mb-6 flex justify-center">
                   <Coach mood="happy" size={72} />
                 </div>
-                <h2 id="onboarding-title" className="text-center font-serif text-[32px] font-medium leading-tight tracking-tight">
+                <h2 id="onboarding-title" className="text-center text-[22px] font-semibold tracking-[-0.02em] leading-tight tracking-tight">
                   Have you played chess online?
                 </h2>
                 <div className="mt-7 space-y-3">
@@ -104,7 +104,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
 
             {step === "level" && (
               <>
-                <h2 id="onboarding-title" className="font-serif text-[30px] font-medium leading-tight tracking-tight">
+                <h2 id="onboarding-title" className="text-[22px] font-semibold tracking-[-0.02em] leading-tight tracking-tight">
                   How well do you know chess?
                 </h2>
                 <p className="mt-2 text-[15px] text-muted">We&apos;ll pick the right bot and puzzles for you.</p>
@@ -126,13 +126,13 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
                 >
                   <Coach mood="delighted" size={88} />
                 </motion.div>
-                <h2 id="onboarding-title" className="font-serif text-[32px] font-medium tracking-tight">
+                <h2 id="onboarding-title" className="text-[22px] font-semibold tracking-[-0.02em] tracking-tight">
                   You&apos;re all set.
                 </h2>
                 <p className="mx-auto mt-2 max-w-[36ch] text-[15px] leading-relaxed text-muted">
                   Everything stays on this device. You can change your linked accounts any time on your profile.
                 </p>
-                <button onClick={onClose} className="btn btn-gold mt-7 h-12 w-full text-[15px]">
+                <button onClick={onClose} className="btn btn-primary mt-7 h-12 w-full text-[15px]">
                   Go to my dashboard <ArrowRight size={18} />
                 </button>
               </div>
@@ -146,7 +146,7 @@ export function Onboarding({ onClose }: { onClose: () => void }) {
 
 function Choice({ icon, title, body, onClick }: { icon: ReactNode; title: string; body: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="btn btn-ghost group h-auto w-full justify-start gap-4 rounded-2xl p-4 text-left">
+    <button onClick={onClick} className="btn btn-ghost group h-auto w-full justify-start gap-4 rounded-xl p-4 text-left">
       <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">{icon}</span>
       <span className="min-w-0 flex-1 whitespace-normal">
         <span className="block text-[16px] font-semibold">{title}</span>
@@ -197,7 +197,7 @@ export function Connect({
 
   return (
     <>
-      <h2 id="onboarding-title" className="font-serif text-[30px] font-medium leading-tight tracking-tight">
+      <h2 id="onboarding-title" className="text-[22px] font-semibold tracking-[-0.02em] leading-tight tracking-tight">
         Connect your account
       </h2>
       <p className="mt-2 text-[15px] text-muted">Just your username. We only read public games and ratings.</p>
@@ -216,7 +216,7 @@ export function Connect({
                 {s.label}
               </label>
               {card ? (
-                <div className="flex items-center gap-3 rounded-2xl border border-[rgb(61_173_106/0.35)] bg-[rgb(61_173_106/0.08)] p-3">
+                <div className="flex items-center gap-3 rounded-xl border border-[rgb(61_173_106/0.35)] bg-[rgb(61_173_106/0.08)] p-3">
                   {card.avatar ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={card.avatar} alt="" className="h-10 w-10 rounded-xl object-cover" />
@@ -240,7 +240,7 @@ export function Connect({
                     placeholder={s.placeholder}
                     autoComplete="off"
                     spellCheck={false}
-                    className="h-12 min-w-0 flex-1 rounded-2xl border border-line bg-surface-2 px-4 text-[15px] outline-none transition-colors placeholder:text-faint focus:border-[rgb(220_170_72/0.5)]"
+                    className="h-12 min-w-0 flex-1 rounded-xl border border-line bg-surface-2 px-4 text-[15px] outline-none transition-colors placeholder:text-faint focus:border-line-strong"
                   />
                   <button type="submit" disabled={busy === s.id} className="btn btn-ghost h-12 px-4 text-[14px]">
                     {busy === s.id ? "Looking…" : "Find me"}
@@ -256,7 +256,7 @@ export function Connect({
           );
         })}
       </div>
-      <button onClick={onDone} disabled={!found.chesscom && !found.lichess} className="btn btn-gold mt-7 h-12 w-full text-[15px]">
+      <button onClick={onDone} disabled={!found.chesscom && !found.lichess} className="btn btn-primary mt-7 h-12 w-full text-[15px]">
         {doneLabel} <ArrowRight size={18} />
       </button>
     </>

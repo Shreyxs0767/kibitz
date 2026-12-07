@@ -67,7 +67,7 @@ export function AvatarArt({ id, size }: { id: string; size: number }) {
       {art.kind === "piece" ? (
         <PieceImg piece={art.piece} size={size * 0.78} />
       ) : (
-        <User size={size * 0.72} className="translate-y-[14%] text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.3)]" />
+        <User size={size * 0.72} className="translate-y-[14%] text-white drop-" />
       )}
     </span>
   );
@@ -76,7 +76,7 @@ export function AvatarArt({ id, size }: { id: string; size: number }) {
 function PieceImg({ piece, size }: { piece: string; size: number }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- tiny local SVG
-    <img src={`/pieces/cburnett/${piece}.svg`} alt="" width={size} height={size} className="drop-shadow-[0_2px_2px_rgb(0_0_0/0.35)]" draggable={false} />
+    <img src={`/pieces/cburnett/${piece}.svg`} alt="" width={size} height={size} className="drop-" draggable={false} />
   );
 }
 
@@ -116,19 +116,17 @@ export function AvatarPicker({ open, onClose }: { open: boolean; onClose: () => 
             role="dialog"
             aria-modal="true"
             aria-label="Choose your avatar"
-            className="glass relative w-full max-w-[560px] overflow-hidden rounded-[26px] p-6 shadow-[0_40px_80px_-20px_rgb(0_0_0/0.7)]"
+            className="glass relative w-full max-w-[560px] overflow-hidden rounded-xl p-6"
             initial={{ opacity: 0, scale: 0.97, y: -8 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.98 }}
             transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
           >
-            <span aria-hidden className="absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-[rgb(241_205_118/0.5)] to-transparent" />
-            <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.16),transparent_70%)]" />
 
             <div className="relative flex items-start justify-between gap-4">
               <div>
-                <h2 className="font-serif text-[26px] font-medium leading-tight">
-                  Pick your <em className="text-gold">avatar</em>
+                <h2 className="text-[22px] font-semibold tracking-[-0.02em] leading-tight">
+                  Pick your avatar
                 </h2>
                 <p className="mt-1 text-[13.5px] text-muted">A piece, a board or a player. You can change it any time.</p>
               </div>
@@ -139,7 +137,7 @@ export function AvatarPicker({ open, onClose }: { open: boolean; onClose: () => 
 
             {GROUPS.map((group) => (
               <section key={group} className="relative mt-5">
-                <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-faint">{group}</p>
+                <p className="mb-2.5 text-[11px] font-medium text-faint">{group}</p>
                 <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-6">
                   {Object.entries(AVATARS)
                     .filter(([, a]) => a.group === group)
@@ -174,7 +172,7 @@ export function AvatarPicker({ open, onClose }: { open: boolean; onClose: () => 
                 type="button"
                 onClick={() => choose(undefined)}
                 aria-pressed={current === "initials"}
-                className={`btn h-10 px-4 text-[13.5px] ${current === "initials" ? "btn-gold" : "btn-ghost"}`}
+                className={`btn h-10 px-4 text-[13.5px] ${current === "initials" ? "btn-primary" : "btn-ghost"}`}
               >
                 <TextAa size={16} />
                 Use my initials
@@ -209,7 +207,7 @@ function Choice({ label, on, onClick, children }: { label: string; on: boolean; 
     >
       {children}
       {on && (
-        <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-[#f1cd76] text-[#1b1406] shadow-[0_2px_6px_rgb(0_0_0/0.4)]">
+        <span className="absolute -bottom-0.5 -right-0.5 grid h-5 w-5 place-items-center rounded-full bg-[#f1cd76] text-[#1b1406]">
           <Check size={11} />
         </span>
       )}

@@ -1,19 +1,15 @@
 "use client";
 
-import { ArrowRight, CalendarDays as CalendarStar, Crown, Flame as Fire, Zap as Lightning, Link as LinkSimple, Search as MagnifyingGlass, Puzzle as PuzzlePiece, Bot as Robot, Trophy } from "lucide-react";
+import { ArrowRight, Link as LinkIcon } from "lucide-react";
 import { Chess } from "chess.js";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
-import { Coach } from "@/components/review/Coach";
 import { DemoBoard } from "@/components/review/DemoBoard";
 import { OUTCOME, when } from "@/components/review/GameList";
-import { labelColor, LabelBadge } from "@/components/review/LabelBadge";
-import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
-import { FeatureIcon, ink, TONES } from "@/components/ui/FeatureIcon";
-import { SpotlightCard } from "@/components/ui/SpotlightCard";
+import { LabelBadge } from "@/components/review/LabelBadge";
 import { BotAvatar } from "@/components/play/BotAvatar";
 import { fullMoves } from "@/lib/analysis/skills";
 import { BOTS, LEVELS } from "@/lib/engine/bots";
@@ -29,13 +25,6 @@ import { Onboarding } from "./Onboarding";
 import { PlayerComparison } from "./PlayerComparison";
 import { SkillProfile } from "./SkillProfile";
 import { Weaknesses } from "./Weaknesses";
-
-const ease = [0.23, 1, 0.32, 1] as const;
-const rise = (i: number) => ({
-  initial: { opacity: 0, y: 18, filter: "blur(4px)" },
-  animate: { opacity: 1, y: 0, filter: "blur(0px)" },
-  transition: { duration: 0.6, delay: 0.05 + i * 0.06, ease },
-});
 
 const noop = () => () => {};
 const useMounted = () => useSyncExternalStore(noop, () => true, () => false);
@@ -132,7 +121,7 @@ export function HomeDashboard() {
   const open = mistakes.filter((m) => !m.solved);
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] space-y-7 py-2 md:py-4">
+    <div className="w-full space-y-12">
       <AnimatePresence>
         {showSetup && (
           <Onboarding
@@ -144,226 +133,209 @@ export function HomeDashboard() {
         )}
       </AnimatePresence>
 
-      {/* Greeting */}
-      <motion.header {...rise(0)} className="flex flex-wrap items-end justify-between gap-5">
+      {/* Greeting and the two main actions */}
+      <header className="flex flex-wrap items-end justify-between gap-5">
         <div>
-          <p className="text-[13px] font-semibold uppercase tracking-[0.14em] text-accent" suppressHydrationWarning>
-            {mounted ? new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" }) : " "}
-          </p>
-          <h1 className="mt-2 font-serif text-[40px] font-medium leading-[1.02] tracking-tight md:text-[54px]" suppressHydrationWarning>
+          <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] md:text-[36px]" suppressHydrationWarning>
             {mounted ? greeting() : "Welcome"}
-            {mounted && name ? (
-              <>
-                , <em className="text-accent">{name}</em>.
-              </>
-            ) : (
-              "."
-            )}
+            {mounted && name ? `, ${name}` : ""}
           </h1>
+          <p className="mt-1 text-[15px] text-muted" suppressHydrationWarning>
+            {mounted ? new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" }) : " "}
+          </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <StatPill icon={<MagnifyingGlass size={15} />} label="Reviews" value={stats.reviews} />
-          <StatPill icon={<PuzzlePiece size={15} />} label={unrated ? "Starting puzzle rating" : "Puzzle rating"} value={stats.puzzleRating} />
-          <StatPill icon={<Fire size={15} />} label="Streak" value={stats.streak} hot={stats.streak > 2} />
+        <div className="flex gap-2">
+          <Link href="/play" className="btn btn-ghost h-10 px-4 text-[14px]">
+            Play a bot
+          </Link>
+          <Link href="/review" className="btn btn-primary h-10 px-4 text-[14px]">
+            Review a game <ArrowRight size={15} />
+          </Link>
         </div>
-      </motion.header>
+      </header>
 
-      {/* Featured game + ratings */}
-      <div className="grid gap-5 lg:grid-cols-[1.55fr_1fr]">
-        <motion.div {...rise(1)}>
-          {linked && games?.[0] ? (
-            <FeaturedGame game={games[0]} side={sideIn(games[0])} onAnalyze={analyze} />
-          ) : (
-            <SpotlightCard tilt className="h-full p-6 md:p-8">
-              <div className="flex h-full flex-col gap-8 sm:flex-row">
-                <div className="flex flex-1 flex-col">
-                  <span className="inline-flex self-start rounded-full bg-accent-soft px-3 py-1 text-[12px] font-semibold text-accent">Start here</span>
-                  <h2 className="mt-5 font-serif text-[34px] font-medium leading-[1.05] tracking-tight">
-                    {linked ? "Loading your latest game…" : "Review your first game."}
-                  </h2>
-                  <p className="mt-3 max-w-[40ch] text-[15px] leading-relaxed text-muted">
-                    Paste or upload any game and Kibby walks you through every move. No account needed. Or try a famous game first to see how it works.
-                  </p>
-                  <div className="mt-auto flex flex-wrap gap-3 pt-7">
-                    <Link href="/review" className="btn btn-gold h-12 px-5 text-[15px]">
-                      Review your first game <ArrowRight size={17} />
-                    </Link>
-                    <button
-                      onClick={() => {
-                        queueReview(OPERA_GAME, null);
-                        router.push("/review");
-                      }}
-                      className="btn btn-ghost h-12 px-5 text-[15px]"
-                    >
-                      Try a sample game
-                    </button>
-                  </div>
-                  {!linked && (
-                    <button onClick={() => setReopen(true)} className="mt-4 inline-flex items-center gap-1.5 self-start text-left text-[13.5px] font-semibold text-gold hover:underline">
-                      <LinkSimple size={15} /> Or link Chess.com / Lichess to see your games here
-                    </button>
-                  )}
-                </div>
-                <div className="pointer-events-none mx-auto w-full max-w-[280px] shrink-0">
-                  <DemoBoard />
-                </div>
-              </div>
-            </SpotlightCard>
-          )}
-        </motion.div>
+      {/* Your numbers in one strip */}
+      <dl className="grid grid-cols-2 overflow-hidden rounded-xl border border-line sm:grid-cols-3 lg:grid-cols-6">
+        <Metric label="Games reviewed" value={stats.reviews} />
+        <Metric label={unrated ? "Puzzle rating (start)" : "Puzzle rating"} value={stats.puzzleRating} />
+        <Metric label="Puzzle streak" value={stats.streak} />
+        <Metric label="Puzzles solved" value={stats.puzzlesSolved} />
+        <Metric label="Best dash" value={stats.bestDash} />
+        <Metric label="Bot wins" value={stats.bot.won} />
+      </dl>
 
-        <motion.div {...rise(2)}>
-          <SpotlightCard className="h-full p-6">
-            <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[radial-gradient(closest-side,rgb(241_205_118/0.16),transparent)]" />
-            <div className="relative flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <FeatureIcon icon={Trophy} tone="gold" size={38} />
-                <h2 className="font-serif text-[22px] font-medium">Your ratings</h2>
-              </div>
-              <button onClick={() => setReopen(true)} className="btn btn-ghost h-8 px-3 text-[12.5px]">
-                {linked ? "Change" : "Link"}
-              </button>
-            </div>
-            <div className="relative mt-5 space-y-2">
-              <RatingRow site="Kibitz" label={unrated ? "Puzzles · starting rating" : "Puzzles"} rating={stats.puzzleRating} />
-              {cards.flatMap((c) =>
-                c.ratings.slice(0, 3).map((r) => (
-                  <RatingRow
-                    key={`${c.site}${r.label}`}
-                    site={c.site === "chesscom" ? "Chess.com" : "Lichess"}
-                    label={r.label}
-                    rating={r.rating}
-                    best={r.rating === best && best > 0}
-                  />
-                )),
-              )}
-              {linked && cards.length === 0 && [0, 1, 2].map((i) => <div key={i} className="skeleton h-[52px] rounded-2xl" />)}
-              {!linked && (
-                <p className="rounded-2xl border border-dashed border-line-strong p-4 text-[14px] leading-relaxed text-muted">
-                  Link Chess.com or Lichess to see your ratings here.
+      {/* Latest game and ratings */}
+      <div className="grid gap-5 lg:grid-cols-[1.6fr_1fr]">
+        {linked && games?.[0] ? (
+          <FeaturedGame game={games[0]} side={sideIn(games[0])} onAnalyze={analyze} />
+        ) : (
+          <Panel className="p-6 md:p-8">
+            <div className="flex h-full flex-col gap-8 sm:flex-row">
+              <div className="flex flex-1 flex-col">
+                <h2 className="text-[22px] font-semibold tracking-[-0.02em]">{linked ? "Loading your latest game…" : "Review your first game"}</h2>
+                <p className="mt-2 max-w-[42ch] text-[15px] leading-relaxed text-muted">
+                  Paste or upload any game and Kibby walks you through every move. No account needed, or try a famous game
+                  first to see how it works.
                 </p>
-              )}
+                <div className="mt-auto flex flex-wrap gap-2 pt-7">
+                  <Link href="/review" className="btn btn-primary h-10 px-4 text-[14px]">
+                    Review a game <ArrowRight size={15} />
+                  </Link>
+                  <button
+                    onClick={() => {
+                      queueReview(OPERA_GAME, null);
+                      router.push("/review");
+                    }}
+                    className="btn btn-ghost h-10 px-4 text-[14px]"
+                  >
+                    Try a sample game
+                  </button>
+                </div>
+                {!linked && (
+                  <button onClick={() => setReopen(true)} className="mt-4 inline-flex min-h-10 items-center gap-1.5 self-start text-[14px] text-muted hover:text-text">
+                    <LinkIcon size={14} /> Link Chess.com or Lichess to see your games here
+                  </button>
+                )}
+              </div>
+              <div className="pointer-events-none mx-auto w-full max-w-[240px] shrink-0">
+                <DemoBoard bare />
+              </div>
             </div>
-            <div className="relative mt-4 grid grid-cols-3 gap-2">
-              <MiniStat icon={<Robot size={15} />} label="Bot wins" value={stats.bot.won} />
-              <MiniStat icon={<PuzzlePiece size={15} />} label="Solved" value={stats.puzzlesSolved} />
-              <MiniStat icon={<Lightning size={15} />} label="Best dash" value={stats.bestDash} />
+          </Panel>
+        )}
+
+        <Panel>
+          <PanelHead title="Ratings" action={<button onClick={() => setReopen(true)} className="text-[13px] text-muted hover:text-text">{linked ? "Change" : "Link accounts"}</button>} />
+          <ul className="divide-y divide-line">
+            <RatingRow site="Kibitz" label={unrated ? "Puzzles (starting)" : "Puzzles"} rating={stats.puzzleRating} />
+            {cards.flatMap((c) =>
+              c.ratings.slice(0, 3).map((r) => (
+                <RatingRow
+                  key={`${c.site}${r.label}`}
+                  site={c.site === "chesscom" ? "Chess.com" : "Lichess"}
+                  label={r.label}
+                  rating={r.rating}
+                  best={r.rating === best && best > 0}
+                />
+              )),
+            )}
+          </ul>
+          {linked && cards.length === 0 && (
+            <div className="space-y-2 p-5">
+              {[0, 1, 2].map((i) => (
+                <div key={i} className="skeleton h-8 rounded-md" />
+              ))}
             </div>
-          </SpotlightCard>
-        </motion.div>
+          )}
+          {!linked && <p className="px-5 pb-5 text-[14px] leading-relaxed text-muted">Link Chess.com or Lichess to see your ratings here.</p>}
+        </Panel>
       </div>
 
       {/* What keeps costing you games, over your last 10/50/100 reviews */}
-      <motion.section {...rise(3)}>
-        <Weaknesses
-          recent={(games ?? []).flatMap((g) => {
-            const side = sideIn(g);
-            return side ? [{ pgn: g.pgn, side }] : [];
-          }).slice(0, 10)}
-          fetchMore={linked ? fetchMine : undefined}
-        />
-      </motion.section>
+      <Weaknesses
+        recent={(games ?? []).flatMap((g) => {
+          const side = sideIn(g);
+          return side ? [{ pgn: g.pgn, side }] : [];
+        }).slice(0, 10)}
+        fetchMore={linked ? fetchMine : undefined}
+      />
 
       {/* Nine skills on one chart, then your win rates next to any player's */}
-      <motion.section {...rise(3)}>
-        <SkillProfile fetchMore={linked ? fetchMine : undefined} />
-      </motion.section>
+      <SkillProfile fetchMore={linked ? fetchMine : undefined} />
       {linked && (
-        <motion.section {...rise(3)}>
-          <PlayerComparison
-            accounts={{ chesscom: profile.chesscom, lichess: profile.lichess }}
-            rivals={(games ?? []).flatMap((g) => {
-              const side = sideIn(g);
-              return side && (g.source === "chesscom" || g.source === "lichess") ? [{ site: g.source, name: (side === "w" ? g.black : g.white).name }] : [];
-            })}
-          />
-        </motion.section>
+        <PlayerComparison
+          accounts={{ chesscom: profile.chesscom, lichess: profile.lichess }}
+          rivals={(games ?? []).flatMap((g) => {
+            const side = sideIn(g);
+            return side && (g.source === "chesscom" || g.source === "lichess") ? [{ site: g.source, name: (side === "w" ? g.black : g.white).name }] : [];
+          })}
+        />
       )}
 
-      {/* Recent games */}
+      {/* Recent games as a plain table */}
       {linked && (
-        <motion.section {...rise(3)}>
-          <div className="mb-4 flex items-end justify-between">
-            <h2 className="font-serif text-[28px] font-medium tracking-tight">Recent games</h2>
-            <Link href="/review" className="inline-flex min-h-10 items-center text-[14px] font-semibold text-muted hover:text-text">
-              More in Review →
-            </Link>
-          </div>
+        <section>
+          <SectionHead title="Recent games" action={<Link href="/review" className="text-[14px] text-muted hover:text-text">All games</Link>} />
           {error && (
-            <p role="alert" className="rounded-2xl border border-line bg-surface p-4 text-[14px] text-[var(--l-mistake)]">
+            <p role="alert" className="mb-3 rounded-xl border border-line p-4 text-[14px] text-[var(--l-mistake)]">
               {error}
             </p>
           )}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="overflow-hidden rounded-xl border border-line">
             {games === null
-              ? Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton aspect-[4/5] rounded-[26px]" />)
-              : games.slice(1, 9).map((g, i) => <GameCard key={g.id} game={g} side={sideIn(g)} index={i} onAnalyze={analyze} />)}
+              ? Array.from({ length: 4 }, (_, i) => <div key={i} className="skeleton h-14 border-b border-line last:border-b-0" />)
+              : games.slice(1, 9).map((g) => <GameRow key={g.id} game={g} side={sideIn(g)} onAnalyze={analyze} />)}
           </div>
-        </motion.section>
+        </section>
       )}
 
-      {/* Training row */}
-      <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-        <motion.div {...rise(4)}>
+      {/* Training */}
+      <section>
+        <SectionHead title="Keep training" />
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
           <DailyPuzzleCard />
-        </motion.div>
-        <motion.div {...rise(5)}>
-          <SpotlightCard href="/puzzles/mistakes" tilt className="group flex h-full flex-col p-6">
-            <div aria-hidden className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[radial-gradient(closest-side,rgb(220_67_76/0.22),transparent)]" />
-            <div className="relative flex items-start justify-between">
-              <FeatureIcon icon={PuzzlePiece} tone="red" />
-              {open.length > 0 && (
-                <span className="font-serif text-[40px] font-medium leading-none tabular-nums text-[var(--l-blunder)]">{open.length}</span>
-              )}
+          <Link href="/puzzles/mistakes" className="group flex flex-col rounded-xl border border-line p-5 transition-colors hover:border-line-strong">
+            <div className="flex items-baseline justify-between">
+              <h3 className="text-[16px] font-semibold">Your mistakes</h3>
+              {open.length > 0 && <span className="font-mono text-[13px] text-muted">{open.length} open</span>}
             </div>
-            <h3 className="relative mt-4 font-serif text-[24px] font-medium">Your mistakes</h3>
-            <p className="relative mt-1 text-[14px] leading-relaxed text-muted">
+            <p className="mt-1 text-[14px] leading-relaxed text-muted">
               {open.length
-                ? `${open.length} position${open.length === 1 ? "" : "s"} from your reviews, waiting to be solved.`
+                ? "Positions from your reviews, waiting for a second try."
                 : "Review a game and its mistakes turn into puzzles here."}
             </p>
-            <div className="relative mt-4 space-y-2">
+            <ul className="mt-4 divide-y divide-line border-y border-line">
               {open.slice(0, 4).map((m) => (
-                <div
-                  key={m.id}
-                  className="flex items-center gap-2.5 rounded-xl border-l-[3px] bg-surface-2 py-2 pl-2.5 pr-3 text-[13px]"
-                  style={{ borderColor: labelColor(m.label) }}
-                >
-                  <LabelBadge label={m.label} size={18} />
-                  <span className="font-mono font-semibold">{m.played}</span>
+                <li key={m.id} className="flex items-center gap-2.5 py-2 text-[13px]">
+                  <LabelBadge label={m.label} size={16} />
+                  <span className="font-mono font-medium">{m.played}</span>
                   <span className="truncate text-faint">{m.game}</span>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
             {mistakes.length > 0 && (
-              <div className="relative mt-auto pt-5">
-                <p className="mb-2 flex justify-between text-[12px] text-faint">
-                  <span>Second chances taken</span>
-                  <span className="font-mono tabular-nums text-muted">
-                    {mistakes.length - open.length}/{mistakes.length}
-                  </span>
-                </p>
-                {/* One segment per saved mistake: gold once solved, its label's colour while it waits */}
-                <div className="flex h-2 gap-[3px]" aria-hidden>
-                  {mistakes.slice(0, 24).map((m) => (
-                    <span
-                      key={m.id}
-                      className="flex-1 rounded-full"
-                      style={{ background: m.solved ? "#f1cd76" : `color-mix(in srgb, ${labelColor(m.label)} 45%, var(--surface-2))` }}
-                    />
-                  ))}
-                </div>
-              </div>
+              <p className="mt-3 text-[13px] text-faint">
+                {mistakes.length - open.length} of {mistakes.length} solved
+              </p>
             )}
-            <span className="relative inline-flex items-center gap-1.5 pt-5 text-[14px] font-semibold text-accent">
-              Train them <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-1" />
+            <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-medium">
+              Train them <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
             </span>
-          </SpotlightCard>
-        </motion.div>
-        <motion.div {...rise(6)}>
+          </Link>
           <BotCard bot={bot} />
-        </motion.div>
-      </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Panel({ children, className = "" }: { children: React.ReactNode; className?: string }) {
+  return <section className={`overflow-hidden rounded-xl border border-line bg-surface ${className}`}>{children}</section>;
+}
+
+function PanelHead({ title, action }: { title: string; action?: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
+      <h2 className="text-[15px] font-semibold">{title}</h2>
+      {action}
+    </div>
+  );
+}
+
+function SectionHead({ title, action }: { title: string; action?: React.ReactNode }) {
+  return (
+    <div className="mb-4 flex items-end justify-between">
+      <h2 className="text-[20px] font-semibold tracking-[-0.02em]">{title}</h2>
+      {action}
+    </div>
+  );
+}
+
+function Metric({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="-mb-px -mr-px border-b border-r border-line px-5 py-4">
+      <dt className="text-[13px] text-faint">{label}</dt>
+      <dd className="mt-1 font-mono text-[22px] font-medium tabular-nums tracking-tight">{value}</dd>
     </div>
   );
 }
@@ -390,12 +362,22 @@ function howItEnded(pgn: string) {
 
 const POINTS: Record<string, [string, string]> = { "1-0": ["1", "0"], "0-1": ["0", "1"], "1/2-1/2": ["½", "½"] };
 
+/** A small result tag: coloured dot and word. */
+function Result({ outcome }: { outcome: keyof typeof OUTCOME | null }) {
+  if (!outcome) return null;
+  const o = OUTCOME[outcome];
+  return (
+    <span className="inline-flex items-center gap-1.5 text-[13px] font-medium" style={{ color: o.color }}>
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: o.color }} />
+      {o.label}
+    </span>
+  );
+}
+
 function FeaturedGame({ game, side, onAnalyze }: { game: GameSummary; side: "w" | "b" | null; onAnalyze: (g: GameSummary) => void }) {
   const end = useMemo(() => finalFen(game.pgn), [game.pgn]);
   const outcome = side ? outcomeFor(game.result, side) : null;
-  const o = outcome ? OUTCOME[outcome] : null;
   const opp = side === "b" ? game.white : game.black;
-  const tint = o?.color ?? "var(--gold)";
   const [wp, bp] = POINTS[game.result] ?? ["", ""];
   // Opponent on top, you at the bottom, like the board
   const rows = [
@@ -405,154 +387,73 @@ function FeaturedGame({ game, side, onAnalyze }: { game: GameSummary; side: "w" 
   const facts = [
     [game.speed && game.speed[0].toUpperCase() + game.speed.slice(1), timeControl(game.pgn)].filter(Boolean).join(" · "),
     `${fullMoves(game.pgn)} moves`,
-    o && howItEnded(game.pgn) ? `${o.label} ${howItEnded(game.pgn)}` : null,
+    howItEnded(game.pgn),
   ].filter(Boolean) as string[];
   return (
-    <SpotlightCard tilt className="h-full p-6 md:p-8">
-      {/* A glow in the result's colour */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -left-20 -top-28 h-80 w-80 rounded-full opacity-60"
-        style={{ background: `radial-gradient(closest-side, color-mix(in srgb, ${tint} 28%, transparent), transparent)` }}
-      />
-      <div className="relative flex h-full flex-col gap-8 sm:flex-row sm:items-center">
-        <div className="flex flex-1 flex-col self-stretch">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface-2 px-3 py-1 text-[12px] font-semibold text-muted">
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: tint }} />
-              Latest game · {when(game.playedAt)}
-            </span>
-            {o && (
-              <span
-                className="rounded-full px-3 py-1 text-[12px] font-bold uppercase tracking-[0.08em]"
-                style={{ color: o.color, background: `color-mix(in srgb, ${o.color} 15%, transparent)` }}
-              >
-                {o.label}
-              </span>
-            )}
+    <Panel>
+      <PanelHead title="Latest game" action={<span className="text-[13px] text-faint">{when(game.playedAt)}</span>} />
+      <div className="flex flex-col gap-6 p-5 sm:flex-row sm:items-start md:p-6">
+        {end && (
+          <div className="mx-auto w-full max-w-[220px] shrink-0 sm:mx-0 sm:w-[38%]">
+            <MiniBoard fen={end.fen} flipped={side === "b"} lastMove={end.last} />
           </div>
-          <h2 className="mt-4 font-serif text-[32px] font-medium leading-[1.05] tracking-tight">
-            vs <span className="[overflow-wrap:anywhere]">{opp.name}</span>
-          </h2>
-          {game.opening && <p className="mt-1.5 text-[14.5px] text-muted">{game.opening}</p>}
-
-          <div className="mt-5 overflow-hidden rounded-2xl border border-line bg-surface-2/70">
+        )}
+        <div className="flex min-w-0 flex-1 flex-col self-stretch">
+          <Result outcome={outcome} />
+          <h3 className="mt-1 text-[24px] font-semibold leading-tight tracking-[-0.02em] [overflow-wrap:anywhere]">vs {opp.name}</h3>
+          {game.opening && <p className="mt-1 text-[14px] text-muted">{game.opening}</p>}
+          <ul className="mt-4 divide-y divide-line border-y border-line">
             {rows.map((r) => (
-              <div key={r.color} className="flex items-center gap-3 px-4 py-2.5 [&+&]:border-t [&+&]:border-line">
+              <li key={r.color} className="flex items-center gap-3 py-2.5 text-[14px]">
                 <span
-                  className="h-4 w-4 shrink-0 rounded-[5px] border border-line-strong"
+                  className="h-3.5 w-3.5 shrink-0 rounded-[4px] border border-line-strong"
                   style={{ background: r.color === "w" ? "#f1ede4" : "#26231f" }}
                   aria-label={r.color === "w" ? "White" : "Black"}
                 />
-                <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold">
+                <span className="min-w-0 flex-1 truncate font-medium">
                   {r.p.name}
-                  {r.you && <span className="ml-2 rounded-md bg-accent-soft px-1.5 py-0.5 text-[10.5px] font-bold uppercase tracking-[0.06em] text-gold">You</span>}
+                  {r.you && <span className="ml-2 text-[12px] font-normal text-faint">you</span>}
                 </span>
                 {r.p.rating ? <span className="font-mono text-[13px] text-muted">{r.p.rating}</span> : null}
-                <span className="w-6 text-right font-mono text-[15px] font-bold">{r.pts}</span>
-              </div>
+                <span className="w-5 text-right font-mono font-semibold">{r.pts}</span>
+              </li>
             ))}
-          </div>
-
-          {facts.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-1.5">
-              {facts.map((f) => (
-                <span key={f} className="rounded-lg bg-surface-2 px-2.5 py-1 text-[12px] font-semibold text-muted">
-                  {f}
-                </span>
-              ))}
-            </div>
-          )}
-
-          <div className="mt-auto flex flex-wrap items-center gap-4 pt-6">
-            <button onClick={() => onAnalyze(game)} className="btn btn-gold h-12 px-6 text-[15px]">
-              Analyze this game <ArrowRight size={18} />
+          </ul>
+          {facts.length > 0 && <p className="mt-3 text-[13px] text-faint">{facts.join(" · ")}</p>}
+          <div className="mt-auto pt-6">
+            <button onClick={() => onAnalyze(game)} className="btn btn-primary h-10 px-4 text-[14px]">
+              Review this game <ArrowRight size={15} />
             </button>
-            <span className="flex items-center gap-2 text-[13px] text-faint">
-              <Coach mood="thinking" size={28} />
-              {outcome === "loss" ? "Where did it turn? I'll find out." : outcome === "win" ? "Let's see what went right." : "I'll find the key moments."}
-            </span>
           </div>
         </div>
-        {end && (
-          <div className="board-3d-stage mx-auto w-full max-w-[280px] shrink-0 px-3 sm:w-[44%]">
-            <div className="board-3d">
-              <MiniBoard fen={end.fen} flipped={side === "b"} lastMove={end.last} />
-            </div>
-          </div>
-        )}
       </div>
-    </SpotlightCard>
+    </Panel>
   );
 }
 
-function GameCard({
-  game,
-  side,
-  index,
-  onAnalyze,
-}: {
-  game: GameSummary;
-  side: "w" | "b" | null;
-  index: number;
-  onAnalyze: (g: GameSummary) => void;
-}) {
-  const end = useMemo(() => finalFen(game.pgn), [game.pgn]);
+/** One recent game as a table row: result, opponent, details, and a review button. */
+function GameRow({ game, side, onAnalyze }: { game: GameSummary; side: "w" | "b" | null; onAnalyze: (g: GameSummary) => void }) {
   const outcome = side ? outcomeFor(game.result, side) : null;
-  const o = outcome ? OUTCOME[outcome] : null;
   const opp = side === "b" ? game.white : game.black;
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: index * 0.05, ease }}
-    >
-      <SpotlightCard tilt className="group relative flex h-full flex-col overflow-hidden p-0">
-        {/* The result colours the card: a glow behind the board and a line along the top */}
-        <div
-          className="pointer-events-none absolute inset-x-0 top-0 h-[60%] opacity-70 transition-opacity duration-300 group-hover:opacity-100"
-          style={{ background: `radial-gradient(70% 80% at 50% 0%, color-mix(in srgb, ${o?.color ?? "var(--accent)"} 22%, transparent), transparent)` }}
-        />
-        <div className="absolute inset-x-6 top-0 h-[2px] rounded-full" style={{ background: o?.color ?? "var(--line-strong)" }} />
-
-        <div className="board-3d-stage relative px-6 pt-6">
-          {end && (
-            <div className="board-3d transition-transform duration-500 group-hover:-translate-y-1">
-              <MiniBoard fen={end.fen} flipped={side === "b"} lastMove={end.last} />
-            </div>
-          )}
-          {o && (
-            <span
-              className="absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.08em] backdrop-blur"
-              style={{ background: `color-mix(in srgb, ${o.color} 22%, light-dark(rgb(255 255 255 / 0.85), rgb(0 0 0 / 0.5)))`, color: o.color }}
-            >
-              {o.label}
-            </span>
-          )}
-        </div>
-
-        <div className="relative flex flex-1 flex-col px-4 pb-4">
-          <p className="flex items-center gap-1.5 whitespace-nowrap text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
-            {side && <span className={`h-2.5 w-2.5 shrink-0 rounded-full border border-line-strong ${side === "w" ? "bg-[#f3efe4]" : "bg-[#1b1a17]"}`} />}
-            <span className="truncate">{[side === "w" ? "White" : side === "b" ? "Black" : null, game.speed, when(game.playedAt)].filter(Boolean).join(" · ")}</span>
-          </p>
-          <p className="mt-1.5 flex min-w-0 items-baseline gap-2">
-            <span className="truncate font-serif text-[21px] font-medium leading-tight">{opp.name}</span>
-            {opp.rating ? <span className="shrink-0 font-mono text-[12px] text-muted">{opp.rating}</span> : null}
-          </p>
-          {game.opening && <p className="mt-0.5 truncate text-[12.5px] text-muted">{game.opening}</p>}
-          <div className="mt-auto pt-3.5">
-            <button
-              onClick={() => onAnalyze(game)}
-              className="flex h-10 w-full items-center justify-between rounded-xl border border-line bg-surface-2 px-3.5 text-[13.5px] font-semibold transition-colors hover:border-[rgb(220_170_72/0.45)] hover:text-accent active:scale-[0.98]"
-            >
-              Review this game
-              <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-1" />
-            </button>
-          </div>
-        </div>
-      </SpotlightCard>
-    </motion.div>
+    <div className="flex items-center gap-4 border-b border-line px-4 py-3 last:border-b-0 hover:bg-surface">
+      <span className="w-14 shrink-0">
+        <Result outcome={outcome} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="flex items-baseline gap-2 text-[14px]">
+          <span className="truncate font-medium">{opp.name}</span>
+          {opp.rating ? <span className="shrink-0 font-mono text-[12px] text-faint">{opp.rating}</span> : null}
+        </p>
+        <p className="truncate text-[12.5px] text-faint">
+          {[side === "w" ? "White" : side === "b" ? "Black" : null, game.speed, game.opening].filter(Boolean).join(" · ")}
+        </p>
+      </div>
+      <span className="hidden shrink-0 text-[13px] text-faint sm:block">{when(game.playedAt)}</span>
+      <button onClick={() => onAnalyze(game)} className="btn btn-ghost h-8 shrink-0 px-3 text-[13px]">
+        Review
+      </button>
+    </div>
   );
 }
 
@@ -572,150 +473,64 @@ function DailyPuzzleCard() {
     return () => ctrl.abort();
   }, []);
   return (
-    <SpotlightCard href="/puzzles/daily" tilt className="group flex h-full flex-col p-6">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-[radial-gradient(60%_60%_at_50%_75%,rgb(241_205_118/0.14),transparent)]" />
-      <div className="relative flex items-start justify-between">
-        <FeatureIcon icon={CalendarStar} tone="gold" />
-        {puzzle && (
-          <span className="rounded-full bg-[rgb(241_205_118/0.12)] px-2.5 py-1 font-mono text-[12px] font-semibold text-gold shadow-[inset_0_0_0_1px_rgb(241_205_118/0.22)]">
-            Rated {puzzle.rating}
-          </span>
-        )}
+    <Link href="/puzzles/daily" className="group flex flex-col rounded-xl border border-line p-5 transition-colors hover:border-line-strong">
+      <div className="flex items-baseline justify-between">
+        <h3 className="text-[16px] font-semibold">Daily puzzle</h3>
+        {puzzle && <span className="font-mono text-[13px] text-muted">{puzzle.rating}</span>}
       </div>
-      <h3 className="relative mt-4 font-serif text-[24px] font-medium">Daily puzzle</h3>
-      <p className="relative mt-1 flex items-center gap-2 text-[14px] text-muted">
-        A fresh one every day, from Lichess.
-      </p>
-      <div className="board-3d-stage relative mt-3">
+      <p className="mt-1 text-[14px] text-muted">{puzzle ? `${puzzle.flipped ? "Black" : "White"} to move` : "A fresh one every day, from Lichess."}</p>
+      <div className="mt-4">
         {puzzle ? (
-          <div className="board-3d transition-transform duration-500 group-hover:-translate-y-1">
-            <MiniBoard fen={puzzle.fen} flipped={puzzle.flipped} lastMove={puzzle.last} />
-          </div>
+          <MiniBoard fen={puzzle.fen} flipped={puzzle.flipped} lastMove={puzzle.last} />
         ) : (
-          <div className="skeleton aspect-square rounded-[10px]" />
+          <div className="skeleton aspect-square rounded-md" />
         )}
       </div>
-      <span className="relative mt-auto flex items-center justify-between pt-3 text-[14px] font-semibold text-accent">
-        <span className="inline-flex items-center gap-1.5">
-          Solve it <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-1" />
-        </span>
-        {puzzle && (
-          <span className="flex items-center gap-1.5 text-[12px] font-medium text-muted">
-            <span className={`h-2.5 w-2.5 rounded-full border border-line-strong ${puzzle.flipped ? "bg-[#1b1a17]" : "bg-[#f3efe4]"}`} />
-            {puzzle.flipped ? "Black" : "White"} to move
-          </span>
-        )}
+      <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-medium">
+        Solve it <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
       </span>
-    </SpotlightCard>
+    </Link>
   );
 }
 
-/** The suggested bot, dressed like the Play page's opponent card: a banner in its colours. */
+/** The suggested bot: avatar, name, level and a one-line description. */
 function BotCard({ bot }: { bot: (typeof BOTS)[number] }) {
   const tier = Math.max(0, LEVELS.findIndex((l) => bot.rating <= l.max));
-  const strength = Math.max(1, Math.round(bot.rating / 300));
   return (
-    <SpotlightCard href={`/play?bot=${bot.id}`} tilt className="group flex h-full flex-col p-0">
-      <div className="relative h-28 shrink-0" style={{ background: `radial-gradient(130% 110% at 25% 0%, ${bot.colors[0]}, ${bot.colors[1]})` }}>
-        <div
-          className="absolute inset-0 opacity-[0.13]"
-          style={{ backgroundImage: "repeating-conic-gradient(#000 0 25%, transparent 0 50%)", backgroundSize: "24px 24px" }}
-        />
-        <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-[rgb(0_0_0/0.35)] to-transparent" />
-        <span className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white backdrop-blur">
-          <Robot size={13} /> Play a bot
-        </span>
-        <span className="absolute right-4 top-4 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 font-mono text-[12px] font-semibold text-gold backdrop-blur">
-          ≈{bot.rating}
-        </span>
-      </div>
-      <div className="flex flex-1 flex-col px-6 pb-6">
-        <BotAvatar bot={bot} size={80} className="-mt-10 ring-4 ring-[var(--surface)] transition-transform duration-300 group-hover:-translate-y-1" />
-        <p className="mt-3 text-[12px] font-semibold uppercase tracking-[0.1em] text-faint">A good match for you right now</p>
-        <h3 className="mt-1 font-serif text-[26px] font-medium leading-tight">{bot.name}</h3>
-        <p className="mt-1 text-[12.5px] font-semibold text-muted">{LEVELS[tier].name}</p>
-        <p className="mt-2 line-clamp-2 text-[14px] italic leading-relaxed text-muted">&ldquo;{bot.blurb}&rdquo;</p>
-        <div className="mt-4">
-          <p className="mb-1.5 flex justify-between text-[12px]">
-            <span className="font-semibold text-muted">Strength</span>
-            <span className="font-mono text-faint">{strength} / 10</span>
-          </p>
-          <div className="flex gap-[3px]" aria-hidden>
-            {Array.from({ length: 10 }, (_, k) => (
-              <span
-                key={k}
-                className="h-2 flex-1 rounded-full"
-                style={{ background: k < strength ? `linear-gradient(180deg, ${bot.colors[0]}, ${bot.colors[1]})` : "var(--surface-2)" }}
-              />
-            ))}
-          </div>
-        </div>
-        <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-semibold text-accent">
-          {/* "Dr. Okafor", not "Dr." */}
-          Challenge {/\.$/.test(bot.name.split(" ")[0]) ? bot.name : bot.name.split(" ")[0]} <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-1" />
-        </span>
-      </div>
-    </SpotlightCard>
-  );
-}
-
-function StatPill({ icon, label, value, hot = false }: { icon: React.ReactNode; label: string; value: number; hot?: boolean }) {
-  return (
-    <span className="glass inline-flex items-center gap-2.5 rounded-2xl py-1.5 pl-1.5 pr-3.5 text-[13px]">
-      <span className={`grid h-7 w-7 place-items-center rounded-[9px] ${hot ? "bg-[rgb(238_135_58/0.16)] text-[var(--l-mistake)]" : "bg-[rgb(241_205_118/0.12)] text-accent"}`}>{icon}</span>
-      <span className="text-muted">{label}</span>
-      <span className="font-mono font-semibold tabular-nums">{value}</span>
-    </span>
-  );
-}
-
-const SITES = {
-  Kibitz: { icon: PuzzlePiece, tone: "gold" },
-  "Chess.com": { icon: PawnIcon, tone: "green" },
-  Lichess: { icon: KnightGlyph, tone: "blue" },
-} as const;
-
-/** One rating: the site's tinted icon, the time control, the number, and a thin bar out of 3000. */
-function RatingRow({ site, label, rating, best = false }: { site: keyof typeof SITES; label: string; rating: number; best?: boolean }) {
-  const { icon: Icon, tone } = SITES[site];
-  const [light, dark] = TONES[tone];
-  return (
-    <div className="relative overflow-hidden rounded-2xl bg-surface-2 py-2.5 pl-2.5 pr-4 shadow-[inset_0_1px_0_var(--highlight)]">
-      <div className="flex items-center gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ color: ink(light, dark), background: `color-mix(in srgb, ${dark} 22%, var(--surface-3))` }}>
-          <Icon size={19} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11.5px] text-faint">{site}</p>
-          <p className="flex items-center gap-1.5 text-[14px] font-semibold">
-            {label}
-            {best && (
-              <span className="inline-flex items-center gap-0.5 rounded-full bg-[rgb(241_205_118/0.14)] px-1.5 py-px text-[10px] font-bold uppercase tracking-[0.06em] text-gold">
-                <Crown size={10} /> Best
-              </span>
-            )}
+    <Link href={`/play?bot=${bot.id}`} className="group flex flex-col rounded-xl border border-line p-5 transition-colors hover:border-line-strong">
+      <h3 className="text-[16px] font-semibold">A good match for you</h3>
+      <p className="mt-1 text-[14px] text-muted">Based on your ratings.</p>
+      <div className="mt-5 flex items-center gap-3.5">
+        <BotAvatar bot={bot} size={56} />
+        <div className="min-w-0">
+          <p className="text-[17px] font-semibold">{bot.name}</p>
+          <p className="text-[13px] text-faint">
+            {LEVELS[tier].name} · <span className="font-mono">{bot.rating}</span>
           </p>
         </div>
-        <p className="font-serif text-[26px] font-medium leading-none tabular-nums" style={{ color: site === "Kibitz" ? "var(--gold)" : undefined }}>
-          {rating}
-        </p>
       </div>
-      <span aria-hidden className="absolute inset-x-0 bottom-0 h-[2px] bg-line">
-        <span className="block h-full rounded-r-full" style={{ width: `${Math.min(100, (rating / 3000) * 100)}%`, background: `linear-gradient(90deg, ${dark}, ${light})` }} />
+      <p className="mt-4 line-clamp-3 text-[14px] leading-relaxed text-muted">{bot.blurb}</p>
+      <span className="mt-auto inline-flex items-center gap-1.5 pt-5 text-[14px] font-medium">
+        {/* "Dr. Okafor", not "Dr." */}
+        Play {/\.$/.test(bot.name.split(" ")[0]) ? bot.name : bot.name.split(" ")[0]}{" "}
+        <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
       </span>
-    </div>
+    </Link>
   );
 }
 
-function MiniStat({ icon, label, value }: { icon: React.ReactNode; label: string; value: number }) {
+/** One rating row: site and time control on the left, the number on the right. */
+function RatingRow({ site, label, rating, best = false }: { site: string; label: string; rating: number; best?: boolean }) {
   return (
-    <div className="rounded-2xl border border-line px-3 py-2.5">
-      <p className="flex items-center gap-1.5 font-mono text-[19px] font-semibold tabular-nums">
-        <span className="text-gold">{icon}</span>
-        {value}
-      </p>
-      <p className="mt-0.5 truncate text-[10.5px] font-semibold uppercase tracking-[0.08em] text-faint">{label}</p>
-    </div>
+    <li className="flex items-center justify-between gap-3 px-5 py-3">
+      <div className="min-w-0">
+        <p className="text-[14px] font-medium">
+          {label}
+          {best && <span className="ml-2 text-[12px] font-normal text-gold">best</span>}
+        </p>
+        <p className="text-[12.5px] text-faint">{site}</p>
+      </div>
+      <p className="font-mono text-[20px] font-medium tabular-nums tracking-tight">{rating}</p>
+    </li>
   );
 }
-

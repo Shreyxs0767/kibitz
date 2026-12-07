@@ -20,17 +20,14 @@ export function Glossary() {
   return (
     <div className="mx-auto w-full max-w-[960px] space-y-6 pb-10">
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Glossary</p>
-        <h1 className="mt-2 font-serif text-[42px] font-medium leading-[1.04] tracking-tight md:text-[52px]">
-          Chess words, <em className="text-gold">explained</em>.
-        </h1>
-        <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-muted">
+        <h1 className="text-[32px] font-semibold tracking-[-0.03em]">Glossary</h1>
+        <p className="mt-1 max-w-[56ch] text-[15px] leading-relaxed text-muted">
           {GLOSSARY.length} terms in plain English. Tap Practise to train any tactic with real puzzles.
         </p>
       </motion.div>
 
       <div className="sticky top-2 z-10 space-y-3">
-        <label className="glass flex h-12 items-center gap-2.5 rounded-2xl px-4">
+        <label className="glass flex h-12 items-center gap-2.5 rounded-xl px-4">
           <MagnifyingGlass size={18} className="shrink-0 text-faint" />
           <input
             value={query}
@@ -51,12 +48,12 @@ export function Glossary() {
 
       {letters.map((l) => (
         <section key={l} id={`letter-${l}`} className="scroll-mt-32">
-          <h2 className="mb-3 font-serif text-[28px] font-medium text-gold">{l}</h2>
+          <h2 className="mb-3 text-[22px] font-semibold tracking-[-0.02em]">{l}</h2>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             {shown
               .filter((t) => t.term[0].toUpperCase() === l)
               .map((t) => (
-                <article key={t.term} className="glass flex flex-col rounded-2xl p-5">
+                <article key={t.term} className="glass flex flex-col rounded-xl p-5">
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="text-[17px] font-semibold tracking-tight">{t.term}</h3>
                     {voice.supported && (
@@ -72,7 +69,7 @@ export function Glossary() {
                   </div>
                   <p className="mt-1.5 text-[14px] leading-relaxed text-muted">{t.text}</p>
                   {t.theme && (
-                    <Link href={`/puzzles/${t.theme}`} className="mt-3 inline-flex items-center gap-1.5 self-start text-[13px] font-semibold text-gold">
+                    <Link href={`/puzzles/${t.theme}`} className="mt-3 inline-flex items-center gap-1.5 self-start text-[13px] font-medium underline-offset-4 hover:underline">
                       Practise <ArrowRight size={14} />
                     </Link>
                   )}
@@ -83,7 +80,7 @@ export function Glossary() {
       ))}
 
       {shown.length === 0 && (
-        <p className="rounded-2xl bg-surface-2 px-5 py-10 text-center text-[14px] text-muted">
+        <p className="rounded-xl bg-surface-2 px-5 py-10 text-center text-[14px] text-muted">
           Nothing matches &ldquo;{query}&rdquo;. Try a shorter word.
         </p>
       )}

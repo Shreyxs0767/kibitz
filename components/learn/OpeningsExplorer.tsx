@@ -63,7 +63,7 @@ export function OpeningsExplorer() {
     <div className="w-full space-y-5 pb-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Openings explorer</p>
+          <p className="text-[12px] font-medium text-gold">Openings explorer</p>
           <AnimatePresence mode="wait" initial={false}>
             <motion.h1
               key={name?.name ?? "start"}
@@ -71,7 +71,7 @@ export function OpeningsExplorer() {
               animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
               exit={{ opacity: 0, y: -6, filter: "blur(4px)" }}
               transition={{ duration: 0.3, ease: [0.23, 1, 0.32, 1] }}
-              className="mt-1.5 font-serif text-[32px] font-medium leading-tight tracking-tight md:text-[40px]"
+              className="mt-1.5 text-[22px] font-semibold tracking-[-0.02em] leading-tight tracking-tight md:text-[40px]"
             >
               {name ? (
                 <>
@@ -100,7 +100,7 @@ export function OpeningsExplorer() {
         <section className="mx-auto w-full md:max-w-[max(360px,calc(100dvh-14rem))]">
           <div className="board-3d-stage">
             <div
-              className={`${tilt ? "board-3d" : "board-flat"} rounded-[14px] p-[5px] shadow-[0_1px_0_var(--highlight)_inset,0_30px_60px_-24px_rgb(0_0_0/0.75)]`}
+              className={`${tilt ? "board-3d" : "board-flat"} rounded-[14px] p-[5px]`}
               style={{ background: "var(--board-frame)" }}
             >
               <Board
@@ -133,16 +133,16 @@ export function OpeningsExplorer() {
         </section>
 
         <aside className="space-y-4">
-          <div className="rounded-[26px] border border-line bg-surface p-4 shadow-[var(--shadow)]">
+          <div className="rounded-xl border border-line bg-surface p-4">
             <div className="flex items-baseline justify-between px-1">
               <h2 className="flex items-center gap-1.5 text-[15px] font-semibold">
-                <BookOpen size={17} className="text-gold" /> Master moves
+                <BookOpen size={17} className="text-muted" /> Master moves
               </h2>
               <span className="text-[12.5px] text-faint">{result ? `${games.toLocaleString()} games` : " "}</span>
             </div>
             {result && games > 0 && <Wdl {...result} className="mt-3 h-2.5" />}
 
-            <div className="mt-3 grid grid-cols-[3.5rem_3.5rem_3rem_minmax(0,1fr)] gap-x-2 px-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">
+            <div className="mt-3 grid grid-cols-[3.5rem_3.5rem_3rem_minmax(0,1fr)] gap-x-2 px-2 text-[11px] font-medium text-faint">
               <span>Move</span>
               <span className="text-right">Games</span>
               <span className="text-right">Avg</span>
@@ -176,9 +176,9 @@ export function OpeningsExplorer() {
           </div>
 
           {result && result.topGames.length > 0 && (
-            <div className="rounded-[26px] border border-line bg-surface p-4 shadow-[var(--shadow)]">
+            <div className="rounded-xl border border-line bg-surface p-4">
               <h2 className="flex items-center gap-1.5 px-1 text-[15px] font-semibold">
-                <Trophy size={17} className="text-gold" /> Top games
+                <Trophy size={17} className="text-muted" /> Top games
               </h2>
               <p className="px-1 text-[12.5px] text-faint">Tap one to review it move by move.</p>
               <div className="mt-2 space-y-0.5">

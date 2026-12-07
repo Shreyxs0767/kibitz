@@ -23,7 +23,7 @@ export function GameConfirm({ facts, onAnalyze, onBack }: { facts: GameFacts; on
   return (
     <div className="rise-in space-y-4" aria-live="polite">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-serif text-[22px] font-medium leading-tight">Game detected</p>
+        <p className="text-[17px] font-semibold leading-tight">Game detected</p>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[color-mix(in_srgb,var(--l-best)_14%,transparent)] px-2.5 py-1 text-[12.5px] font-semibold text-[var(--l-best)]">
           <CheckCircle size={15} /> Valid PGN
         </span>
@@ -41,15 +41,15 @@ export function GameConfirm({ facts, onAnalyze, onBack }: { facts: GameFacts; on
 
       <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {stats.map(([k, v]) => (
-          <div key={k} className="rounded-2xl bg-surface-2 px-3 py-2.5">
-            <dt className="text-[11.5px] font-semibold uppercase tracking-[0.06em] text-faint">{k}</dt>
+          <div key={k} className="rounded-xl bg-surface-2 px-3 py-2.5">
+            <dt className="text-[11.5px] font-medium text-faint">{k}</dt>
             <dd className="mt-0.5 truncate font-mono text-[15px] font-semibold">{v}</dd>
           </div>
         ))}
       </dl>
 
       <div className="flex flex-wrap gap-2">
-        <button type="button" onClick={() => onAnalyze(me)} className="btn btn-gold h-12 flex-1 px-5 text-[15px]" autoFocus>
+        <button type="button" onClick={() => onAnalyze(me)} className="btn btn-primary h-12 flex-1 px-5 text-[15px]" autoFocus>
           Analyze this game <ArrowRight size={17} />
         </button>
         <button type="button" onClick={onBack} className="btn btn-ghost h-12 px-4 text-[14px]">
@@ -66,7 +66,7 @@ function Player({ name, elo, side, me, onPick }: { name: string; elo?: string; s
       type="button"
       onClick={onPick}
       aria-pressed={me}
-      className={`pressable flex min-w-0 items-center gap-2.5 rounded-2xl p-2.5 text-left transition-colors duration-150 ${me ? "bg-accent-soft ring-1 ring-accent" : "bg-surface-2 hover:bg-surface-3"}`}
+      className={`pressable flex min-w-0 items-center gap-2.5 rounded-xl p-2.5 text-left transition-colors duration-150 ${me ? "bg-accent-soft ring-1 ring-accent" : "bg-surface-2 hover:bg-surface-3"}`}
     >
       <span
         aria-hidden

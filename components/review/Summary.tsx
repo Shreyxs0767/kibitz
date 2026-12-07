@@ -28,18 +28,12 @@ export function Summary({ review }: { review: Review }) {
       <div className="grid grid-cols-2 gap-2">
         {COLORS.map((c, i) => {
           const p = review.players[c];
-          const tone = accuracyTone(p.accuracy);
           return (
             <div
               key={c}
-              className="rise-in relative flex min-w-0 flex-col items-center overflow-hidden rounded-2xl border border-line bg-surface-2 px-2.5 pb-3 pt-3 shadow-[inset_0_1px_0_var(--highlight)]"
+              className="rise-in relative flex min-w-0 flex-col items-center overflow-hidden rounded-xl border border-line px-2.5 pb-3 pt-3"
               style={{ animationDelay: `${i * 70}ms` }}
             >
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-x-0 top-0 h-24"
-                style={{ background: `radial-gradient(70% 90% at 50% 0%, color-mix(in srgb, ${tone} 18%, transparent), transparent)` }}
-              />
               <div className="relative flex w-full min-w-0 items-center justify-center gap-1.5">
                 <Avatar name={p.name} color={c} size={20} />
                 <span className="truncate text-[13px] font-semibold">{p.name}</span>
@@ -47,10 +41,10 @@ export function Summary({ review }: { review: Review }) {
               <div className="relative mt-2">
                 <AccuracyRing value={p.accuracy} size={84} />
               </div>
-              <p className="relative mt-0.5 text-[10.5px] font-semibold uppercase tracking-[0.1em] text-faint">Accuracy</p>
+              <p className="relative mt-0.5 text-[10.5px] font-medium text-faint">Accuracy</p>
               <div className="relative mt-2.5 w-full border-t border-line pt-2 text-center">
-                <p className="whitespace-nowrap text-[10.5px] font-semibold uppercase tracking-[0.1em] text-faint">Played like</p>
-                <p className="font-serif text-[22px] font-medium leading-tight tabular-nums text-gold">{p.estimatedRating ?? "—"}</p>
+                <p className="whitespace-nowrap text-[10.5px] font-medium text-faint">Played like</p>
+                <p className="text-[17px] font-semibold leading-tight tabular-nums text-gold">{p.estimatedRating ?? "—"}</p>
               </div>
             </div>
           );
@@ -121,7 +115,7 @@ function Section({ title, delay, review, children }: { title: string; delay: num
   return (
     <div className="rise-in rounded-2xl border border-line bg-surface-2 p-1.5 shadow-[inset_0_1px_0_var(--highlight)]" style={{ animationDelay: `${delay}ms` }}>
       <div className="grid grid-cols-[minmax(0,1fr)_2.75rem_2.75rem] items-center gap-1.5 px-2 pb-1 pt-1.5">
-        <span className="text-[10.5px] font-semibold uppercase tracking-[0.1em] text-faint">{title}</span>
+        <span className="text-[10.5px] font-medium text-faint">{title}</span>
         {COLORS.map((c) => (
           <span key={c} className="grid place-items-center" title={review.players[c].name}>
             <Avatar name={review.players[c].name} color={c} size={18} />

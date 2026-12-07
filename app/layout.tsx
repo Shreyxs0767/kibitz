@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Script from "next/script";
-import { Backdrop } from "@/components/Backdrop";
 import { SITE_URL } from "@/lib/site";
 import "./globals.css";
 
@@ -55,7 +54,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Script>
       </head>
       <body className="relative isolate flex min-h-full flex-col">
-        <Backdrop />
         {children}
       </body>
     </html>

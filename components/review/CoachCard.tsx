@@ -61,9 +61,9 @@ export function CoachCard({
         )}
       </div>
       <div
-        className="relative min-w-0 flex-1 rounded-[20px] px-4 py-3.5 shadow-[inset_0_1px_0_var(--highlight),0_16px_32px_-20px_rgb(0_0_0/0.8)]"
+        className="relative min-w-0 flex-1 rounded-xl px-4 py-3.5"
         style={{
-          background: `radial-gradient(90% 70% at 100% 0%, color-mix(in srgb, ${tint} 16%, transparent), transparent), color-mix(in srgb, ${tint} 9%, var(--surface-2))`,
+          background: `color-mix(in srgb, ${tint} 7%, var(--surface))`,
           border: `1px solid color-mix(in srgb, ${tint} 28%, transparent)`,
           transition: "background-color 200ms ease, border-color 200ms ease",
         }}
@@ -88,7 +88,7 @@ export function CoachCard({
 function Overview({ summary, compact }: { summary: string; compact: boolean }) {
   return (
     <div>
-      <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-accent">Game review</p>
+      <p className="text-[12px] font-medium text-accent">Game review</p>
       <p className={`mt-1 leading-relaxed text-text ${compact ? "text-[14px]" : "text-[15px]"}`}>{summary}</p>
     </div>
   );
@@ -128,7 +128,7 @@ function WhyBox({ move, compact, line, onLine }: { move: ReviewMove; compact: bo
   const idea = move.bestUci ? bestMoveIdea(move.fenBefore, move.bestUci, move.bestLine) : null;
   return (
     <div className={`mt-3 rounded-xl bg-surface-2/70 p-3 ${compact ? "text-[12.5px]" : "text-[13px]"}`}>
-      <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Why it&rsquo;s {move.label === "inaccuracy" ? "an" : "a"} {LABEL_NAMES[move.label].toLowerCase()}</p>
+      <p className="text-[11px] font-medium text-faint">Why it&rsquo;s {move.label === "inaccuracy" ? "an" : "a"} {LABEL_NAMES[move.label].toLowerCase()}</p>
       {move.bestSan && (
         <div className="mt-2 grid grid-cols-2 gap-2">
           <div className="rounded-lg bg-surface-3/60 px-2.5 py-2">
@@ -229,7 +229,7 @@ function MoveComment({ move, compact, line, onLine }: { move: ReviewMove; compac
         </div>
         {move.evalAfter && (
           <span
-            className="rounded-xl px-2 py-1 font-mono text-[12px] font-semibold tabular-nums shadow-[0_4px_10px_-4px_rgb(0_0_0/0.5)]"
+            className="rounded-xl px-2 py-1 font-mono text-[12px] font-semibold tabular-nums"
             style={
               (move.evalAfter.type === "mate" ? move.evalAfter.value > 0 : move.evalAfter.value >= 0)
                 ? { background: "var(--eval-white)", color: "#22262c" }
@@ -249,7 +249,7 @@ function MoveComment({ move, compact, line, onLine }: { move: ReviewMove; compac
       {lesson && (
         <p className={`mt-3 flex gap-2.5 rounded-xl border-l-2 border-gold bg-[#f1cd76]/[0.07] py-2.5 pl-3 pr-3 leading-relaxed text-text/90 ${compact ? "text-[13px]" : "text-[13.5px]"}`}>
           <span className="grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-[#f1cd76]/[0.16]">
-            <Lightbulb size={14} className="text-gold" />
+            <Lightbulb size={14} className="text-muted" />
           </span>
           <span>
             <span className="font-semibold text-gold">Lesson. </span>

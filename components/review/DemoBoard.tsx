@@ -31,7 +31,7 @@ const subscribeReduced = (cb: () => void) => {
 const getReduced = () => window.matchMedia(REDUCED).matches;
 
 /** A small board that plays through a famous game on a loop, with labels popping in. */
-export function DemoBoard() {
+export function DemoBoard({ bare = false }: { bare?: boolean } = {}) {
   const game = useMemo(() => parsePgn(OPERA_GAME), []);
   const frames = useMemo(() => trackPieces(game.startFen, game.moves.map((m) => m.uci)), [game]);
   const [tick, setTick] = useState(0);
@@ -51,20 +51,17 @@ export function DemoBoard() {
 
   return (
     <div className="relative">
-      <div
-        className="rounded-[18px] p-[6px] shadow-[0_1px_0_var(--highlight)_inset,0_40px_80px_-30px_rgb(0_0_0/0.8)]"
-        style={{ background: "var(--board-frame)" }}
-      >
+      <div className={bare ? "overflow-hidden rounded-lg" : "rounded-[14px] p-[5px]"} style={bare ? undefined : { background: "var(--board-frame)" }}>
         <Board
           pieces={frames[ply]}
           lastMove={move ? { from: move.from, to: move.to } : null}
           badge={label && move ? { square: move.to, label, key: String(ply) } : null}
         />
       </div>
-      {/* Kibby's caption floats over the corner */}
-      <div className="absolute -bottom-6 -left-4 flex items-end gap-2 sm:-left-8">
+      {/* Kibby's caption floats over the corner (not in the bare product view) */}
+      <div className={bare ? "hidden" : "absolute -bottom-6 -left-4 flex items-end gap-2 sm:-left-8"}>
         <Coach mood={moodFor(label)} size={52} />
-        <div className="mb-2 rounded-2xl rounded-bl-md border border-line bg-glass px-3 py-2 shadow-xl backdrop-blur-xl">
+        <div className="mb-2 rounded-2xl rounded-bl-md border border-line bg-surface px-3 py-2">
           {label && move ? (
             <p key={ply} className="flex animate-[coach-in_160ms_var(--ease-out)] items-center gap-2 text-[13px] font-semibold">
               <LabelBadge label={label} size={18} />

@@ -103,14 +103,13 @@ function Setup({
   return (
     <div className="grid w-full items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-8">
       <div className="min-w-0">
-        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Play</p>
-        <h1 className="mt-2 font-serif text-[40px] font-medium leading-[1.05] tracking-tight md:text-[48px]">Pick your opponent.</h1>
-        <p className="mt-3 max-w-[52ch] text-[15px] leading-relaxed text-muted">
+        <h1 className="text-[32px] font-semibold tracking-[-0.03em]">Play</h1>
+        <p className="mt-1 max-w-[52ch] text-[15px] leading-relaxed text-muted">
           Seventeen bots, from someone who just learned the rules to full engine strength, or pass the device to a friend. Every game opens in a free review.
         </p>
 
         <LayoutGroup>
-          <div className="mt-6 inline-flex rounded-2xl border border-line bg-surface-2 p-1" role="tablist">
+          <div className="mt-6 inline-flex rounded-lg border border-line p-0.5" role="tablist">
             {(
               [
                 { id: "bot", label: "Computer", icon: <Robot size={17} /> },
@@ -122,10 +121,10 @@ function Setup({
                 role="tab"
                 aria-selected={mode === m.id}
                 onClick={() => (play("click"), setMode(m.id))}
-                className={`relative inline-flex items-center gap-2 rounded-xl px-4 py-2 text-[14px] font-semibold ${mode === m.id ? "text-text" : "text-muted hover:text-text"}`}
+                className={`relative inline-flex items-center gap-2 rounded-md px-3.5 py-1.5 text-[14px] font-medium ${mode === m.id ? "text-text" : "text-muted hover:text-text"}`}
               >
                 {mode === m.id && (
-                  <motion.span layoutId="play-mode" className="absolute inset-0 rounded-xl bg-surface-3 shadow-[inset_0_1px_0_var(--highlight)]" transition={{ type: "spring", duration: 0.35, bounce: 0.15 }} />
+                  <motion.span layoutId="play-mode" className="absolute inset-0 rounded-md bg-surface-3" transition={{ type: "spring", duration: 0.35, bounce: 0.15 }} />
                 )}
                 <span className="relative grid place-items-center">{m.icon}</span>
                 <span className="relative">{m.label}</span>
@@ -144,11 +143,11 @@ function Setup({
                   {/* Tier header: who it's for, and how hard, in plain words */}
                   <div className="mb-3 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
                     <div>
-                      <h2 className="flex items-center gap-2.5 font-serif text-[24px] font-medium leading-none">
+                      <h2 className="flex items-center gap-2.5 text-[22px] font-semibold tracking-[-0.02em] leading-none">
                         {level.name}
                         <span className="flex gap-1" aria-label={`Difficulty ${li + 1} of ${LEVELS.length}`}>
                           {LEVELS.map((_, k) => (
-                            <span key={k} className={`h-2 w-2 rounded-full ${k <= li ? "bg-accent shadow-[0_0_6px_var(--accent)]" : "bg-surface-3"}`} />
+                            <span key={k} className={`h-2 w-2 rounded-full ${k <= li ? "bg-text" : "bg-surface-3"}`} />
                           ))}
                         </span>
                       </h2>
@@ -170,41 +169,28 @@ function Setup({
                           initial={{ opacity: 0, y: 12 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: li * 0.06 + i * 0.03, duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-                          whileHover={{ y: -3 }}
                           whileTap={{ scale: 0.98 }}
-                          className={`group relative flex items-start gap-3.5 overflow-hidden rounded-[22px] border p-3.5 text-left transition-colors ${
-                            on ? "border-[rgb(220_170_72/0.6)]" : "border-line hover:border-line-strong"
+                          className={`group relative flex items-start gap-3.5 overflow-hidden rounded-xl border p-3.5 text-left transition-colors ${
+                            on ? "border-text bg-surface" : "border-line hover:border-line-strong"
                           }`}
-                          style={{
-                            // Each card is tinted with its bot's own colour
-                            background: `linear-gradient(110deg, color-mix(in srgb, ${b.colors[1]} ${on ? 26 : 14}%, transparent), transparent 70%), var(--surface)`,
-                          }}
                         >
-                          {on && (
-                            <motion.span
-                              layoutId="bot-glow"
-                              className="pointer-events-none absolute inset-0 rounded-[22px] shadow-[inset_0_0_0_1px_rgb(241_205_118/0.5),0_18px_40px_-18px_rgb(220_170_72/0.6)]"
-                              transition={{ type: "spring", duration: 0.4, bounce: 0.15 }}
-                            />
-                          )}
                           <BotAvatar
                             bot={b}
-                            size={64}
-                            className="transition-transform duration-300 ease-[cubic-bezier(0.23,1,0.32,1)] group-hover:-translate-y-0.5 group-hover:rotate-[-4deg] group-hover:scale-105"
+                            size={56}
                           />
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-2">
                               <span className="truncate text-[15px] font-semibold">{b.name}</span>
-                              <span className="shrink-0 rounded-full bg-[rgb(0_0_0/0.25)] px-2 py-0.5 font-mono text-[11.5px] tabular-nums text-gold">{b.rating}</span>
-                              {on && <Check size={15} className="ml-auto shrink-0 text-accent" />}
+                              <span className="shrink-0 font-mono text-[12px] tabular-nums text-faint">{b.rating}</span>
+                              {on && <Check size={15} className="ml-auto shrink-0" />}
                             </span>
                             <span className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-muted">{b.blurb}</span>
                             {/* Strength, out of full engine strength */}
                             <span className="mt-2.5 flex items-center gap-2">
-                              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-[rgb(0_0_0/0.3)]">
+                              <span className="h-1 flex-1 overflow-hidden rounded-full bg-surface-3">
                                 <span
                                   className="block h-full rounded-full"
-                                  style={{ width: `${Math.max(6, (b.rating / 3000) * 100)}%`, background: `linear-gradient(90deg, ${b.colors[0]}, ${b.colors[1]})` }}
+                                  style={{ width: `${Math.max(6, (b.rating / 3000) * 100)}%`, background: "var(--muted)" }}
                                 />
                               </span>
                               {score && (
@@ -228,16 +214,15 @@ function Setup({
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-            className="glass @container relative mt-6 overflow-hidden rounded-[28px] p-6 md:p-8"
+            className="glass @container relative mt-6 overflow-hidden rounded-xl p-6 md:p-8"
           >
-            <div className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.16),transparent_70%)]" />
             {/* Side by side only when the panel itself is wide enough */}
             <div className="relative grid items-center gap-8 @2xl:grid-cols-[minmax(0,1fr)_minmax(240px,320px)]">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-3 py-1 text-[12px] font-semibold text-muted">
                   Same device · No account needed
                 </span>
-                <h2 className="mt-4 font-serif text-[32px] font-medium leading-[1.05] tracking-tight">Two players, one board.</h2>
+                <h2 className="mt-4 text-[22px] font-semibold tracking-[-0.02em] leading-[1.05]">Two players, one board.</h2>
                 <p className="mt-2 max-w-[46ch] text-[14.5px] leading-relaxed text-muted">
                   Sitting with a friend and no chess set? Play right here, then let Kibby show you both who really played better.
                 </p>
@@ -255,11 +240,7 @@ function Setup({
                       className="flex items-start gap-3"
                     >
                       <span
-                        className="grid h-8 w-8 shrink-0 place-items-center rounded-[10px] font-mono text-[14px] font-bold text-[#1b1406]"
-                        style={{
-                          background: "linear-gradient(155deg, #ffe5a3, #c98d22 80%)",
-                          boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.5), 0 8px 16px -8px #c98d22",
-                        }}
+                        className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-line-strong font-mono text-[13px] text-muted"
                       >
                         {i + 1}
                       </span>
@@ -275,8 +256,8 @@ function Setup({
               {/* The board at an angle, with a name at each end */}
               <div className="mx-auto w-full max-w-[320px]">
                 <Seat color="b" name={players.b || "Player 2"} />
-                <div className="board-3d-stage my-2">
-                  <div className="board-3d rounded-[14px] p-[5px] shadow-[0_30px_60px_-24px_rgb(0_0_0/0.75)]" style={{ background: "var(--board-frame)" }}>
+                <div className="my-2">
+                  <div className="rounded-[10px] p-[4px]" style={{ background: "var(--board-frame)" }}>
                     <MiniBoard fen={START_FEN} />
                   </div>
                 </div>
@@ -288,7 +269,7 @@ function Setup({
       </div>
 
       {/* Selected opponent */}
-      <aside className="glass sticky top-6 overflow-hidden rounded-[28px]">
+      <aside className="glass sticky top-6 overflow-hidden rounded-xl">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={mode === "bot" ? bot.id : "pass"}
@@ -300,27 +281,22 @@ function Setup({
             {mode === "bot" ? (
               <>
                 {/* A banner in the bot's own colours, with a faint chessboard in it */}
-                <div className="relative h-32" style={{ background: `radial-gradient(130% 110% at 25% 0%, ${bot.colors[0]}, ${bot.colors[1]})` }}>
-                  <div
-                    className="absolute inset-0 opacity-[0.13]"
-                    style={{ backgroundImage: "repeating-conic-gradient(#000 0 25%, transparent 0 50%)", backgroundSize: "26px 26px" }}
-                  />
-                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[rgb(0_0_0/0.35)] to-transparent" />
-                  <span className="absolute left-4 top-4 flex items-center gap-1.5 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white backdrop-blur">
+                <div className="relative h-24 border-b border-line bg-surface-2">
+                  <span className="absolute left-4 top-4 flex items-center gap-1.5 text-[12px] text-muted">
                     {LEVELS[tier].name}
                     <span className="flex gap-0.5">
                       {LEVELS.map((_, k) => (
-                        <span key={k} className={`h-1.5 w-1.5 rounded-full ${k <= tier ? "bg-white" : "bg-white/30"}`} />
+                        <span key={k} className={`h-1.5 w-1.5 rounded-full ${k <= tier ? "bg-text" : "bg-line-strong"}`} />
                       ))}
                     </span>
                   </span>
-                  <span className="absolute right-4 top-4 rounded-full bg-[rgb(0_0_0/0.35)] px-2.5 py-1 font-mono text-[12px] font-semibold text-gold backdrop-blur">
+                  <span className="absolute right-4 top-4 font-mono text-[13px] text-muted">
                     {bot.rating}
                   </span>
                 </div>
-                <div className="relative -mt-12 flex flex-col items-center px-6 text-center">
-                  <BotAvatar bot={bot} size={96} className="ring-4 ring-[var(--surface)]" />
-                  <h2 className="mt-3 font-serif text-[30px] font-medium leading-none">{bot.name}</h2>
+                <div className="relative -mt-10 flex flex-col items-center px-6 text-center">
+                  <BotAvatar bot={bot} size={80} className="ring-4 ring-[var(--surface)]" />
+                  <h2 className="mt-3 text-[22px] font-semibold tracking-[-0.02em] leading-none">{bot.name}</h2>
                   <p className="mt-2.5 max-w-[32ch] text-[14px] leading-relaxed text-muted">&ldquo;{bot.blurb}&rdquo;</p>
                   {/* Strength as ten segments: easier to read than a number */}
                   <div className="mt-4 w-full">
@@ -336,7 +312,7 @@ function Setup({
                           animate={{ opacity: 1, scaleY: 1 }}
                           transition={{ delay: k * 0.03, duration: 0.3 }}
                           className="h-2 rounded-full"
-                          style={{ background: k < strength ? `linear-gradient(90deg, ${bot.colors[0]}, ${bot.colors[1]})` : "var(--surface-3)" }}
+                          style={{ background: k < strength ? "var(--text)" : "var(--surface-3)" }}
                         />
                       ))}
                     </div>
@@ -346,16 +322,11 @@ function Setup({
             ) : (
               <div className="flex flex-col items-center px-6 pt-6 text-center">
                 <div
-                  className="relative grid h-24 w-24 place-items-center overflow-hidden rounded-[28px]"
-                  style={{
-                    background: "linear-gradient(155deg, #ffe5a3, #c98d22 78%)",
-                    boxShadow: "inset 0 1px 0 rgb(255 255 255 / 0.55), inset 0 -6px 12px rgb(0 0 0 / 0.18), 0 18px 36px -14px #c98d22",
-                  }}
+                  className="grid h-20 w-20 place-items-center rounded-xl border border-line bg-surface-2 text-text"
                 >
-                  <span className="absolute inset-x-[8%] top-[5%] h-[45%] rounded-[22px] bg-gradient-to-b from-white/45 to-white/0" />
-                  <PawnPairIcon size={62} className="relative drop-shadow-[0_3px_3px_rgb(0_0_0/0.3)]" />
+                  <PawnPairIcon size={48} />
                 </div>
-                <h2 className="mt-4 font-serif text-[30px] font-medium leading-none">Pass &amp; play</h2>
+                <h2 className="mt-4 text-[22px] font-semibold tracking-[-0.02em] leading-none">Pass &amp; play</h2>
                 <p className="mt-3 max-w-[32ch] text-[14px] leading-relaxed text-muted">Add your names so the review knows who&apos;s who. Optional.</p>
               </div>
             )}
@@ -365,7 +336,7 @@ function Setup({
         <div className="px-6 pb-6">
           {mode === "bot" && (
             <div className="mt-6">
-              <p className="mb-2 text-[12px] font-semibold uppercase tracking-[0.08em] text-faint">Your colour</p>
+              <p className="mb-2 text-[12px] font-medium text-faint">Your colour</p>
               <LayoutGroup id="side">
                 <div className="grid grid-cols-3 rounded-2xl border border-line bg-surface-2 p-1" role="radiogroup" aria-label="Your colour">
                   {(
@@ -385,7 +356,7 @@ function Setup({
                       {side === o.id && (
                         <motion.span
                           layoutId="side-pill"
-                          className="absolute inset-0 rounded-xl border border-[rgb(220_170_72/0.5)] bg-surface-3 shadow-[inset_0_1px_0_var(--highlight)]"
+                          className="absolute inset-0 rounded-md bg-surface-3"
                           transition={{ type: "spring", duration: 0.35, bounce: 0.15 }}
                         />
                       )}
@@ -415,7 +386,7 @@ function Setup({
             </div>
           )}
 
-          <button onClick={onStart} className="btn btn-gold mt-6 h-13 w-full py-3.5 text-[16px]">
+          <button onClick={onStart} className="btn btn-primary mt-6 h-13 w-full py-3.5 text-[16px]">
             {mode === "bot" ? `Play ${bot.name.split(" ").at(-1)}` : "Start the game"} <ArrowRight size={18} />
           </button>
 
@@ -671,7 +642,7 @@ function Game({
         {strip(top)}
         <div className="board-3d-stage my-1.5">
           <div
-            className={`${tilt ? "board-3d" : "board-flat"} rounded-[14px] p-[5px] shadow-[0_1px_0_var(--highlight)_inset,0_30px_60px_-24px_rgb(0_0_0/0.75)]`}
+            className={`${tilt ? "board-3d" : "board-flat"} rounded-[10px] p-[4px]`}
             style={{ background: "var(--board-frame)" }}
           >
             <Board
@@ -698,18 +669,18 @@ function Game({
                 initial={{ opacity: 0, y: 18, scale: 0.96 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ type: "spring", duration: 0.5, bounce: 0.2, delay: 0.55 }}
-                className="glass w-full max-w-[340px] rounded-[28px] p-6 text-center"
+                className="glass w-full max-w-[340px] rounded-xl p-6 text-center"
                 role="dialog"
                 aria-labelledby="result-title"
               >
                 {vsBot && <BotAvatar bot={bot} size={64} className="mx-auto" />}
-                <h2 id="result-title" className="mt-4 font-serif text-[34px] font-medium leading-none">
+                <h2 id="result-title" className="mt-4 text-[22px] font-semibold tracking-[-0.02em] leading-none">
                   {headline}
                 </h2>
                 <p className="mt-2 text-[14px] text-muted">
                   {resultTag.replace("1/2-1/2", "½–½")} {result.reason}
                 </p>
-                <button onClick={review} className="btn btn-gold mt-6 h-12 w-full text-[15px]">
+                <button onClick={review} className="btn btn-primary mt-6 h-12 w-full text-[15px]">
                   Review this game <ArrowRight size={17} />
                 </button>
                 <div className="mt-3 grid grid-cols-2 gap-2">
@@ -727,7 +698,7 @@ function Game({
       </section>
 
       <aside className="md:relative md:self-stretch">
-        <div className="flex flex-col gap-3 rounded-[26px] border border-line bg-surface p-4 shadow-[var(--shadow)] md:absolute md:inset-0">
+        <div className="flex flex-col gap-3 rounded-xl border border-line bg-surface p-4 md:absolute md:inset-0">
           <div className="flex items-center gap-3 rounded-2xl bg-surface-2 p-3">
             {vsBot ? <BotAvatar bot={bot} size={44} /> : <PawnPairIcon size={44} className="shrink-0" />}
             <div className="min-w-0">
@@ -778,7 +749,7 @@ function Game({
             ))}
           </div>
           {!live && (
-            <button onClick={() => goTo(plies)} className="-mt-1 text-[12.5px] font-medium text-gold hover:underline">
+            <button onClick={() => goTo(plies)} className="-mt-1 text-[12.5px] font-medium text-muted hover:text-text hover:underline">
               Viewing move {Math.ceil(shown / 2) || 0}. Back to the game
             </button>
           )}
@@ -806,7 +777,7 @@ function Game({
             </Tool>
           </div>
           {result && (
-            <button onClick={review} className="btn btn-gold h-11 w-full text-[14px]">
+            <button onClick={review} className="btn btn-primary h-11 w-full text-[14px]">
               Review this game <ArrowRight size={16} />
             </button>
           )}

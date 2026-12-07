@@ -15,11 +15,8 @@ export function RatingConverter() {
   return (
     <div className="mx-auto w-full max-w-[960px] space-y-6 pb-10">
       <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}>
-        <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-gold">Rating converter</p>
-        <h1 className="mt-2 font-serif text-[42px] font-medium leading-[1.04] tracking-tight md:text-[52px]">
-          What&apos;s my rating <em className="text-gold">over there</em>?
-        </h1>
-        <p className="mt-3 max-w-[56ch] text-[15px] leading-relaxed text-muted">
+        <h1 className="text-[32px] font-semibold tracking-[-0.03em]">Rating converter</h1>
+        <p className="mt-1 max-w-[56ch] text-[15px] leading-relaxed text-muted">
           Every site has its own scale. Enter a rating and see roughly where the same strength lands elsewhere.
         </p>
       </motion.div>
@@ -28,12 +25,11 @@ export function RatingConverter() {
         initial={{ opacity: 0, y: 14 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.06, duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
-        className="glass relative overflow-hidden rounded-[30px] p-6 md:p-8"
+        className="glass relative overflow-hidden rounded-xl p-6 md:p-8"
       >
-        <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-[radial-gradient(circle,rgb(241_205_118/0.18),transparent_70%)]" />
         <div className="relative grid gap-6 md:grid-cols-[minmax(0,1fr)_220px] md:items-end">
           <fieldset>
-            <legend className="text-[12px] font-semibold uppercase tracking-[0.08em] text-faint">I&apos;m rated on</legend>
+            <legend className="text-[12px] font-medium text-faint">I&apos;m rated on</legend>
             <div className="mt-2 flex flex-wrap gap-1.5">
               {POOLS.map((p) => (
                 <button
@@ -49,12 +45,12 @@ export function RatingConverter() {
             </div>
           </fieldset>
           <label className="block">
-            <span className="text-[12px] font-semibold uppercase tracking-[0.08em] text-faint">Rating</span>
+            <span className="text-[12px] font-medium text-faint">Rating</span>
             <input
               inputMode="numeric"
               value={text}
               onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 4))}
-              className="mt-2 h-16 w-full rounded-2xl border border-line-strong bg-surface-2 px-4 font-mono text-[34px] font-semibold tabular-nums outline-none focus:border-gold"
+              className="mt-2 h-16 w-full rounded-xl border border-line-strong bg-surface-2 px-4 font-mono text-[34px] font-semibold tabular-nums outline-none focus:border-gold"
             />
             {!valid && <span className="mt-1.5 block text-[12.5px] text-[var(--l-mistake)]">Enter a rating between 100 and 3500.</span>}
           </label>
@@ -71,9 +67,9 @@ export function RatingConverter() {
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 + i * 0.04, duration: 0.45, ease: [0.23, 1, 0.32, 1] }}
-              className="rounded-[22px] border border-line bg-surface p-5 shadow-[var(--shadow)]"
+              className="rounded-xl border border-line bg-surface p-5"
             >
-              <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-faint">{p.name}</p>
+              <p className="text-[12px] font-medium text-faint">{p.name}</p>
               <div className="mt-3 h-[40px] overflow-hidden">
                 <AnimatePresence mode="popLayout" initial={false}>
                   <motion.p
@@ -102,8 +98,8 @@ export function RatingConverter() {
         })}
       </div>
 
-      <p className="flex gap-2 rounded-2xl bg-surface-2 p-4 text-[13.5px] leading-relaxed text-muted">
-        <Info size={18} className="mt-0.5 shrink-0 text-gold" />
+      <p className="flex gap-2 rounded-xl bg-surface-2 p-4 text-[13.5px] leading-relaxed text-muted">
+        <Info size={18} className="mt-0.5 shrink-0 text-muted" />
         <span>
           Based on the{" "}
           <a href={SOURCE.url} target="_blank" rel="noreferrer" className="font-semibold text-text underline decoration-line-strong underline-offset-2 hover:decoration-gold">

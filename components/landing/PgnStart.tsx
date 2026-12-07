@@ -88,7 +88,7 @@ export function PgnStart({ id }: { id: string }) {
   return (
     <div
       id={id}
-      className="glass relative scroll-mt-28 rounded-[28px] p-4 sm:p-5"
+      className="glass relative scroll-mt-28 rounded-xl p-4 sm:p-5"
       onDragOver={(e) => {
         if (!e.dataTransfer.types.includes("Files")) return;
         e.preventDefault();
@@ -104,12 +104,11 @@ export function PgnStart({ id }: { id: string }) {
         readFile(e.dataTransfer.files[0]);
       }}
     >
-      <div aria-hidden className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[rgb(241_205_118/0.5)] to-transparent" />
       {confirm ? (
         <GameConfirm facts={confirm.facts} onAnalyze={analyze} onBack={() => setConfirm(null)} />
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-1 rounded-[18px] bg-surface-2 p-1 shadow-[inset_0_2px_6px_rgb(0_0_0/0.22)]" role="tablist" aria-label="How do you want to add your game?">
+          <div className="grid grid-cols-3 gap-1 rounded-[18px] bg-surface-2 p-1" role="tablist" aria-label="How do you want to add your game?">
             {TABS.map((t) => {
               const on = tab === t.id;
               const Icon = t.icon;
@@ -128,10 +127,10 @@ export function PgnStart({ id }: { id: string }) {
                     setMany(null);
                   }}
                   className={`pressable flex h-11 items-center justify-center gap-1.5 rounded-[14px] whitespace-nowrap text-[13px] font-semibold transition-colors duration-150 sm:text-[14px] ${
-                    on ? "bg-surface-3 text-text shadow-[inset_0_1px_0_var(--highlight),0_0_0_1px_rgb(241_205_118/0.28)]" : "text-muted hover:text-text"
+                    on ? "bg-surface-3 text-text" : "text-muted hover:text-text"
                   }`}
                 >
-                  <Icon size={17} strokeWidth={on ? 2.5 : 2} className={`hidden min-[400px]:block ${on ? "text-gold" : ""}`} />
+                  <Icon size={17} strokeWidth={on ? 2.5 : 2} className={`hidden min-[400px]:block ${on ? "text-muted" : ""}`} />
                   {t.label}
                 </button>
               );
@@ -147,7 +146,7 @@ export function PgnStart({ id }: { id: string }) {
                 }}
               >
                 <div className="flex items-baseline justify-between gap-3">
-                  <label htmlFor={`${uid}-pgn`} className="text-[12.5px] font-semibold uppercase tracking-[0.08em] text-faint">
+                  <label htmlFor={`${uid}-pgn`} className="text-[12.5px] font-medium text-faint">
                     Paste your PGN
                   </label>
                   <span className="text-[12px] text-faint">{pgn.length ? `${pgn.length.toLocaleString()} characters` : "Headers optional"}</span>
@@ -160,10 +159,10 @@ export function PgnStart({ id }: { id: string }) {
                   spellCheck={false}
                   autoCapitalize="off"
                   placeholder="1. e4 e5 2. Nf3 Nc6 3. Bb5 a6…"
-                  className="mt-2 w-full resize-y rounded-2xl border border-line bg-surface-2 px-4 py-3 font-mono text-[14px] leading-relaxed shadow-[inset_0_2px_4px_rgb(0_0_0/0.18)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)]"
+                  className="mt-2 w-full resize-y rounded-xl border border-line bg-surface-2 px-4 py-3 font-mono text-[14px] leading-relaxed outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:"
                 />
                 <div className="mt-3 flex flex-wrap items-center gap-2">
-                  <button type="submit" className="btn btn-gold h-12 flex-1 px-6 text-[16px]">
+                  <button type="submit" className="btn btn-primary h-12 flex-1 px-6 text-[16px]">
                     Review my game <ArrowRight size={18} />
                   </button>
                   <button type="button" onClick={() => edit(OPERA_GAME)} className="btn btn-ghost h-12 px-4 text-[14px]">
@@ -178,9 +177,9 @@ export function PgnStart({ id }: { id: string }) {
                 <button
                   type="button"
                   onClick={() => file.current?.click()}
-                  className="pressable group flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong bg-surface-2/50 px-4 py-7 text-center hover:border-[rgb(241_205_118/0.5)] hover:bg-surface-2"
+                  className="pressable group flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-line-strong bg-surface-2/50 px-4 py-7 text-center hover:border-line-strong hover:bg-surface-2"
                 >
-                  <FileArrowUp size={30} className="text-gold" />
+                  <FileArrowUp size={30} className="text-muted" />
                   <span className="text-[15px] font-semibold">Choose a .pgn file</span>
                   <span className="text-[13px] text-faint">or drop it on this card. Files with many games let you pick one.</span>
                 </button>
@@ -210,9 +209,9 @@ export function PgnStart({ id }: { id: string }) {
                     key={from}
                     type="button"
                     onClick={() => router.push(`/review?from=${from}`)}
-                    className="pressable flex items-center gap-3 rounded-2xl bg-surface-2 p-3 text-left hover:bg-surface-3 sm:flex-col sm:items-start"
+                    className="pressable flex items-center gap-3 rounded-xl bg-surface-2 p-3 text-left hover:bg-surface-3 sm:flex-col sm:items-start"
                   >
-                    <Icon size={22} className="text-gold" />
+                    <Icon size={22} className="text-muted" />
                     <span>
                       <span className="block text-[14px] font-semibold">{name}</span>
                       <span className="block text-[12.5px] text-faint">{hint}</span>
@@ -251,7 +250,7 @@ export function PgnStart({ id }: { id: string }) {
       </p>
 
       {dragging && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-[28px] border-2 border-dashed border-accent bg-bg/85 backdrop-blur-sm">
+        <div className="pointer-events-none absolute inset-0 grid place-items-center rounded-xl border-2 border-dashed border-accent bg-bg/85 backdrop-blur-sm">
           <p className="flex items-center gap-2 text-[15px] font-semibold text-accent">
             <FileArrowUp size={22} /> Drop your .pgn file
           </p>

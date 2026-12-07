@@ -46,7 +46,7 @@ async function BlogPostPageBody({ params }: { params: Promise<{ slug: string }> 
       <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-faint">
         <time dateTime={post.date}>{new Date(post.date).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" })}</time>
       </p>
-      <h1 className="mt-3 font-serif text-[40px] font-medium leading-[1.08] tracking-tight md:text-[52px]">{post.title}</h1>
+      <h1 className="mt-3 text-[34px] font-semibold leading-[1.1] tracking-[-0.03em] md:text-[42px]">{post.title}</h1>
       <p className="mt-5 text-[18px] leading-relaxed text-muted">{post.intro}</p>
       {post.board && (
         <figure className="mx-auto mt-10 max-w-[360px]">
