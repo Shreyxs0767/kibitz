@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { gameKey, type GameInsight, isFork, summarizeInsights } from "@/lib/analysis/weakness";
 import { gamesToAnalyse } from "@/lib/engine/batch";
+import { bestMoveIdea } from "@/lib/analysis/explain";
 import { recordInsight } from "@/lib/profile";
 import { parsePgn } from "@/lib/game/parse";
 import { OPERA_GAME } from "@/lib/game/samples";
@@ -82,5 +83,17 @@ describe("gamesToAnalyse", () => {
     ]);
     expect(todo.map((t) => t.game.headers.White)).toEqual(["E", "A"]);
     vi.unstubAllGlobals();
+  });
+});
+
+describe("bestMoveIdea", () => {
+  it("names a free capture", () => {
+    expect(bestMoveIdea("4k3/8/8/3q4/8/8/3R4/4K3 w - - 0 1", "d2d5")).toMatch(/Win the queen on d5/);
+  });
+  it("names a fork", () => {
+    expect(bestMoveIdea("r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1", "b5c7")).toMatch(/fork/);
+  });
+  it("names a forced mate from the line", () => {
+    expect(bestMoveIdea("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a1a8", ["Ra8#"])).toMatch(/checkmate/);
   });
 });

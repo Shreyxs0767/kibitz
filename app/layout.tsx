@@ -27,17 +27,17 @@ const DESCRIPTION =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: "Free Chess Game Review & Analysis – Kibitz Chess",
+  title: "Free Chess Game Review & Analysis – Kibitz",
   description: DESCRIPTION,
   applicationName: "Kibitz Chess",
   openGraph: {
     type: "website",
     siteName: "Kibitz Chess",
-    title: "Free Chess Game Review & Analysis – Kibitz Chess",
+    title: "Free Chess Game Review & Analysis – Kibitz",
     description: DESCRIPTION,
     url: "/",
   },
-  twitter: { card: "summary_large_image", title: "Free Chess Game Review & Analysis – Kibitz Chess", description: DESCRIPTION },
+  twitter: { card: "summary_large_image", title: "Free Chess Game Review & Analysis – Kibitz", description: DESCRIPTION },
   // Proves to Google Search Console that this site is ours (the code is public by design).
   verification: { google: "y0PiUtEneyMcVGzg94wqpuDjvoYQAyAz9oVeMYmgPNo" },
 };

@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 import { materialBalance, PIECE_VALUE, playUci } from "./material";
 import type { Color, Label, Phase, PositionAnalysis } from "./types";
+import { isFork } from "./weakness";
 
 const PIECE_NAME: Record<string, string> = {
   p: "pawn",
@@ -230,4 +231,36 @@ export function coachLesson(m: { label: Label; phase: Phase; explanation: string
       : "Good endgame technique: active king, rooks behind passed pawns, and no rush. Every tempo counts here.",
   } as const;
   return phase[m.phase];
+}
+
+/**
+ * In one sentence, the idea behind the engine's best move: the thing a player
+ * should have spotted. `line` is the best line in SAN, starting with that move.
+ */
+export function bestMoveIdea(fen: string, uci: string, line: string[] = []): string | null {
+  const chess = new Chess(fen);
+  let move;
+  try {
+    move = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] });
+  } catch {
+    return null;
+  }
+  const piece = PIECE_NAME[move.piece];
+  const mateAt = line.findIndex((san) => san.endsWith("#"));
+  if (mateAt >= 0 && mateAt % 2 === 0) return `There was a forced checkmate in ${mateAt / 2 + 1}, starting with ${move.san}.`;
+  if (move.san.endsWith("#")) return `${move.san} is checkmate.`;
+  if (move.promotion) return `Push the pawn through and make a new ${PIECE_NAME[move.promotion]}.`;
+  if (isFork(fen, uci)) return `A fork: your ${piece} attacks two things at once, and only one can be saved.`;
+  if (move.captured) {
+    const recapture = chess.moves({ verbose: true }).some((m) => m.to === move.to && m.captured);
+    return recapture
+      ? `Trade on ${move.to}: taking the ${PIECE_NAME[move.captured]} comes out ahead.`
+      : `Win the ${PIECE_NAME[move.captured]} on ${move.to}. Nothing can take back.`;
+  }
+  if (move.isKingsideCastle() || move.isQueensideCastle()) return "Castle and get your king to safety first.";
+  // Was the piece that should have moved under attack?
+  const them = move.color === "w" ? "b" : "w";
+  if (new Chess(fen).isAttacked(move.from, them) && move.piece !== "p") return `Your ${piece} on ${move.from} was under attack. Move it to safety first.`;
+  if (move.san.includes("+")) return `${move.san} is a check that takes away your opponent's choices.`;
+  return `${move.san} improves your ${piece} and keeps the position under control.`;
 }

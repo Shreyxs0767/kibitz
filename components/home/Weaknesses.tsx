@@ -36,7 +36,6 @@ export function Weaknesses({ recent = [] }: { recent?: RecentGame[] }) {
               Review a game and tap the side you played. I&apos;ll keep track of what keeps costing you games, like hanging pieces, missed forks or shaky
               endgames, and point you to the puzzles that fix it.
             </p>
-            <AnalyzeRecent recent={recent} />
             {!recent.length && (
               <Link href="/review" className="btn btn-gold mt-4 inline-flex h-11 px-5 text-[14px]">
                 Review a game <ArrowRight size={15} weight="bold" />
@@ -44,6 +43,8 @@ export function Weaknesses({ recent = [] }: { recent?: RecentGame[] }) {
             )}
           </div>
         </div>
+        {/* Second child in both layouts, so the run survives the switch to the filled card when the first game lands */}
+        <AnalyzeRecent recent={recent} />
       </SpotlightCard>
     );
 

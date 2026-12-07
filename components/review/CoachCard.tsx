@@ -2,7 +2,7 @@
 
 import { ArrowCounterClockwise, ArrowRight, Lightbulb, Play, SpeakerHigh, SpeakerSlash } from "@phosphor-icons/react";
 import Link from "next/link";
-import { coachLesson, practiceTheme } from "@/lib/analysis/explain";
+import { bestMoveIdea, coachLesson, practiceTheme } from "@/lib/analysis/explain";
 import { THEMES } from "@/lib/puzzles/lichess";
 import type { ReviewMove } from "@/lib/analysis/review";
 import { LABEL_NAMES } from "@/lib/analysis/types";
@@ -125,9 +125,28 @@ function WhyBox({ move, compact, line, onLine }: { move: ReviewMove; compact: bo
   if (move.bestLine?.length) lines.push(["best", "Better was", move.bestLine, "var(--l-best)"]);
   const before = Math.round(move.winBest);
   const after = Math.round(move.winPlayed);
+  const idea = move.bestUci ? bestMoveIdea(move.fenBefore, move.bestUci, move.bestLine) : null;
   return (
     <div className={`mt-3 rounded-xl bg-surface-2/70 p-3 ${compact ? "text-[12.5px]" : "text-[13px]"}`}>
       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">Why it&rsquo;s {move.label === "inaccuracy" ? "an" : "a"} {LABEL_NAMES[move.label].toLowerCase()}</p>
+      {move.bestSan && (
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <div className="rounded-lg bg-surface-3/60 px-2.5 py-2">
+            <p className="text-[11px] text-faint">You played</p>
+            <p className="font-mono text-[15px] font-semibold" style={{ color }}>{move.san}</p>
+          </div>
+          <div className="rounded-lg bg-surface-3/60 px-2.5 py-2">
+            <p className="text-[11px] text-faint">Best was</p>
+            <p className="font-mono text-[15px] font-semibold text-[var(--l-best)]">{move.bestSan}</p>
+          </div>
+        </div>
+      )}
+      {idea && (
+        <p className="mt-2.5 leading-relaxed text-text/90">
+          <span className="font-semibold text-gold">The idea you missed: </span>
+          {idea}
+        </p>
+      )}
       <div className="mt-2">
         <div className="flex items-baseline justify-between gap-2">
           <span className="text-[12px] text-muted">Your winning chances</span>

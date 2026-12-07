@@ -152,7 +152,7 @@ export function ReviewApp() {
           Free Game <em className="text-gold">Review</em>
         </h1>
         <p className="rise-in mt-4 max-w-[52ch] text-[16px] leading-relaxed text-muted" style={{ animationDelay: "120ms" }}>
-          Bring a game from Chess.com, Lichess or a PGN. Stockfish 19 checks every move right here on your
+          Paste or upload a PGN, or import from Chess.com or Lichess. Stockfish 19 checks every move right here on your
           device and Kibby explains each one in plain English. No account, no daily limit.
         </p>
 

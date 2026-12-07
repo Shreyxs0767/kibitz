@@ -18,13 +18,14 @@ import { useBotGames, type BotGame } from "@/lib/profile";
 import { GameConfirm } from "./GameConfirm";
 import { GameList, GameListSkeleton } from "./GameList";
 
-type Tab = "chesscom" | "lichess" | "pgn" | "bots";
+type Tab = "pgn" | "upload" | "chesscom" | "lichess" | "bots";
 type Glyph = ComponentType<{ size?: number; weight?: "fill"; className?: string }>;
 const TABS: { id: Tab; label: string; icon: Glyph; tone: Tone }[] = [
+  { id: "pgn", label: "Paste PGN", icon: FileText, tone: "gold" },
+  { id: "upload", label: "Upload PGN", icon: FileArrowUp, tone: "teal" },
   { id: "chesscom", label: "Chess.com", icon: PawnIcon, tone: "green" },
   { id: "lichess", label: "Lichess", icon: KnightGlyph, tone: "blue" },
   { id: "bots", label: "Bot games", icon: Robot, tone: "orange" },
-  { id: "pgn", label: "PGN", icon: FileText, tone: "gold" },
 ];
 const PAGE = 50;
 
@@ -49,7 +50,7 @@ function saveName(site: "chesscom" | "lichess", name: string) {
 type List = { games: GameSummary[]; username?: string; note?: string; more?: GamePager };
 
 // Kept for this visit, so "New game" brings back the list you were picking from
-const memory: { tab: Tab; list: List | null } = { tab: "chesscom", list: null };
+const memory: { tab: Tab; list: List | null } = { tab: "pgn", list: null };
 
 const inputClass =
   "h-12 w-full rounded-2xl border border-line bg-surface-2 pl-11 pr-3.5 text-[15px] shadow-[inset_0_2px_4px_rgb(0_0_0/0.18)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)]";
@@ -250,7 +251,7 @@ export function ImportPanel({
       }}
     >
       <LayoutGroup id="import-tabs">
-        <div className="grid grid-cols-4 gap-1.5 rounded-[20px] bg-surface-2 p-1.5 shadow-[inset_0_2px_6px_rgb(0_0_0/0.22)]" role="tablist" aria-label="Where is your game?">
+        <div className="grid grid-cols-3 gap-1.5 rounded-[20px] sm:grid-cols-5 bg-surface-2 p-1.5 shadow-[inset_0_2px_6px_rgb(0_0_0/0.22)]" role="tablist" aria-label="Where is your game?">
           {TABS.map((t) => {
             const on = tab === t.id;
             const [light, dark] = TONES[t.tone];
@@ -286,7 +287,7 @@ export function ImportPanel({
                 >
                   <Icon size={19} weight="fill" className={on ? "text-white drop-shadow-[0_1px_1px_rgb(0_0_0/0.3)]" : ""} />
                 </span>
-                <span className="relative whitespace-nowrap">{t.label}</span>
+                <span className="relative text-center leading-tight">{t.label}</span>
               </button>
             );
           })}
@@ -411,35 +412,36 @@ export function ImportPanel({
               placeholder={'[White "…"]\n[Black "…"]\n\n1. e4 e5 2. Nf3 …'}
               className="w-full resize-y rounded-2xl border border-line bg-surface-2 px-4 py-3 font-mono text-[13px] leading-relaxed shadow-[inset_0_2px_4px_rgb(0_0_0/0.18)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-faint focus:border-accent focus:shadow-[0_0_0_4px_var(--accent-soft)]"
             />
-            <button
-              type="button"
-              onClick={() => fileInput.current?.click()}
-              className="pressable group flex w-full items-center gap-3 rounded-2xl border border-dashed border-line-strong bg-surface-2/50 px-3.5 py-3 text-left hover:border-[rgb(241_205_118/0.5)] hover:bg-surface-2"
-            >
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-surface-3 text-gold transition-transform duration-300 group-hover:-translate-y-0.5">
-                <FileArrowUp size={20} weight="duotone" />
-              </span>
-              <span className="min-w-0">
-                <span className="block text-[14px] font-semibold">Upload a .pgn file</span>
-                <span className="block text-[12.5px] text-faint">Or drop one anywhere on this card</span>
-              </span>
-            </button>
             <div className="flex flex-wrap gap-2 pt-1">
               <button type="submit" disabled={!pgn.trim()} className={primaryClass}>
                 Review game <ArrowRight size={17} weight="bold" />
               </button>
-              <input
-                ref={fileInput}
-                type="file"
-                accept=".pgn,.txt,application/x-chess-pgn,text/plain"
-                className="hidden"
-                onChange={(e) => {
-                  readFile(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
             </div>
           </form>
+        )}
+
+        {!confirm && tab === "upload" && (
+          <>
+            <button
+              type="button"
+              onClick={() => fileInput.current?.click()}
+              className="pressable group flex w-full flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong bg-surface-2/50 px-4 py-8 text-center hover:border-[rgb(241_205_118/0.5)] hover:bg-surface-2"
+            >
+              <FileArrowUp size={32} weight="duotone" className="text-gold transition-transform duration-300 group-hover:-translate-y-0.5" />
+              <span className="text-[15px] font-semibold">Choose a .pgn file</span>
+              <span className="text-[13px] text-faint">Or drop it anywhere on this card. Files with many games let you pick one.</span>
+            </button>
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".pgn,.txt,application/x-chess-pgn,text/plain"
+              className="hidden"
+              onChange={(e) => {
+                readFile(e.target.files?.[0]);
+                e.target.value = "";
+              }}
+            />
+          </>
         )}
 
         <div aria-live="polite">

@@ -15,6 +15,7 @@ import { FeatureIcon, ink, TONES } from "@/components/ui/FeatureIcon";
 import { SpotlightCard } from "@/components/ui/SpotlightCard";
 import { BotAvatar } from "@/components/play/BotAvatar";
 import { BOTS, LEVELS } from "@/lib/engine/bots";
+import { OPERA_GAME } from "@/lib/game/samples";
 import { queueReview } from "@/lib/handoff";
 import { fetchChessComGames } from "@/lib/import/chesscom";
 import { fetchLichessGames } from "@/lib/import/lichess";
@@ -55,6 +56,8 @@ export function HomeDashboard() {
   const mounted = useMounted();
   const profile = useProfile();
   const stats = useStats();
+  // 1200 is where everyone starts: say so until a puzzle has actually been played
+  const unrated = stats.puzzlesSolved + stats.puzzlesFailed === 0;
   const mistakes = useMistakes();
   const router = useRouter();
   const [reopen, setReopen] = useState(false);
@@ -139,7 +142,7 @@ export function HomeDashboard() {
         </div>
         <div className="flex flex-wrap gap-2">
           <StatPill icon={<MagnifyingGlass size={15} weight="bold" />} label="Reviews" value={stats.reviews} />
-          <StatPill icon={<PuzzlePiece size={15} weight="bold" />} label="Puzzle rating" value={stats.puzzleRating} />
+          <StatPill icon={<PuzzlePiece size={15} weight="bold" />} label={unrated ? "Starting puzzle rating" : "Puzzle rating"} value={stats.puzzleRating} />
           <StatPill icon={<Fire size={15} weight="fill" />} label="Streak" value={stats.streak} hot={stats.streak > 2} />
         </div>
       </motion.header>
@@ -157,19 +160,28 @@ export function HomeDashboard() {
                   <h2 className="mt-5 font-serif text-[34px] font-medium leading-[1.05] tracking-tight">
                     {linked ? "Loading your latest game…" : "Review your first game."}
                   </h2>
-                  <p className="mt-3 max-w-[38ch] text-[15px] leading-relaxed text-muted">
-                    Link Chess.com or Lichess and your recent games show up here, ready to review in one click.
+                  <p className="mt-3 max-w-[40ch] text-[15px] leading-relaxed text-muted">
+                    Paste or upload any game and Kibby walks you through every move. No account needed. Or try a famous game first to see how it works.
                   </p>
                   <div className="mt-auto flex flex-wrap gap-3 pt-7">
-                    {!linked && (
-                      <button onClick={() => setReopen(true)} className="btn btn-gold h-12 px-5 text-[15px]">
-                        <LinkSimple size={18} weight="bold" /> Link an account
-                      </button>
-                    )}
-                    <Link href="/review" className="btn btn-ghost h-12 px-5 text-[15px]">
-                      Paste a PGN
+                    <Link href="/review" className="btn btn-gold h-12 px-5 text-[15px]">
+                      Review your first game <ArrowRight size={17} weight="bold" />
                     </Link>
+                    <button
+                      onClick={() => {
+                        queueReview(OPERA_GAME, null);
+                        router.push("/review");
+                      }}
+                      className="btn btn-ghost h-12 px-5 text-[15px]"
+                    >
+                      Try a sample game
+                    </button>
                   </div>
+                  {!linked && (
+                    <button onClick={() => setReopen(true)} className="mt-4 inline-flex items-center gap-1.5 self-start text-left text-[13.5px] font-semibold text-gold hover:underline">
+                      <LinkSimple size={15} weight="bold" /> Or link Chess.com / Lichess to see your games here
+                    </button>
+                  )}
                 </div>
                 <div className="pointer-events-none mx-auto w-full max-w-[280px] shrink-0">
                   <DemoBoard />
@@ -192,7 +204,7 @@ export function HomeDashboard() {
               </button>
             </div>
             <div className="relative mt-5 space-y-2">
-              <RatingRow site="Kibitz" label="Puzzles" rating={stats.puzzleRating} />
+              <RatingRow site="Kibitz" label={unrated ? "Puzzles · starting rating" : "Puzzles"} rating={stats.puzzleRating} />
               {cards.flatMap((c) =>
                 c.ratings.slice(0, 3).map((r) => (
                   <RatingRow
