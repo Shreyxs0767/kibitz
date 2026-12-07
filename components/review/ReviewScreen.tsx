@@ -35,7 +35,6 @@ import { MoveList } from "./MoveList";
 import { Coach } from "./Coach";
 import { PlayerStrip } from "./PlayerStrip";
 import { Summary } from "./Summary";
-import { ShareButton, ShareLinkButton } from "./ShareCard";
 
 type Tab = "overview" | "moves" | "engine";
 const TABS: { id: Tab; label: string; wide?: boolean }[] = [
@@ -611,8 +610,6 @@ export function ReviewScreen({
               <PuzzlePiece size={16} className="text-muted" /> Solve {puzzles} mistake{puzzles === 1 ? "" : "s"} as puzzles
             </Link>
           )}
-          <ShareButton review={review} game={game} side={flipped ? "b" : "w"} />
-          <ShareLinkButton game={game} side={flipped ? "b" : "w"} />
           <button
             onClick={onNewGame}
             className="btn btn-ghost h-11 px-4 text-[14px]"
@@ -642,9 +639,6 @@ export function ReviewScreen({
               <Lightbulb size={16} />{" "}
               {showBest ? "Hide best" : "Show best"}
             </button>
-          )}
-          {move && review.keyMoments.includes(ply - 1) && (
-            <ShareLinkButton game={game} side={flipped ? "b" : "w"} ply={ply} label="Share" />
           )}
           <button
             onClick={() => (play("click"), setExplore({ ply, ucis: [] }))}
@@ -757,7 +751,7 @@ export function ReviewScreen({
       </button>
       {/* Wide screens: the game report gets its own column, like a scoresheet */}
       <aside className="relative hidden self-stretch xl:block">
-        <div className="glass absolute inset-0 flex flex-col rounded-xl p-4">
+        <div className="glass checker-soft absolute inset-0 flex flex-col rounded-xl p-4">
           <div className="mb-3 flex items-center justify-between">
             <button
               onClick={() => (play("click"), onNewGame())}
@@ -814,7 +808,7 @@ export function ReviewScreen({
       </div>
 
       <aside className="md:relative md:self-stretch">
-        <div className="flex flex-col gap-3.5 md:absolute md:inset-0 md:rounded-xl md:border md:border-line md:bg-surface md:p-4 md:">
+        <div className="checker-soft relative flex flex-col gap-3.5 md:absolute md:inset-0 md:rounded-xl md:border md:border-line md:bg-surface md:p-4">
           {/* Kibby's card gets at most about half the column and scrolls inside it, so the
               graph and the Moves / Engine tabs always stay inside the frame */}
           <div className="quiet-scroll hidden max-h-[52%] shrink-0 overflow-y-auto md:-mr-2 md:block md:pr-2">{coach(false)}</div>

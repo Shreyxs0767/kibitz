@@ -4,7 +4,6 @@ import {
   ArrowRight,
   Bot,
   Check,
-  ChevronDown,
   ClipboardList,
   Cpu,
   FileText,
@@ -27,6 +26,7 @@ import { LabelBadge, labelColor } from "@/components/review/LabelBadge";
 import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
 import { toneVar, type Tone } from "@/components/ui/FeatureIcon";
 import { LABEL_NAMES, type Label } from "@/lib/analysis/types";
+import { FaqRows, Promises } from "@/components/content/Article";
 import { FAQ } from "@/lib/content/faq";
 import { BOTS } from "@/lib/engine/bots";
 import { PgnStart } from "./PgnStart";
@@ -306,38 +306,57 @@ function Compare() {
 function Faq() {
   return (
     <section id="faq" className={`${WRAP} mt-32 grid gap-10 md:mt-40 md:grid-cols-[1fr_1.6fr]`}>
-      <SectionHead title="Questions" sub="Still unsure? Everything else is on the FAQ page." />
-      <div className="divide-y divide-line border-y border-line">
-        {FAQ.map(([q, a]) => (
-          <details key={q} className="group [&_summary::-webkit-details-marker]:hidden">
-            <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-4 text-[15px] font-medium">
-              {q}
-              <ChevronDown size={16} className="shrink-0 text-faint transition-transform duration-200 group-open:rotate-180" />
-            </summary>
-            <p className="-mt-1 pb-5 text-[14.5px] leading-relaxed text-muted">{a}</p>
-          </details>
-        ))}
+      <div className="md:sticky md:top-28 md:self-start">
+        <SectionHead title="Questions" sub="The ones people ask most. Everything else is on the FAQ page." />
+        <Link
+          href="/faq"
+          style={toneVar("blue")}
+          className="mt-6 inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold text-[var(--tone)] [background:color-mix(in_srgb,var(--tone)_15%,transparent)] hover:[background:color-mix(in_srgb,var(--tone)_24%,transparent)]"
+        >
+          All questions <ArrowRight size={15} />
+        </Link>
       </div>
+      <FaqRows faq={FAQ.slice(0, 7)} />
     </section>
   );
 }
 
 function FinalCta() {
   return (
-    <section className={`${WRAP} my-32 md:my-40`}>
-      <div className="rounded-2xl border border-line bg-surface px-6 py-14 text-center md:px-16 md:py-20">
-        <h2 className="mx-auto max-w-[20ch] text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] md:text-[48px]">
+    <section className={`${WRAP} mb-24 mt-32 md:mt-40`}>
+      <div className="relative overflow-hidden rounded-3xl border border-line bg-surface px-6 py-14 text-center md:px-16 md:py-20">
+        {/* Soft green and blue light from the corners, and a faint board pattern behind the words */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(60% 80% at 0% 0%, color-mix(in srgb, var(--l-best) 22%, transparent), transparent 70%), radial-gradient(60% 80% at 100% 100%, color-mix(in srgb, var(--l-great) 22%, transparent), transparent 70%)",
+          }}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.05] [background-image:conic-gradient(var(--text)_25%,transparent_0_50%,var(--text)_0_75%,transparent_0)] [background-size:56px_56px] [mask-image:radial-gradient(70%_70%_at_50%_50%,#000,transparent)]"
+        />
+        <div className="relative mx-auto mb-6 flex w-fit items-center gap-3">
+          <Coach mood="delighted" size={52} />
+          <span className="rounded-2xl rounded-bl-sm border border-line bg-surface-2 px-3.5 py-2 text-left text-[14px]">
+            Send me your last game!
+          </span>
+        </div>
+        <h2 className="relative mx-auto max-w-[20ch] text-[34px] font-semibold leading-[1.05] tracking-[-0.035em] md:text-[48px]">
           Find the move where your last game turned.
         </h2>
-        <p className="mx-auto mt-4 max-w-[44ch] text-[16px] text-muted">It takes about a minute, and it&apos;s free every time.</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <p className="relative mx-auto mt-4 max-w-[44ch] text-[16px] text-muted">It takes about a minute, and it&apos;s free every time.</p>
+        <div className="relative mt-8 flex flex-wrap justify-center gap-3">
           <Link href="/review" className="btn btn-primary h-11 px-5 text-[15px]">
             Review a game <ArrowRight size={16} />
           </Link>
           <Link href="/puzzles" className="btn btn-ghost h-11 px-5 text-[15px]">
-            Try a puzzle
+            <Puzzle size={16} className="text-[var(--l-great)]" /> Try a puzzle
           </Link>
         </div>
+        <Promises className="relative mt-8" />
       </div>
     </section>
   );
@@ -391,20 +410,20 @@ export function LandingNav() {
   );
 }
 
-const FOOTER_LINKS: [string, [string, string][]][] = [
-  ["Game review", [
+const FOOTER_LINKS: [string, Tone, typeof Search, [string, string][]][] = [
+  ["Game review", "green", Search, [
     ["Free chess game review", "/free-chess-game-review"],
     ["Chess.com game review", "/chess-com-game-review"],
     ["Lichess game analysis", "/lichess-game-analysis"],
     ["Unlimited chess analysis", "/unlimited-chess-analysis"],
   ]],
-  ["Tools", [
+  ["Tools", "blue", Gauge, [
     ["Chess blunder checker", "/chess-blunder-checker"],
     ["Chess mistake analyzer", "/chess-mistake-analyzer"],
     ["Chess accuracy calculator", "/chess-accuracy-calculator"],
     ["Rating converter", "/learn/ratings"],
   ]],
-  ["Kibitz", [
+  ["Kibitz", "violet", MessageSquareText, [
     ["Blog", "/blog"],
     ["FAQ", "/faq"],
     ["Privacy", "/privacy"],
@@ -416,19 +435,35 @@ export function SiteFooter() {
   return (
     <footer className="border-t border-line">
       <div className={`${WRAP} grid gap-10 py-14 md:grid-cols-[1.2fr_2fr]`}>
-        <div className="max-w-[36ch] space-y-3 text-[13px] text-faint">
+        <div className="max-w-[40ch] space-y-4 text-[13.5px] text-muted">
           <Wordmark />
-          <p className="leading-relaxed">Free and open source under GPL-3.0.</p>
+          <p className="leading-relaxed">
+            Free chess game review with Stockfish 19 and a coach who explains every move in plain English. Open source under
+            GPL-3.0.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/review" className="btn btn-primary h-10 px-4 text-[14px]">
+              Review a game <ArrowRight size={15} />
+            </Link>
+            <Link href="/play" className="btn btn-ghost h-10 px-4 text-[14px]">
+              <Bot size={15} className="text-[var(--l-great)]" /> Play a bot
+            </Link>
+          </div>
         </div>
         <nav aria-label="Footer" className="grid grid-cols-2 gap-8 text-[14px] sm:grid-cols-3">
-          {FOOTER_LINKS.map(([group, links]) => (
-            <div key={group}>
-              <p className="text-[13px] text-faint">{group}</p>
+          {FOOTER_LINKS.map(([group, tone, Icon, links]) => (
+            <div key={group} style={toneVar(tone)}>
+              <p className="flex items-center gap-2 text-[13px] font-semibold text-text">
+                <span className="icon-chip !h-7 !w-7 !rounded-lg" aria-hidden>
+                  <Icon size={14} />
+                </span>
+                {group}
+              </p>
               <ul className="mt-2">
                 {links.map(([label, href]) => (
                   <li key={href}>
                     {/* Tall enough to tap comfortably on a phone */}
-                    <Link href={href} className="inline-flex min-h-10 items-center text-muted hover:text-text">
+                    <Link href={href} className="inline-flex min-h-10 items-center text-muted transition-colors hover:text-[var(--tone)]">
                       {label}
                     </Link>
                   </li>
@@ -439,6 +474,9 @@ export function SiteFooter() {
         </nav>
       </div>
       <p className={`${WRAP} border-t border-line py-6 text-[12.5px] leading-relaxed text-faint`}>
+        <span className="mr-1.5 inline-flex items-center gap-1 font-medium text-muted">
+          <ShieldCheck size={13} className="text-[var(--l-best)]" /> Credits.
+        </span>
         Engine: Stockfish 19 (GPL-3.0). Rules: chess.js. Pieces: Colin M.L. Burnett (CC BY-SA 3.0). Puzzles and game import:
         the Lichess API (puzzles are public domain). Game import: the Chess.com Published-Data API. Full list in CREDITS.md.
       </p>

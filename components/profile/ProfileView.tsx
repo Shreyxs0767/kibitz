@@ -1,6 +1,7 @@
 "use client";
 
-import { Brain, Camera, CircleCheck as CheckCircle, CloudCheck, CloudOff as CloudSlash, CloudUpload as CloudArrowUp, Mail as EnvelopeSimple, Flame as Fire, HardDrive as HardDrives, LogOut as SignOut, Zap as Lightning, Link as LinkSimple, Pencil as PencilSimple, Bot as Robot, ShieldCheck, Trash2 as Trash, Trophy, AudioLines, Play as PlayIcon, Database } from "lucide-react";
+import { Brain, Camera, CircleCheck as CheckCircle, CloudCheck, CloudOff as CloudSlash, CloudUpload as CloudArrowUp, Mail as EnvelopeSimple, Flame as Fire, HardDrive as HardDrives, LogOut as SignOut, Zap as Lightning, Link as LinkSimple, Pencil as PencilSimple, Bot as Robot, ShieldCheck, Trash2 as Trash, Trophy, AudioLines, Play as PlayIcon, Database, Grid3x3, MousePointerClick, Timer, CircleDot, Crown } from "lucide-react";
+import { setBoardPref, useBoardPrefs, type BoardPrefs } from "@/lib/boardPrefs";
 import { KnightGlyph, PawnIcon } from "@/components/shell/PawnIcon";
 import { toneVar, type Tone } from "@/components/ui/FeatureIcon";
 import { AnimatePresence, motion } from "motion/react";
@@ -176,6 +177,7 @@ export function ProfileView() {
 
       <CloudSection />
 
+      <BoardSection />
       <VoiceSection />
 
       {/* Data */}
@@ -286,6 +288,65 @@ function Account({ site, username, onUnlink }: { site: string; username?: string
 }
 
 /** Pick Kibby's voice and hear it before you choose. */
+const BOARD_OPTIONS: [keyof BoardPrefs, string, string, ReactNode, Tone][] = [
+  ["premoves", "Pre-moves", "Against a bot, make your next move while it's still thinking. Right-click to cancel.", <Timer key="t" size={17} />, "orange"],
+  [
+    "drawing",
+    "Arrows and highlights",
+    "Right-click a square to mark it red, or drag with the right button for an arrow. Hold Shift, Alt or Ctrl for green, blue or yellow. Any click clears them.",
+    <MousePointerClick key="m" size={17} />,
+    "red",
+  ],
+  ["legalDots", "Show legal moves", "Dots on the squares the piece you picked up can go to.", <CircleDot key="c" size={17} />, "green"],
+  [
+    "autoQueen",
+    "Always promote to queen",
+    "Off: when a pawn reaches the end you pick a queen, rook, bishop or knight. On: it becomes a queen straight away.",
+    <Crown key="q" size={17} />,
+    "gold",
+  ],
+];
+
+/** Chess-site basics: pre-moves, right-click arrows and highlights, legal move dots. */
+function BoardSection() {
+  const prefs = useBoardPrefs();
+  return (
+    <section className="panel p-6">
+      <H icon={<Grid3x3 size={18} />} tone="orange">Board</H>
+      <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">How the board behaves when you play and review. Saved on this device.</p>
+      <ul className="mt-5 space-y-2.5">
+        {BOARD_OPTIONS.map(([key, title, blurb, icon, tone]) => {
+          const on = prefs[key];
+          return (
+            <li key={key} style={toneVar(tone)}>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={on}
+                onClick={() => setBoardPref(key, !on)}
+                className={`pressable flex w-full items-center gap-3.5 rounded-xl border p-4 text-left transition-colors ${on ? "tinted border-line-strong" : "border-line bg-surface-2/60"}`}
+              >
+                <span className="icon-chip shrink-0">{icon}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14.5px] font-semibold">{title}</span>
+                  <span className="mt-0.5 block text-[13px] leading-relaxed text-muted">{blurb}</span>
+                </span>
+                {/* The switch itself */}
+                <span
+                  aria-hidden
+                  className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${on ? "bg-[var(--tone)]" : "bg-surface-3"}`}
+                >
+                  <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform ${on ? "translate-x-[22px]" : "translate-x-0.5"}`} />
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
 function VoiceSection() {
   const voice = useVoice();
   if (!voice.supported) return null;
@@ -295,7 +356,7 @@ function VoiceSection() {
         <div>
           <H icon={<AudioLines size={18} />} tone="teal">Kibby&apos;s voice</H>
           <p className="mt-1 max-w-[60ch] text-[14px] leading-relaxed text-muted">
-            Kibby reads each comment aloud with a natural voice that runs on your device. The first time, it downloads once (about 90 MB).
+            Kibby reads each comment aloud with a natural voice that runs on your device. The first time, it downloads once (90–300 MB, depending on your device).
           </p>
         </div>
         <button type="button" onClick={() => setVoiceOn(!voice.on)} aria-pressed={voice.on} className="btn btn-ghost h-10 px-4 text-[14px]">

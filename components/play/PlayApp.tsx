@@ -13,6 +13,8 @@ import { materialOf } from "@/lib/analysis/material";
 import type { Color } from "@/lib/analysis/types";
 import { checkedKing, type PieceType } from "@/lib/board/pieces";
 import { StockfishEngine } from "@/lib/engine/engine";
+import { Chess } from "chess.js";
+import { useBoardPrefs } from "@/lib/boardPrefs";
 import { BOTS, chooseMove, LEVELS, type Bot } from "@/lib/engine/bots";
 import { BotAvatar } from "./BotAvatar";
 
@@ -553,12 +555,34 @@ function Game({
 
   const flipped = (vsBot ? user === "b" : false) !== flip;
   const canInput = !result && !botTurn && live;
-  const input = canInput ? game.inputFor(vsBot ? [user] : ["w", "b"]) : null;
+  const prefs = useBoardPrefs();
+  // Pre-move: while the bot thinks, queue your next move; it's played the moment the bot has moved
+  const [premove, setPremove] = useState<{ from: string; to: string } | null>(null);
+  const premoveInput =
+    vsBot && botTurn && live && prefs.premoves
+      ? {
+          canMove: (sq: string) => game.chess.get(sq as never)?.color === user,
+          targets: (sq: string) => premoveTargets(game.fen, sq, user),
+          onMove: (from: string, to: string) => (play("click"), setPremove({ from, to })),
+        }
+      : null;
+  const input = canInput ? game.inputFor(vsBot ? [user] : ["w", "b"]) : premoveInput;
+  useEffect(() => {
+    if (!premove || botTurn || result || game.turn !== user) return;
+    const { from, to } = premove;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- a pre-move is used once, right after the bot's move lands
+    setPremove(null);
+    const pawn = game.chess.get(from as never)?.type === "p";
+    // Not legal any more (the bot's move changed things): the pre-move is simply dropped
+    game.apply(from + to + (pawn && (to[1] === "8" || to[1] === "1") ? "q" : ""));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run when the bot's move lands
+  }, [game.fen, botTurn]);
 
   const names = (vsBot ? { [user]: myName(), [botColor]: bot.name } : { w: players.w.trim() || "White", b: players.b.trim() || "Black" }) as Record<Color, string>;
 
   const takeback = () => {
     play("click");
+    setPremove(null);
     if (!vsBot) return game.undo(1);
     // Undo the bot's reply too, so it's your move again
     game.undo(game.turn === user ? 2 : 1);
@@ -698,6 +722,8 @@ function Game({
               lastMove={shownMove ? { from: shownMove.from, to: shownMove.to } : null}
               check={live ? game.check : checkedKing(shownMove?.after ?? START_FEN)}
               input={input}
+              marks={premove ? [premove.from, premove.to].map((square) => ({ square, color: "rgb(235 97 80 / 0.55)" })) : undefined}
+              onRightClick={() => setPremove(null)}
               promotion={live && game.promo ? { square: game.promo.to, color: game.turn, onPick: (p) => game.promote(p), onCancel: game.cancelPromo } : null}
             />
           </div>
@@ -889,4 +915,16 @@ function Tool({
       {label}
     </button>
   );
+}
+
+/** Where a piece could go if it were your move now: used to offer pre-move squares while the bot thinks. */
+function premoveTargets(fen: string, square: string, side: Color): string[] {
+  const f = fen.split(" ");
+  f[1] = side;
+  f[3] = "-";
+  try {
+    return new Chess(f.join(" "), { skipValidation: true }).moves({ square: square as never, verbose: true }).map((m) => m.to);
+  } catch {
+    return [];
+  }
 }

@@ -14,9 +14,10 @@ import { fetchLichessGame, lichessPager, parseLichessInput } from "@/lib/import/
 import { checkPgn, describeGame, DRAFT_KEY, type GameFacts } from "@/lib/import/pgnCheck";
 import { summariseFromPgn } from "@/lib/import/pgnFile";
 import { play } from "@/lib/sound";
-import { ImportError, type GameSummary } from "@/lib/import/types";
+import { colorOf, ImportError, type GameSummary } from "@/lib/import/types";
 import { profileStore, useBotGames, type BotGame } from "@/lib/profile";
 import { GameConfirm } from "./GameConfirm";
+import { useGameFilters } from "./GameFilters";
 import { GameList, GameListSkeleton } from "./GameList";
 
 type Tab = "pgn" | "upload" | "chesscom" | "lichess" | "bots";
@@ -481,7 +482,7 @@ export function ImportPanel({
               <p className="text-[13px] text-muted">
                 {list.note ?? `${list.games.length} games${list.more?.done() ? ", that's all of them" : ", newest first"}. Pick one to review.`}
               </p>
-              <GameList games={list.games} username={list.username} onPick={(g, side) => onReview(g.pgn, side)} />
+              <FilteredList games={list.games} username={list.username} onPick={(g, side) => onReview(g.pgn, side)} />
               {list.more && !list.more.done() && (
                 <button
                   type="button"
@@ -508,5 +509,17 @@ export function ImportPanel({
         </div>
       )}
     </div>
+  );
+}
+
+/** The imported list with search, status, result and time-control filters above it. */
+function FilteredList({ games, username, onPick }: { games: GameSummary[]; username?: string; onPick: (g: GameSummary, side: Color | null) => void }) {
+  const filters = useGameFilters(games, (g) => colorOf(g, username));
+  return (
+    <>
+      <div className="flex justify-end">{filters.button}</div>
+      {filters.panel}
+      <GameList games={filters.shown} username={username} onPick={onPick} />
+    </>
   );
 }

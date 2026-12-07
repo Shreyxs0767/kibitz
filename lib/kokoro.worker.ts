@@ -1,8 +1,9 @@
 /// <reference lib="webworker" />
 /**
  * Kibby's natural voice: the open Kokoro-82M model (Apache-2.0) running in a
- * background thread, so speaking never freezes the board. The model downloads
- * once (about 90 MB) and the browser caches it.
+ * background thread, so speaking never freezes the board. On computers with
+ * WebGPU it runs on the graphics chip (several times faster, a ~300 MB download);
+ * elsewhere on the CPU (~90 MB). Either is downloaded once and cached.
  */
 import { KokoroTTS } from "kokoro-js";
 
@@ -24,19 +25,30 @@ self.onmessage = (e: MessageEvent<Job>) => {
   queue = queue.then(() => (job.id < skipBefore ? undefined : run(job)));
 };
 
+const progress_callback = (p: { status: string; progress?: number; file?: string }) => {
+  if (p.status === "progress" && p.file?.endsWith(".onnx")) self.postMessage({ type: "progress", progress: p.progress ?? 0 });
+};
+
+async function load(): Promise<KokoroTTS> {
+  const gpu = (self.navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
+  if (gpu && (await gpu.requestAdapter().catch(() => null))) {
+    try {
+      // The library's advice: fp32 on WebGPU (smaller types sound broken there)
+      return await KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "fp32", device: "webgpu", progress_callback });
+    } catch {
+      // Fall through to the CPU version
+    }
+  }
+  return KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "q8", device: "wasm", progress_callback });
+}
+
 async function run({ id, text, voice }: { id: number; text: string; voice: string }) {
   try {
-    model ??= KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", {
-      dtype: "q8",
-      device: "wasm",
-      progress_callback: (p: { status: string; progress?: number; file?: string }) => {
-        if (p.status === "progress" && p.file?.endsWith(".onnx")) self.postMessage({ type: "progress", progress: p.progress ?? 0 });
-      },
-    });
+    model ??= load();
     const tts = await model;
     self.postMessage({ type: "ready" });
-    // Normal pace: slower made Kibby sound flat and read-aloud
-    const audio = await tts.generate(text, { voice: voice as Voice, speed: 1 });
+    // A touch quicker than default: natural conversational pace without changing the pitch
+    const audio = await tts.generate(text, { voice: voice as Voice, speed: 1.08 });
     const samples = audio.audio as Float32Array;
     self.postMessage({ type: "audio", id, samples, rate: audio.sampling_rate }, [samples.buffer]);
   } catch (err) {

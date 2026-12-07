@@ -6,6 +6,7 @@ import { memo, useRef, useState, type PointerEvent as ReactPointerEvent } from "
 import type { Color, Label } from "@/lib/analysis/types";
 import { squareXY, type PieceType, type TrackedPiece } from "@/lib/board/pieces";
 import { LabelBadge } from "@/components/review/LabelBadge";
+import { useBoardPrefs } from "@/lib/boardPrefs";
 import { ArrowPath, type BoardArrow } from "./Arrow";
 
 const FILES = "abcdefgh";
@@ -37,7 +38,19 @@ export interface BoardProps {
   promotion?: { square: string; color: Color; onPick: (p: PieceType) => void; onCancel: () => void } | null;
   /** Show the real 3D board (three.js) instead of the flat one. */
   view3d?: boolean;
+  /** Called on any right-click, e.g. to cancel a pre-move. */
+  onRightClick?: () => void;
 }
+
+// Right-click colours: plain = orange arrows / red squares; Shift = green, Alt = blue, Ctrl = yellow
+const DRAW_COLORS = {
+  plain: { arrow: "rgb(255 170 0 / 0.85)", square: "rgb(235 97 80 / 0.8)" },
+  shift: { arrow: "rgb(120 190 60 / 0.85)", square: "rgb(120 190 60 / 0.75)" },
+  alt: { arrow: "rgb(70 150 230 / 0.85)", square: "rgb(70 150 230 / 0.75)" },
+  ctrl: { arrow: "rgb(240 200 40 / 0.85)", square: "rgb(240 200 40 / 0.75)" },
+};
+const drawColor = (e: { shiftKey: boolean; altKey: boolean; ctrlKey: boolean; metaKey: boolean }) =>
+  DRAW_COLORS[e.shiftKey ? "shift" : e.altKey ? "alt" : e.ctrlKey || e.metaKey ? "ctrl" : "plain"];
 
 // Only downloaded when someone turns 3D on
 const Board3D = dynamic(() => import("./Board3D").then((m) => m.Board3D), {
@@ -62,9 +75,19 @@ const FlatBoard = memo(function FlatBoard({
   input,
   marks = [],
   promotion,
+  onRightClick,
 }: BoardProps) {
   const pos = (sq: string) => squareXY(sq, flipped);
+  const prefs = useBoardPrefs();
   const [selected, setSelected] = useState<string | null>(null);
+  // Your own right-click drawings; they belong to one position and vanish when it changes
+  const [drawn, setDrawn] = useState<{ for: TrackedPiece[]; arrows: BoardArrow[]; squares: { square: string; color: string }[] }>({
+    for: pieces,
+    arrows: [],
+    squares: [],
+  });
+  const mine = drawn.for === pieces ? drawn : { arrows: [], squares: [] };
+  const rightFrom = useRef<string | null>(null);
   const [drag, setDrag] = useState<{ from: string; piece: TrackedPiece } | null>(null);
   const ghost = useRef<HTMLDivElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -86,7 +109,16 @@ const FlatBoard = memo(function FlatBoard({
   };
 
   const onDown = (e: ReactPointerEvent) => {
-    if (!input || promotion || e.button !== 0) return;
+    if (e.button === 2) {
+      onRightClick?.();
+      setSelected(null);
+      if (prefs.drawing) rightFrom.current = squareAt(e.clientX, e.clientY);
+      return;
+    }
+    if (e.button !== 0) return;
+    // A normal click wipes your drawings, like on other chess sites
+    if (mine.arrows.length || mine.squares.length) setDrawn({ for: pieces, arrows: [], squares: [] });
+    if (!input || promotion) return;
     const sq = squareAt(e.clientX, e.clientY);
     if (!sq) return;
     downAt.current = sq;
@@ -111,6 +143,26 @@ const FlatBoard = memo(function FlatBoard({
   };
 
   const onUp = (e: ReactPointerEvent) => {
+    if (e.button === 2) {
+      const from = rightFrom.current;
+      rightFrom.current = null;
+      const to = squareAt(e.clientX, e.clientY);
+      if (!from || !to) return;
+      const c = drawColor(e);
+      // Same square: highlight it; another square: an arrow. Drawing the same thing again removes it.
+      setDrawn((d) => {
+        const m = d.for === pieces ? d : { arrows: [], squares: [] };
+        if (from === to) {
+          const had = m.squares.some((s) => s.square === to && s.color === c.square);
+          const rest = m.squares.filter((s) => s.square !== to);
+          return { for: pieces, arrows: m.arrows, squares: had ? rest : [...rest, { square: to, color: c.square }] };
+        }
+        const had = m.arrows.some((a) => a.from === from && a.to === to && a.color === c.arrow);
+        const rest = m.arrows.filter((a) => !(a.from === from && a.to === to));
+        return { for: pieces, squares: m.squares, arrows: had ? rest : [...rest, { from, to, color: c.arrow }] };
+      });
+      return;
+    }
     if (!drag || !input) return;
     const to = squareAt(e.clientX, e.clientY);
     setDrag(null);
@@ -134,6 +186,7 @@ const FlatBoard = memo(function FlatBoard({
       onPointerMove={onMovePointer}
       onPointerUp={onUp}
       onPointerCancel={() => setDrag(null)}
+      onContextMenu={(e) => e.preventDefault()}
     >
       {/* Squares */}
       <div className="absolute inset-0 grid grid-cols-8 grid-rows-8">
@@ -181,6 +234,9 @@ const FlatBoard = memo(function FlatBoard({
         {marks.map((m) => (
           <Tint key={`mk-${m.square}`} xy={pos(m.square)} background={m.color} />
         ))}
+        {mine.squares.map((m) => (
+          <Tint key={`dr-${m.square}`} xy={pos(m.square)} background={m.color} />
+        ))}
         {check && (
           <Tint
             xy={pos(check)}
@@ -209,7 +265,7 @@ const FlatBoard = memo(function FlatBoard({
 
       {/* Legal move dots (rings on captures) */}
       <div className="pointer-events-none absolute inset-0">
-        {targets.map((sq) => {
+        {(prefs.legalDots ? targets : []).map((sq) => {
           const { x, y } = pos(sq);
           const capture = occupied.has(sq);
           return (
@@ -233,7 +289,7 @@ const FlatBoard = memo(function FlatBoard({
 
       {/* Arrows */}
       <svg viewBox="0 0 8 8" className="pointer-events-none absolute inset-0 h-full w-full">
-        {arrows.map((a) => (
+        {[...arrows, ...mine.arrows].map((a) => (
           <ArrowPath key={`${a.from}${a.to}${a.color}`} arrow={a} flipped={flipped} />
         ))}
       </svg>

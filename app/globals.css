@@ -168,6 +168,59 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/*
+ * A faint chessboard behind every page. It stays still while you scroll, shows most near
+ * the top corners and the bottom, and fades away behind the middle where you read.
+ */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  --sq: color-mix(in srgb, var(--text) 4%, transparent);
+  background-image: conic-gradient(var(--sq) 25%, transparent 0 50%, var(--sq) 0 75%, transparent 0);
+  background-size: 96px 96px;
+  background-position: center top;
+  -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, transparent 20%, #000 95%);
+  mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, transparent 20%, #000 95%);
+}
+
+/*
+ * A quieter cousin of the page pattern for the sidebar and big panels: smaller squares
+ * turned 45° (diamonds), fading in from one edge. Sits above the panel's own glass,
+ * below its content. `checker-soft-up` fades from the bottom instead of the top.
+ */
+.checker-soft {
+  isolation: isolate;
+}
+.checker-soft::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  --sq: color-mix(in srgb, var(--text) 3.5%, transparent);
+  background-image: conic-gradient(var(--sq) 25%, transparent 0 50%, var(--sq) 0 75%, transparent 0);
+  background-size: 26px 26px;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 65%);
+  mask-image: linear-gradient(to bottom, #000, transparent 65%);
+}
+.checker-soft-up::before {
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 75%);
+  mask-image: linear-gradient(to top, #000 10%, transparent 75%);
+}
+.checker-soft-diag::before {
+  /* Diamonds: the same checker drawn on a 45° grid (a bit stronger, as diamonds read lighter) */
+  --sq: color-mix(in srgb, var(--text) 6%, transparent);
+  background-image:
+    linear-gradient(45deg, var(--sq) 25%, transparent 25% 75%, var(--sq) 75%),
+    linear-gradient(45deg, var(--sq) 25%, transparent 25% 75%, var(--sq) 75%);
+  background-size: 22px 22px;
+  background-position: 0 0, 11px 11px;
+}
+
 @layer base {
   /* Display headings: tight, confident sans */
   .font-serif {
@@ -334,8 +387,9 @@ a.hero:hover {
   box-shadow: inset 0 1px 0 var(--glass-edge);
 }
 
-/* A tile washed with its --tone colour, fading out to the bottom right */
-.tinted {
+/* A tile washed with its --tone colour, fading out to the bottom right (and an open question card) */
+.tinted,
+details[open].tint-open {
   background:
     linear-gradient(135deg, color-mix(in srgb, var(--tone, var(--muted)) 24%, transparent), transparent 75%),
     var(--glass-base);

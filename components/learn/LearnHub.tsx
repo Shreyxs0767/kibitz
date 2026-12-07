@@ -17,7 +17,7 @@ const RATING_PATH: Pool[] = ["ccBlitz", "liBlitz", "fide"];
 export function LearnHub() {
   return (
     <div className="w-full space-y-10 pb-10">
-      <header className="hero">
+      <header className="hero checker-soft checker-soft-diag">
         <h1 className="page-title">Learn</h1>
         <p className="mt-1 max-w-[60ch] text-[15px] text-muted">
           See what masters play in any position, replay famous games, look up any chess word, and find out what your rating means elsewhere.
@@ -108,7 +108,7 @@ function Tile({
   children?: React.ReactNode;
 }) {
   return (
-    <Link href={href} className="tinted group flex gap-5 panel p-6 transition-colors hover:border-line-strong" style={toneVar(tone)}>
+    <Link href={href} className="tinted checker-soft checker-soft-diag group relative flex gap-5 panel p-6 transition-colors hover:border-line-strong" style={toneVar(tone)}>
       <div className="flex min-w-0 flex-1 flex-col">
         <span className="icon-chip mb-4 !h-11 !w-11 !rounded-xl">
           <Icon size={20} />

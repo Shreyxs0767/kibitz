@@ -1,6 +1,6 @@
 /**
  * Kibby's voice. Uses Kokoro, an open natural-sounding voice model that runs in
- * the browser (downloaded once, ~90 MB, then cached). Until it's ready, or if
+ * the browser (downloaded once, 90–300 MB depending on the device, then cached). Until it's ready, or if
  * the device can't run it, Kibby stays quiet rather than using a robotic voice;
  * the browser's built-in speech is only a last resort after a failure.
  */
@@ -10,7 +10,7 @@ import { audio, output } from "./sound";
 // The most human-sounding Kokoro voices first (Heart and Bella are its top-rated)
 /** `coach` picks which coach face goes with the voice (see components/review/Coach). */
 export const VOICES = [
-  { id: "af_heart", name: "Heart", blurb: "Bright and friendly", coach: "female" },
+  { id: "af_heart", name: "Heart", blurb: "Warm and friendly", coach: "female" },
   { id: "af_bella", name: "Bella", blurb: "Upbeat and lively", coach: "female" },
   { id: "am_michael", name: "Michael", blurb: "Warm and calm", coach: "male" },
   { id: "bf_emma", name: "Emma", blurb: "Clear, British", coach: "female" },
@@ -115,21 +115,29 @@ async function speakNatural(sentences: string[], mine: number) {
   for (const job of jobs) {
     const { samples, rate } = await job;
     if (mine !== generation) return;
-    // The model's loudness varies a lot between sentences: bring each one up to the same clear level
+    // The model's loudness varies between sentences: even them out at a relaxed level, not a shout
     let peak = 0;
     for (const v of samples) peak = Math.max(peak, Math.abs(v));
-    if (peak > 0.01) for (let i = 0; i < samples.length; i++) samples[i] *= 0.95 / peak;
+    if (peak > 0.01) for (let i = 0; i < samples.length; i++) samples[i] *= 0.7 / peak;
     const buffer = ctx.createBuffer(1, samples.length, rate);
     buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
     const src = ctx.createBufferSource();
     src.buffer = buffer;
-    // A hair faster and brighter sounds eager instead of read-aloud
-    src.playbackRate.value = 1.03;
-    src.connect(output());
+    // Short fades so sentences don't start or stop with a click
+    const gain = ctx.createGain();
+    const t = ctx.currentTime;
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(1, t + 0.02);
+    gain.gain.setValueAtTime(1, t + buffer.duration - 0.04);
+    gain.gain.linearRampToValueAtTime(0, t + buffer.duration);
+    src.connect(gain).connect(output());
     source = src;
     set({ talking: true });
-    src.start();
+    src.start(t);
     await new Promise((r) => (src.onended = r));
+    if (mine !== generation) return;
+    // A small breath between sentences, like a person
+    await new Promise((r) => setTimeout(r, 140));
     if (mine !== generation) return;
   }
   set({ talking: false });
@@ -160,8 +168,12 @@ export function speak(text: string) {
   stopSpeaking();
   const mine = generation;
   const words = spoken(text);
-  // Sentence by sentence, so the first one starts playing while the rest are still being made
-  const sentences = (words.match(/[^.!?]+[.!?]*/g) ?? [words]).map((s) => s.trim()).filter(Boolean);
+  // Sentence by sentence, so the first one starts playing while the rest are still being made.
+  // Long sentences are split at a comma too, so the first sound comes sooner.
+  const sentences = (words.match(/[^.!?]+[.!?]*/g) ?? [words])
+    .flatMap((s) => (s.split(" ").length > 16 ? s.split(/(?<=,)\s+/) : [s]))
+    .map((s) => s.trim())
+    .filter(Boolean);
   if (failed || typeof Worker === "undefined") return speakBasic(words);
   speakNatural(sentences, mine).catch(() => {
     if (mine !== generation) return; // cancelled, not broken
@@ -185,16 +197,17 @@ export function stopSpeaking() {
 }
 
 /** A short, human reaction before Kibby explains a move. `seed` keeps it stable for the same move. */
+// Calm and brief: a real coach reacts quietly most of the time
 const REACTIONS: Record<string, string[]> = {
-  brilliant: ["Wow!", "Oh, that's beautiful!", "Now that's a move!"],
-  great: ["Ooh, nice!", "Great find!", "Oh, I like that!"],
-  best: ["Yes!", "Spot on!", "", "Nice!"],
-  excellent: ["Nice!", "", "Good stuff!"],
-  good: ["", "Okay!", ""],
-  inaccuracy: ["Hmm.", "Close, but…", "Ooh, not quite."],
-  mistake: ["Oops!", "Ah, careful!", "Hmm, that hurts."],
-  miss: ["Ooh, so close!", "Ah, you missed one!"],
-  blunder: ["Oh no!", "Ouch!", "Oof!"],
+  brilliant: ["That's beautiful.", "Lovely move.", "Really well found."],
+  great: ["Nice find.", "Good one.", "I like that."],
+  best: ["", "Spot on.", "", "Good."],
+  excellent: ["", "Nice.", ""],
+  good: ["", "", ""],
+  inaccuracy: ["Hmm.", "Not quite.", ""],
+  mistake: ["Ah, careful here.", "Hmm, that one hurts.", "Let's look at this."],
+  miss: ["So close.", "There was something here."],
+  blunder: ["Ah, that's a tough one.", "Let's slow down here.", "This one matters."],
 };
 export function reaction(label: string, seed: number): string {
   const list = REACTIONS[label];

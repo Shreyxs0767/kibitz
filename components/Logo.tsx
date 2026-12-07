@@ -3,7 +3,7 @@ const BUBBLE =
 const KNIGHT =
   "M44 48H20.5c0-5.2 2.6-9.6 8-12.6l-2.6-2.2c-3.6 1.6-7.4 1.2-9.1-1.6-1.4-2.3-.6-4.8 1.6-6.6l7.8-6.6.4-6.2 3.6 3.2c8.6-.4 15.2 6.2 15.6 15.4.2 5.8-1.8 10.4-1.8 17.2Z";
 
-/** Kibitz mark: a gold knight inside a speech bubble, the onlooker who comments on your game. */
+/** Kibitz mark: a white knight inside a speech bubble (app/icon.svg is the same drawing), the onlooker who comments on your game. */
 export function LogoMark({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden>

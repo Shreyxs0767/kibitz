@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import type { PieceType, TrackedPiece } from "@/lib/board/pieces";
 import type { BoardProps } from "./Board";
 
@@ -24,13 +25,19 @@ function cssColor(css: string): { color: THREE.Color; alpha: number } {
   ctx.fillStyle = resolved;
   ctx.fillRect(0, 0, 1, 1);
   const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
-  return { color: new THREE.Color(r / 255, g / 255, b / 255), alpha: a / 255 };
+  // CSS colours are sRGB; three.js works in linear, so convert or everything looks washed out
+  return { color: new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace), alpha: a / 255 };
 }
 const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 /* ------------------------------------------------------------ piece models */
 
-const lathe = (pts: [number, number][]) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 40);
+/** A turned shape; the profile is smoothed through a spline so pieces look turned, not faceted. */
+const lathe = (pts: [number, number][]) => {
+  const curve = new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y)));
+  const smooth = curve.getPoints(pts.length * 8).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y));
+  return new THREE.LatheGeometry(smooth, 56);
+};
 const BASE: [number, number][] = [
   [0, 0],
   [0.36, 0],
@@ -40,7 +47,7 @@ const BASE: [number, number][] = [
 ];
 
 type Part = { geo: THREE.BufferGeometry; at?: [number, number, number]; scale?: [number, number, number] };
-const ball = (r: number, y: number, x = 0, z = 0): Part => ({ geo: new THREE.SphereGeometry(r, 24, 16), at: [x, y, z] });
+const ball = (r: number, y: number, x = 0, z = 0): Part => ({ geo: new THREE.SphereGeometry(r, 32, 20), at: [x, y, z] });
 
 /** Our own simple turned shapes, built from lathe profiles (no downloaded models). */
 function pieceParts(type: PieceType): Part[] {
@@ -81,7 +88,7 @@ function pieceParts(type: PieceType): Part[] {
       const s = new THREE.Shape();
       s.moveTo(...pts[0]);
       pts.slice(1).forEach((p) => s.lineTo(...p));
-      const head = new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 });
+      const head = new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelSize: 0.045, bevelThickness: 0.05, bevelSegments: 5 });
       head.translate(0, 0, -0.1);
       return [{ geo: lathe([...BASE, [0.22, 0.2], [0.2, 0.3], [0, 0.32]]) }, { geo: head }];
     }
@@ -167,6 +174,38 @@ export function Board3D({ pieces, flipped = false, lastMove, check, input, marks
   );
 }
 
+/**
+ * A grey wood-grain texture drawn on a canvas (no downloaded images). It multiplies
+ * the material colour, so the board keeps the chosen theme's square colours.
+ */
+function grainTexture(seed: number, rings = false) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, 256, 256);
+  let n = seed * 9301 + 49297;
+  const rand = () => ((n = (n * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < 70; i++) {
+    const y = rand() * 256;
+    const shade = 200 + rand() * 50;
+    g.strokeStyle = `rgba(${shade - 40},${shade - 40},${shade - 40},${0.12 + rand() * 0.18})`;
+    g.lineWidth = 0.6 + rand() * 2.2;
+    g.beginPath();
+    for (let x = 0; x <= 256; x += 8) {
+      const wave = Math.sin(x / (rings ? 30 : 60) + i) * (rings ? 6 : 2.5);
+      if (x === 0) g.moveTo(x, y + wave);
+      else g.lineTo(x, y + wave);
+    }
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
 type Tints = {
   lastMove: string[];
   selected: string | null;
@@ -179,30 +218,68 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  // Filmic tone mapping keeps highlights soft instead of blown-out plastic
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1;
   el.appendChild(renderer.domElement);
 
   let dirty = 10;
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x404048, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 2.2);
-  sun.position.set(-5, 11, 6);
+  // A soft studio room for reflections on the lacquered pieces and board
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const room = new RoomEnvironment();
+  scene.environment = pmrem.fromScene(room, 0.04).texture;
+  scene.environmentIntensity = 0.4;
+  room.dispose();
+  pmrem.dispose();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xfff4e6, 0x30303a, 0.5));
+  // Warm key light from the side, cool rim light from behind: gives the pieces shape
+  const sun = new THREE.DirectionalLight(0xffeedd, 1.8);
+  sun.position.set(-6, 12, 5);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1024, 1024);
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.radius = 4;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun);
+  const rim = new THREE.DirectionalLight(0xbfd4ff, 0.8);
+  rim.position.set(6, 6, -8);
+  scene.add(rim);
 
-  // Board: a slab with 64 raised squares on it
-  const frameMat = new THREE.MeshStandardMaterial({ roughness: 0.6 });
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(8.9, 0.34, 8.9), frameMat);
-  frame.position.y = -0.08;
+  // Board: a walnut frame with a rounded edge and 64 wood squares set into it
+  const frameMat = new THREE.MeshPhysicalMaterial({ map: grainTexture(7, true), roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.35 });
+  const edge = new THREE.Shape();
+  const half = 4.55;
+  const rad = 0.28;
+  edge.moveTo(-half + rad, -half);
+  edge.lineTo(half - rad, -half);
+  edge.quadraticCurveTo(half, -half, half, -half + rad);
+  edge.lineTo(half, half - rad);
+  edge.quadraticCurveTo(half, half, half - rad, half);
+  edge.lineTo(-half + rad, half);
+  edge.quadraticCurveTo(-half, half, -half, half - rad);
+  edge.lineTo(-half, -half + rad);
+  edge.quadraticCurveTo(-half, -half, -half + rad, -half);
+  const frameGeo = new THREE.ExtrudeGeometry(edge, { depth: 0.36, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 4, curveSegments: 12 });
+  frameGeo.rotateX(-Math.PI / 2);
+  const frame = new THREE.Mesh(frameGeo, frameMat);
+  frame.position.y = -0.46; // top edge sits just under the squares
   frame.receiveShadow = true;
+  frame.castShadow = true;
   scene.add(frame);
-  const lightMat = new THREE.MeshStandardMaterial({ roughness: 0.55 });
-  const darkMat = new THREE.MeshStandardMaterial({ roughness: 0.55 });
+  // A soft contact shadow under the whole board so it sits on something
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.35 }));
+  floor.position.y = -0.56;
+  floor.receiveShadow = true;
+  scene.add(floor);
+  // Squares stay matte so the theme's two colours keep their contrast under the studio light
+  const lightMat = new THREE.MeshStandardMaterial({ map: grainTexture(3), roughness: 0.7, envMapIntensity: 0.35 });
+  const darkMat = new THREE.MeshStandardMaterial({ map: grainTexture(11), roughness: 0.7, envMapIntensity: 0.35 });
   const squareGeo = new THREE.BoxGeometry(1, 0.2, 1);
   const overlayGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const dotGeo = new THREE.CircleGeometry(0.16, 32).rotateX(-Math.PI / 2);
@@ -238,14 +315,15 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
   const recolor = () => {
     lightMat.color.copy(cssColor(cssVar("--sq-light")).color);
     darkMat.color.copy(cssColor(cssVar("--sq-dark")).color);
-    frameMat.color.set(document.documentElement.classList.contains("light") ? 0xa8aab2 : 0x26272d);
+    frameMat.color.set(0x5a3a26);
     dirty = 20;
   };
 
   // Pieces: one cached set of shapes per type, two materials
   const geoCache = new Map<PieceType, Part[]>();
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1ede4, roughness: 0.38, metalness: 0.02 });
-  const blackMat = new THREE.MeshStandardMaterial({ color: 0x2b2b30, roughness: 0.32, metalness: 0.08 });
+  // Ivory and ebony with a lacquer coat: the coat's reflections keep black pieces readable on dark squares
+  const whiteMat = new THREE.MeshPhysicalMaterial({ color: 0xe6d8bd, roughness: 0.4, clearcoat: 0.8, clearcoatRoughness: 0.18, sheen: 0.3, sheenColor: new THREE.Color(0xfff6e8) });
+  const blackMat = new THREE.MeshPhysicalMaterial({ color: 0x24201f, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12 });
   const groups = new Map<string, THREE.Group>();
   const makePiece = (p: TrackedPiece) => {
     if (!geoCache.has(p.type)) geoCache.set(p.type, pieceParts(p.type));
@@ -258,7 +336,7 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
       m.receiveShadow = true;
       g.add(m);
     }
-    g.scale.setScalar(1.3);
+    g.scale.setScalar(1.22);
     // Knights look at the other side
     if (p.type === "n") g.rotation.y = p.color === "w" ? Math.PI / 2 : -Math.PI / 2;
     g.position.copy(squarePos(p.square));
@@ -268,11 +346,11 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
 
   // Camera on a sphere around the board centre; dragging turns it
   let theta = 0;
-  let phi = 0.82;
-  const radius = 16.5;
+  let phi = 0.72;
+  const radius = 17.5;
   const placeCamera = () => {
     camera.position.set(radius * Math.sin(phi) * Math.sin(theta), radius * Math.cos(phi), radius * Math.sin(phi) * Math.cos(theta));
-    camera.lookAt(0, -0.3, 0);
+    camera.lookAt(0, -0.1, 0.25 * Math.cos(theta));
     dirty = 2;
   };
 
@@ -360,7 +438,7 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
   return {
     setView(flipped: boolean) {
       theta = flipped ? Math.PI : 0;
-      phi = 0.82;
+      phi = 0.72;
       placeCamera();
     },
     setPieces(list: TrackedPiece[]) {
@@ -412,6 +490,8 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
     },
     dispose() {
       cancelAnimationFrame(frameId);
+      scene.environment?.dispose();
+      for (const m of [frameMat, lightMat, darkMat]) m.map?.dispose();
       ro.disconnect();
       themeWatch.disconnect();
       el.removeEventListener("pointerdown", onDown);

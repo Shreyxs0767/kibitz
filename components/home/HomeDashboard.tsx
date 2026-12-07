@@ -10,6 +10,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { MiniBoard } from "@/components/board/MiniBoard";
 import { DemoBoard } from "@/components/review/DemoBoard";
 import { OUTCOME, when } from "@/components/review/GameList";
+import { useGameFilters } from "@/components/review/GameFilters";
 import { LabelBadge } from "@/components/review/LabelBadge";
 import { BotAvatar } from "@/components/play/BotAvatar";
 import { fullMoves } from "@/lib/analysis/skills";
@@ -91,6 +92,7 @@ export function HomeDashboard() {
   const [site, setSite] = useState<"all" | "chesscom" | "lichess">("all");
 
   const linked = !!(profile.chesscom || profile.lichess);
+  const [more, setMore] = useState(0);
   const name = profile.displayName || profile.chesscom || profile.lichess;
   const showSetup = mounted && (!profile.onboarded || reopen);
 
@@ -104,8 +106,8 @@ export function HomeDashboard() {
       jobs.push(
         fetchChessComGames(profile.chesscom, {
           signal: ctrl.signal,
-          want: 12,
-          maxMonths: 2,
+          want: 30,
+          maxMonths: 3,
         }),
       );
       cardJobs.push(
@@ -114,7 +116,7 @@ export function HomeDashboard() {
     }
     if (profile.lichess) {
       jobs.push(
-        fetchLichessGames(profile.lichess, { signal: ctrl.signal, want: 12 }),
+        fetchLichessGames(profile.lichess, { signal: ctrl.signal, want: 30 }),
       );
       cardJobs.push(
         fetchLichessPlayer(profile.lichess, { signal: ctrl.signal }),
@@ -125,7 +127,7 @@ export function HomeDashboard() {
       const ok = res.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
       const failed = res.find((r) => r.status === "rejected") as
         PromiseRejectedResult | undefined;
-      // Up to 12 per site, so the Chess.com / Lichess filter still has a full list
+      // Up to 30 per site, so the site switch and the filters still have a full list
       setGames(ok.sort((a, b) => (b.playedAt ?? 0) - (a.playedAt ?? 0)));
       setError(
         ok.length === 0 && failed ? (failed.reason as Error).message : null,
@@ -149,6 +151,11 @@ export function HomeDashboard() {
           ? profile.lichess
           : undefined,
     );
+
+  const filters = useGameFilters((games ?? []).filter((g) => site === "all" || g.source === site), sideIn);
+  // The newest game is already featured above, unless you're filtering or looking at one site
+  const listed = filters.shown.filter((g) => filters.active || site !== "all" || g !== games?.[0]);
+  const visible = listed.slice(0, 8 + more);
 
   // Older games for the Last 50 / Last 100 dashboard: same public sources, further back
   const fetchMine = async (want: number, signal: AbortSignal) => {
@@ -409,21 +416,25 @@ export function HomeDashboard() {
           <SectionHead
             title="Recent games"
             action={
-              profile.chesscom && profile.lichess ? (
-                <Segmented
-                  options={["all", "chesscom", "lichess"] as const}
-                  value={site}
-                  onChange={setSite}
-                  label="Which site's games"
-                  render={(o) => ({ all: "All games", chesscom: "Chess.com", lichess: "Lichess" })[o]}
-                />
-              ) : (
-                <Link href="/review" className="text-[14px] text-muted hover:text-text">
-                  All games
-                </Link>
-              )
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {filters.button}
+                {profile.chesscom && profile.lichess ? (
+                  <Segmented
+                    options={["all", "chesscom", "lichess"] as const}
+                    value={site}
+                    onChange={setSite}
+                    label="Which site's games"
+                    render={(o) => ({ all: "All games", chesscom: "Chess.com", lichess: "Lichess" })[o]}
+                  />
+                ) : (
+                  <Link href="/review" className="text-[14px] text-muted hover:text-text">
+                    All games
+                  </Link>
+                )}
+              </div>
             }
           />
+          {filters.panel}
           {error && (
             <p
               role="alert"
@@ -440,19 +451,27 @@ export function HomeDashboard() {
                     className="skeleton h-14 border-b border-line last:border-b-0"
                   />
                 ))
-              : games
-                  // The newest game is already featured above
-                  .filter((g, i) => (site === "all" ? i > 0 : g.source === site))
-                  .slice(0, 8)
-                  .map((g) => (
-                    <GameRow
-                      key={g.id}
-                      game={g}
-                      side={sideIn(g)}
-                      onAnalyze={analyze}
-                    />
-                  ))}
+              : visible.map((g) => (
+                  <GameRow key={g.id} game={g} side={sideIn(g)} onAnalyze={analyze} />
+                ))}
+            {games !== null && listed.length === 0 && (
+              <p className="px-4 py-8 text-center text-[14px] text-muted">
+                No games match these filters.{" "}
+                <button type="button" onClick={filters.reset} className="font-semibold text-text underline-offset-2 hover:underline">
+                  Reset
+                </button>
+              </p>
+            )}
           </div>
+          {listed.length > visible.length && (
+            <button
+              type="button"
+              onClick={() => setMore((m) => m + 8)}
+              className="pressable mt-3 w-full panel py-2.5 text-[14px] font-semibold text-muted hover:bg-surface-2 hover:text-text"
+            >
+              Show more ({listed.length - visible.length} left)
+            </button>
+          )}
         </section>
       )}
 

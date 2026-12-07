@@ -1,5 +1,6 @@
 "use client";
 
+import { boardPrefs } from "@/lib/boardPrefs";
 import { Chess, type Move } from "chess.js";
 import { useCallback, useMemo, useState } from "react";
 import type { Color } from "@/lib/analysis/types";
@@ -68,6 +69,12 @@ export function useChessGame(initialFen = START_FEN) {
       onMove: (from, to) => {
         const piece = chess.get(from as never);
         if (piece?.type === "p" && (to[1] === "8" || to[1] === "1")) {
+          // With "Always promote to queen" on, skip the picker
+          if (boardPrefs().autoQueen) {
+            const m = apply(from + to + "q");
+            if (m) onUserMove?.(toUci(m), m);
+            return;
+          }
           setPromo({ from, to });
           return;
         }

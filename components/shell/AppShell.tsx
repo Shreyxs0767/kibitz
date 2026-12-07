@@ -143,7 +143,7 @@ function Sidebar({ pathname, rail, onAvatar }: { pathname: string; rail: boolean
       onMouseLeave={() => setOpen(false)}
       onFocus={(e) => e.target.matches(":focus-visible") && setOpen(true)}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
-      className={`glass fixed inset-y-0 left-0 z-40 hidden flex-col !border-y-0 !border-l-0 py-5 transition-[width] duration-200 ease-[var(--ease-out)] md:flex ${
+      className={`glass checker-soft checker-soft-diag checker-soft-up fixed inset-y-0 left-0 z-40 hidden flex-col !border-y-0 !border-l-0 py-5 transition-[width] duration-200 ease-[var(--ease-out)] md:flex ${
         slim ? "w-[76px] items-center px-3" : "w-[240px] px-4"
       } ${rail && open ? "!shadow-[24px_0_60px_-20px_rgb(0_0_0/0.5)]" : ""}`}
     >
