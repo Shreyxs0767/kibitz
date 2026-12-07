@@ -99,6 +99,23 @@ export function HomeDashboard() {
   const sideIn = (g: GameSummary) =>
     colorOf(g, g.source === "chesscom" ? profile.chesscom : g.source === "lichess" ? profile.lichess : undefined);
 
+  // Older games for the Last 50 / Last 100 dashboard: same public sources, further back
+  const fetchMine = async (want: number, signal: AbortSignal) => {
+    const jobs: Promise<GameSummary[]>[] = [];
+    if (profile.chesscom) jobs.push(fetchChessComGames(profile.chesscom, { signal, want, maxMonths: 12 }));
+    if (profile.lichess) jobs.push(fetchLichessGames(profile.lichess, { signal, want }));
+    const res = await Promise.allSettled(jobs);
+    const found = res.flatMap((r) => (r.status === "fulfilled" ? r.value : []));
+    if (!found.length && res[0]?.status === "rejected") throw res[0].reason;
+    return found
+      .sort((a, b) => (b.playedAt ?? 0) - (a.playedAt ?? 0))
+      .flatMap((g) => {
+        const side = sideIn(g);
+        return side ? [{ pgn: g.pgn, side }] : [];
+      })
+      .slice(0, want);
+  };
+
   const analyze = (g: GameSummary) => {
     play("click");
     queueReview(g.pgn, sideIn(g));
@@ -239,6 +256,7 @@ export function HomeDashboard() {
             const side = sideIn(g);
             return side ? [{ pgn: g.pgn, side }] : [];
           }).slice(0, 10)}
+          fetchMore={linked ? fetchMine : undefined}
         />
       </motion.section>
 

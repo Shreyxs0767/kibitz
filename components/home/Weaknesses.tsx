@@ -20,7 +20,10 @@ const PHASES: [Phase, string][] = [
 ];
 
 /** Your most common mistakes over your last 10, 50 or 100 reviewed games, with Kibby's advice and puzzles to fix them. */
-export function Weaknesses({ recent = [] }: { recent?: RecentGame[] }) {
+/** Fetches up to `want` of your games from your linked accounts, newest first. */
+export type FetchMine = (want: number, signal: AbortSignal) => Promise<RecentGame[]>;
+
+export function Weaknesses({ recent = [], fetchMore }: { recent?: RecentGame[]; fetchMore?: FetchMine }) {
   const all = useInsights();
   const [n, setN] = useState<(typeof WINDOWS)[number]>(10);
   const s = useMemo(() => summarizeInsights(all, n), [all, n]);
@@ -44,7 +47,7 @@ export function Weaknesses({ recent = [] }: { recent?: RecentGame[] }) {
           </div>
         </div>
         {/* Second child in both layouts, so the run survives the switch to the filled card when the first game lands */}
-        <AnalyzeRecent recent={recent} />
+        <AnalyzeRecent recent={recent} target={10} have={0} fetchMore={fetchMore} />
       </SpotlightCard>
     );
 
@@ -63,7 +66,9 @@ export function Weaknesses({ recent = [] }: { recent?: RecentGame[] }) {
           <FeatureIcon icon={Target} tone="gold" size={38} />
           <div>
             <h2 className="font-serif text-[24px] font-medium leading-tight tracking-tight">Your weaknesses</h2>
-            <p className="text-[13px] text-faint">Based on your last {games}</p>
+            <p className="text-[13px] text-faint">
+              {s.games < n ? `Last ${n}: only ${s.games} reviewed so far` : `Based on your last ${games}`}
+            </p>
           </div>
         </div>
         <div role="group" aria-label="Games to include" className="flex rounded-full bg-surface-2 p-1">
@@ -81,7 +86,7 @@ export function Weaknesses({ recent = [] }: { recent?: RecentGame[] }) {
         </div>
       </div>
 
-      <AnalyzeRecent recent={recent} />
+      <AnalyzeRecent recent={recent} target={n} have={all.length} fetchMore={fetchMore} />
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
         <div>
@@ -156,7 +161,19 @@ export function Weaknesses({ recent = [] }: { recent?: RecentGame[] }) {
 }
 
 /** One click to review your latest linked games in a row and fill the dashboard. */
-function AnalyzeRecent({ recent }: { recent: RecentGame[] }) {
+function AnalyzeRecent({
+  recent,
+  target,
+  have,
+  fetchMore,
+}: {
+  recent: RecentGame[];
+  /** The window picked (10, 50 or 100). */
+  target: number;
+  /** Games already on the dashboard. */
+  have: number;
+  fetchMore?: FetchMine;
+}) {
   const all = useInsights();
   const [progress, setProgress] = useState<BatchProgress | null>(null);
   const [note, setNote] = useState<string | null>(null);
@@ -165,31 +182,50 @@ function AnalyzeRecent({ recent }: { recent: RecentGame[] }) {
   const pending = useMemo(() => gamesToAnalyse(recent).length, [recent, all]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => abort.current?.abort(), []);
 
-  async function run() {
-    abort.current = new AbortController();
+  // Home only loads your latest games: a bigger window needs older ones fetched first
+  const missing = target > recent.length && fetchMore ? target - have : 0;
+
+  async function run(more: boolean) {
+    const ctrl = (abort.current = new AbortController());
     setNote(null);
-    setProgress({ game: 1, games: pending, done: 0, total: 1 });
+    // game 0 means "still fetching your games"
+    setProgress({ game: more ? 0 : 1, games: more ? missing : pending, done: 0, total: 1 });
     try {
-      const added = await analyseRecent(recent, { signal: abort.current.signal, onProgress: setProgress });
-      setNote(added ? `Done. ${added} game${added === 1 ? "" : "s"} added to your dashboard.` : null);
+      const items = more ? await fetchMore!(target, ctrl.signal) : recent;
+      const added = await analyseRecent(items, { signal: ctrl.signal, onProgress: setProgress });
+      setNote(
+        added
+          ? `Done. ${added} game${added === 1 ? "" : "s"} added to your dashboard.`
+          : more
+            ? "No older games found on your linked accounts."
+            : null,
+      );
     } catch (e) {
-      setNote(e instanceof AnalysisCancelled ? "Stopped. The games already finished are kept." : `Something went wrong: ${(e as Error).message}`);
+      setNote(
+        e instanceof AnalysisCancelled || ctrl.signal.aborted
+          ? "Stopped. The games already finished are kept."
+          : `Something went wrong: ${(e as Error).message}`,
+      );
     } finally {
       setProgress(null);
     }
   }
 
   if (progress) {
-    const share = ((progress.game - 1 + progress.done / Math.max(progress.total, 1)) / Math.max(progress.games, 1)) * 100;
+    const share = ((Math.max(progress.game - 1, 0) + progress.done / Math.max(progress.total, 1)) / Math.max(progress.games, 1)) * 100;
     return (
       <div className="mt-4 rounded-2xl bg-surface-2 p-4" aria-live="polite">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[14px] font-semibold">
-            Analysing game {progress.game} of {progress.games}
-            <span className="ml-2 font-mono text-[12.5px] font-normal text-faint">
-              move {Math.min(progress.done + 1, progress.total)}/{progress.total}
-            </span>
-          </p>
+          {progress.game === 0 ? (
+            <p className="text-[14px] font-semibold">Finding your older games…</p>
+          ) : (
+            <p className="text-[14px] font-semibold">
+              Analysing game {progress.game} of {progress.games}
+              <span className="ml-2 font-mono text-[12.5px] font-normal text-faint">
+                move {Math.min(progress.done + 1, progress.total)}/{progress.total}
+              </span>
+            </p>
+          )}
           <button type="button" onClick={() => abort.current?.abort()} className="btn btn-ghost h-9 px-3.5 text-[13px]">
             Cancel
           </button>
@@ -202,10 +238,22 @@ function AnalyzeRecent({ recent }: { recent: RecentGame[] }) {
     );
   }
 
+  if (missing > 0)
+    return (
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <button type="button" onClick={() => run(true)} className="btn btn-gold h-11 px-5 text-[14px]">
+          <Lightning size={16} weight="fill" />
+          Analyze {missing} more game{missing === 1 ? "" : "s"}
+        </button>
+        <span className="text-[13px] text-faint">
+          {note ?? `Fills your Last ${target}. About 5 seconds a game, so roughly ${Math.max(1, Math.round((missing * 5) / 60))} min.`}
+        </span>
+      </div>
+    );
   if (!pending) return note ? <p className="mt-4 text-[13.5px] text-muted">{note}</p> : null;
   return (
     <div className="mt-4 flex flex-wrap items-center gap-3">
-      <button type="button" onClick={run} className="btn btn-gold h-11 px-5 text-[14px]">
+      <button type="button" onClick={() => run(false)} className="btn btn-gold h-11 px-5 text-[14px]">
         <Lightning size={16} weight="fill" />
         {pending === recent.length ? `Analyze my last ${pending === 1 ? "game" : `${pending} games`}` : `Analyze ${pending} new game${pending === 1 ? "" : "s"}`}
       </button>
