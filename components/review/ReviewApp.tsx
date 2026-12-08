@@ -157,50 +157,50 @@ export function ReviewApp() {
 
         <div className="rise-in glass relative mt-8 overflow-hidden rounded-[22px] p-4 sm:p-6" style={{ animationDelay: "180ms" }}>
           <div className="relative">
-          <ImportPanel onReview={(text, side) => start(text, side)} error={stage.error}>
-            <fieldset className="border-t border-line pt-5">
-              <legend className="sr-only">Depth</legend>
-              <p aria-hidden className="mb-2 text-[14px] font-semibold">
-                How deep should Stockfish look?
-              </p>
-              <LayoutGroup id="depth">
-                <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1">
-                  {(Object.keys(DEPTHS) as DepthName[]).map((d) => {
-                    const on = depth === d;
-                    return (
-                      <button
-                        type="button"
-                        key={d}
-                        onClick={() => setDepth(d)}
-                        aria-pressed={on}
-                        className="pressable relative rounded-xl px-3 py-2.5 text-left"
-                      >
-                        {on && (
-                          <motion.span
-                            layoutId="depth-pill"
-                            className="absolute inset-0 rounded-xl bg-surface-3"
-                            transition={{ type: "spring", duration: 0.32, bounce: 0.12 }}
-                          />
-                        )}
-                        <span className="relative flex items-center justify-between gap-2">
-                          <span className={`text-[14px] font-semibold capitalize ${on ? "" : "text-muted"}`}>{d}</span>
-                          <span aria-hidden className="flex items-end gap-[3px]">
-                            {[1, 2, 3].map((b) => (
-                              <span
-                                key={b}
-                                className="w-[4px] rounded-full transition-colors duration-200"
-                                style={{ height: 4 + b * 3, background: b <= DEPTH_BARS[d] ? (on ? "#e4e4e7" : "var(--muted)") : "var(--line-strong)" }}
-                              />
-                            ))}
-                          </span>
+          <fieldset className="mb-5 border-b border-line pb-5">
+            <legend className="sr-only">Depth</legend>
+            <p aria-hidden className="mb-2 text-[14px] font-semibold">
+              How deep should Stockfish look?
+            </p>
+            <LayoutGroup id="depth">
+              <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1">
+                {(Object.keys(DEPTHS) as DepthName[]).map((d) => {
+                  const on = depth === d;
+                  return (
+                    <button
+                      type="button"
+                      key={d}
+                      onClick={() => setDepth(d)}
+                      aria-pressed={on}
+                      className="pressable relative rounded-xl px-3 py-2.5 text-left"
+                    >
+                      {on && (
+                        <motion.span
+                          layoutId="depth-pill"
+                          className="absolute inset-0 rounded-xl bg-surface-3"
+                          transition={{ type: "spring", duration: 0.32, bounce: 0.12 }}
+                        />
+                      )}
+                      <span className="relative flex items-center justify-between gap-2">
+                        <span className={`text-[14px] font-semibold capitalize ${on ? "" : "text-muted"}`}>{d}</span>
+                        <span aria-hidden className="flex items-end gap-[3px]">
+                          {[1, 2, 3].map((b) => (
+                            <span
+                              key={b}
+                              className="w-[4px] rounded-full transition-colors duration-200"
+                              style={{ height: 4 + b * 3, background: b <= DEPTH_BARS[d] ? (on ? "#e4e4e7" : "var(--muted)") : "var(--line-strong)" }}
+                            />
+                          ))}
                         </span>
-                        <span className="relative mt-0.5 block text-[12px] text-faint">{DEPTH_INFO[d]}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </LayoutGroup>
-            </fieldset>
+                      </span>
+                      <span className="relative mt-0.5 block text-[12px] text-faint">{DEPTH_INFO[d]}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </LayoutGroup>
+          </fieldset>
+          <ImportPanel onReview={(text, side) => start(text, side)} error={stage.error}>
             <button
               type="button"
               onClick={() => start(OPERA_GAME, null)}
