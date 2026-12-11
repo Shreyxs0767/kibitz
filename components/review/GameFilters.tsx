@@ -40,7 +40,8 @@ export function useGameFilters(games: GameSummary[], sideOf: (g: GameSummary) =>
     return ids;
   }, [games, reviewed, wantStatus]);
 
-  const speeds = SPEEDS.filter((s) => games.some((g) => g.speed === s));
+  // Bullet, blitz and rapid always show; classical and daily only if you have such games
+  const speeds = SPEEDS.filter((s) => s === "bullet" || s === "blitz" || s === "rapid" || games.some((g) => g.speed === s));
   const q = query.trim().toLowerCase();
   const count = picks.status.size + picks.result.size + picks.speed.size + (q ? 1 : 0);
 
