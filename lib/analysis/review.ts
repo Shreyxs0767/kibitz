@@ -150,7 +150,7 @@ export function buildReview(
     });
   });
 
-  const acc = gameAccuracy(reviewed, whiteWinPercents);
+  const acc = gameAccuracy(reviewed);
   const players = {} as Record<Color, PlayerSummary>;
   for (const color of ["w", "b"] as Color[]) {
     const mine = reviewed.filter((m) => m.color === color);
@@ -164,11 +164,12 @@ export function buildReview(
         : null;
     }
     const a = acc[color];
+    const elo = game.headers[color === "w" ? "WhiteElo" : "BlackElo"] || null;
     players[color] = {
       name: game.headers[color === "w" ? "White" : "Black"] || (color === "w" ? "White" : "Black"),
-      elo: game.headers[color === "w" ? "WhiteElo" : "BlackElo"] || null,
+      elo,
       accuracy: a,
-      estimatedRating: a === null ? null : estimateRating(a),
+      estimatedRating: a === null ? null : estimateRating(a, elo ? Number(elo) : null),
       counts,
       phaseAccuracy,
     };

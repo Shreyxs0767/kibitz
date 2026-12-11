@@ -15,7 +15,7 @@ describe("accuracy", () => {
       { color: "w" as const, accuracy: 90 },
       { color: "b" as const, accuracy: 60 },
     ];
-    const r = gameAccuracy(moves, [50, 50, 70, 68, 75]);
+    const r = gameAccuracy(moves);
     expect(r.w!).toBeGreaterThan(r.b!);
     expect(r.w!).toBeLessThanOrEqual(100);
   });
@@ -25,13 +25,19 @@ describe("accuracy", () => {
       color: (i % 2 ? "b" : "w") as "w" | "b",
       accuracy: i === 19 ? 5 : i === 9 ? 70 : 92,
     }));
-    const wp = Array.from({ length: 41 }, (_, i) => (i < 20 ? 52 : 90));
-    const r = gameAccuracy(moves, wp);
-    expect(r.b!).toBeGreaterThan(75);
+    const r = gameAccuracy(moves);
+    expect(r.b!).toBeGreaterThan(70);
     expect(r.b!).toBeLessThan(r.w!);
   });
   it("estimates higher ratings for higher accuracy", () => {
     expect(estimateRating(90)).toBeGreaterThan(estimateRating(70));
-    expect(estimateRating(70)).toBe(1350);
+    expect(estimateRating(70)).toBe(800);
+  });
+  it("starts 'played like' from the player's own rating", () => {
+    expect(estimateRating(90, 400)).toBe(900); // great game for a 400, but still near 400
+    expect(estimateRating(90, 2000)).toBe(2250);
+    expect(estimateRating(74, 1200)).toBe(1200); // typical accuracy keeps the rating
+    expect(estimateRating(30, 1500)).toBe(1000); // one game moves it at most 500
+    expect(estimateRating(99, 300)).toBe(800);
   });
 });

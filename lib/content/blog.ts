@@ -125,7 +125,7 @@ export const BLOG_POSTS: BlogPost[] = [
       {
         h2: "Step 3: the moves are combined",
         paragraphs: [
-          "A plain average would let thirty easy moves hide one disaster. So the game score blends the average with a harmonic mean, which is pulled down by low values, and gives more weight to moves played in sharp positions. That's why one blunder can cost ten points of accuracy even in an otherwise clean game.",
+          "A plain average would let thirty easy moves hide one disaster. So the game score blends the average with a harmonic mean, which is pulled down by low values. That's why one blunder can cost ten points of accuracy even in an otherwise clean game.",
         ],
       },
       {

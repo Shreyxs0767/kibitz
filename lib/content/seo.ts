@@ -278,7 +278,7 @@ export const SEO_PAGES: SeoPage[] = [
       {
         h2: "Step 3: combine the moves into a game score",
         paragraphs: [
-          "Kibitz blends a weighted average (moves in sharp, swinging positions count a little more) with a harmonic mean, which pulls the score down when there are bad moves. Very bad moves count as 25 in the harmonic mean, so one blunder costs points without wiping out an otherwise good game.",
+          "Kibitz blends the plain average of your moves with a harmonic mean, which pulls the score down when there are bad moves. Each bit of lost win chance costs a little more than in Lichess's formula, tuned so Kibitz lands close to Chess.com's accuracy on real games.",
           "Book moves from the opening count as 100, and forced moves (the only legal move) still count.",
         ],
       },
