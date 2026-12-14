@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickVoice, speechRange } from "@/lib/speech";
+import { parts, pickVoice, speechRange } from "@/lib/speech";
 
 const v = (name: string, lang = "en-US") => ({ name, lang }) as SpeechSynthesisVoice;
 
@@ -29,5 +29,16 @@ describe("speechRange", () => {
 
   it("keeps a silent clip from breaking", () => {
     expect(speechRange(new Float32Array(10), 1000)).toEqual([0, 10]);
+  });
+});
+
+describe("parts", () => {
+  it("cuts only a long first sentence at commas and keeps later sentences whole", () => {
+    expect(parts("You played well, kept your pieces safe, and won the endgame cleanly. Then, later, you blundered a rook.")).toEqual([
+      "You played well,",
+      "kept your pieces safe,",
+      "and won the endgame cleanly.",
+      "Then, later, you blundered a rook.",
+    ]);
   });
 });

@@ -12,7 +12,8 @@ import { audio, output } from "./sound";
 export const VOICES = [
   { id: "af_heart", name: "Heart", blurb: "Warm and friendly", coach: "female" },
   { id: "af_bella", name: "Bella", blurb: "Upbeat and lively", coach: "female" },
-  { id: "am_michael", name: "Michael", blurb: "Warm and calm", coach: "male" },
+  { id: "am_puck", name: "Puck", blurb: "Bright and friendly", coach: "male" },
+  { id: "am_michael", name: "Michael", blurb: "Deep and calm", coach: "male" },
   { id: "bf_emma", name: "Emma", blurb: "Clear, British", coach: "female" },
 ] as const;
 export type VoiceId = (typeof VOICES)[number]["id"];
@@ -83,12 +84,15 @@ export function voiceChoice(): VoiceChoice {
   return "mix";
 }
 
+// The man in "mix": Puck is lighter and livelier than Michael, who sounded deep and robotic
+const MIX_MALE: VoiceId = "am_puck";
+
 /** The voice speaking right now (with "mix", whichever one's turn it is). */
 export function voiceName(): VoiceId {
   const choice = voiceChoice();
   if (choice !== "mix") return choice;
   try {
-    if (localStorage.getItem(TURN_KEY) === "am_michael") return "am_michael";
+    if (localStorage.getItem(TURN_KEY)?.startsWith("am_")) return MIX_MALE;
   } catch {}
   return "af_heart";
 }
@@ -105,7 +109,7 @@ export function setVoiceName(id: VoiceChoice) {
 export function nextReviewVoice() {
   if (voiceChoice() !== "mix") return;
   try {
-    localStorage.setItem(TURN_KEY, voiceName() === "af_heart" ? "am_michael" : "af_heart");
+    localStorage.setItem(TURN_KEY, voiceName() === "af_heart" ? MIX_MALE : "af_heart");
   } catch {}
   emit();
 }
@@ -187,10 +191,13 @@ function dropUnwanted() {
   if (ids.length) worker?.postMessage({ cancel: ids });
 }
 
-/** Short pieces (sentences, long ones split at commas), so the first sound is ready quickly. */
-function parts(words: string): string[] {
+/**
+ * One piece per sentence. Only a long first sentence is cut at its commas, so the first sound is
+ * ready quickly; later ones stay whole, since every extra piece costs a phone time to start.
+ */
+export function parts(words: string): string[] {
   return (words.match(/[^.!?]+[.!?]*/g) ?? [words])
-    .flatMap((s) => (s.split(" ").length > 8 ? s.split(/(?<=[,;:])\s+/) : [s]))
+    .flatMap((s, i) => (i === 0 && s.split(" ").length > 8 ? s.split(/(?<=[,;:])\s+/) : [s]))
     .map((s) => s.trim())
     .filter(Boolean);
 }
@@ -281,7 +288,7 @@ function speakBasic(text: string) {
   const male = VOICES.find((v) => v.id === voiceName())?.coach === "male";
   u.voice = pickVoice(speechSynthesis.getVoices(), male);
   if (u.voice) u.lang = u.voice.lang;
-  u.rate = 1.1;
+  u.rate = 1.05;
   u.onstart = () => set({ talking: true });
   u.onend = u.onerror = () => set({ talking: false });
   speechSynthesis.speak(u);
@@ -382,7 +389,7 @@ const SERVER = { talking: false, loading: null };
 
 export function useVoice() {
   const on = useSyncExternalStore(subscribe, voiceOn, () => true);
-  const name = useSyncExternalStore(subscribe, voiceName, () => "am_michael" as VoiceId);
+  const name = useSyncExternalStore(subscribe, voiceName, () => MIX_MALE);
   const choice = useSyncExternalStore(subscribe, voiceChoice, () => "mix" as VoiceChoice);
   const state = useSyncExternalStore(subscribe, () => snap, () => SERVER);
   const ok = useSyncExternalStore(subscribe, supported, () => false);

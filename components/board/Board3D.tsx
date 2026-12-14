@@ -35,7 +35,7 @@ function cssColor(css: string): { color: THREE.Color; alpha: number } {
 const lathe = (pts: [number, number][]) => {
   const curve = new THREE.SplineCurve(pts.map(([r, y]) => new THREE.Vector2(r, y)));
   const smooth = curve.getPoints(pts.length * 8).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y));
-  return new THREE.LatheGeometry(smooth, 56);
+  return new THREE.LatheGeometry(smooth, 40);
 };
 // Units are squares: a base is 0.6 wide, so every piece has air around it on its square
 const BASE: [number, number][] = [
@@ -103,8 +103,18 @@ function pieceParts(type: PieceType): Part[] {
 
 /* ------------------------------------------------------------------ board */
 
+type Handlers = {
+  /** A click on a square (or empty space: null). */
+  click: (sq: string | null) => void;
+  /** A press on a piece: true if it may be dragged (it's yours to move). */
+  grab: (sq: string) => boolean;
+  /** A dragged piece let go over a square: true if that was a legal move. */
+  drop: (from: string, to: string | null) => boolean;
+};
+
 /**
- * A real 3D chessboard (three.js), seen from a fixed seat at the table. Click a piece, then a square, to move.
+ * A real 3D chessboard (three.js): natural wood pieces on a high-contrast board in a wooden frame,
+ * seen from a seat at the table. Drag a piece to a square, or click the piece and then the square.
  * Shows the same position and moves as the flat Board; arrows and move badges stay on the flat view.
  */
 export function Board3D({ pieces, flipped = false, lastMove, check, input, marks, promotion, fallback }: BoardProps & { fallback: ReactNode }) {
@@ -112,7 +122,7 @@ export function Board3D({ pieces, flipped = false, lastMove, check, input, marks
   const api = useRef<ReturnType<typeof buildScene> | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  // The latest props for the click handler, which lives inside the scene
+  // The latest props for the handlers, which live inside the scene
   const live = useRef({ input, selected });
   useEffect(() => {
     live.current = { input, selected };
@@ -122,13 +132,28 @@ export function Board3D({ pieces, flipped = false, lastMove, check, input, marks
     const el = host.current;
     if (!el) return;
     try {
-      api.current = buildScene(el, (sq) => {
-        const { input: inp, selected: sel } = live.current;
-        if (!inp || !sq) return setSelected(null);
-        if (sel && inp.targets(sel).includes(sq)) {
-          inp.onMove(sel, sq);
+      api.current = buildScene(el, {
+        click(sq) {
+          const { input: inp, selected: sel } = live.current;
+          if (!inp || !sq) return setSelected(null);
+          if (sel && inp.targets(sel).includes(sq)) {
+            inp.onMove(sel, sq);
+            setSelected(null);
+          } else setSelected(inp.canMove(sq) ? sq : null);
+        },
+        grab(sq) {
+          const inp = live.current.input;
+          if (!inp?.canMove(sq)) return false;
+          setSelected(sq);
+          return true;
+        },
+        drop(from, to) {
+          const inp = live.current.input;
+          if (!inp || !to || !inp.targets(from).includes(to)) return false;
+          inp.onMove(from, to);
           setSelected(null);
-        } else setSelected(inp.canMove(sq) ? sq : null);
+          return true;
+        },
       });
     } catch {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- no WebGL on this device: show the flat board
@@ -156,8 +181,8 @@ export function Board3D({ pieces, flipped = false, lastMove, check, input, marks
 
   if (failed) return <>{fallback}</>;
   return (
-    <div className="relative aspect-square w-full select-none overflow-hidden rounded-[6px] bg-[radial-gradient(100%_75%_at_50%_30%,#3b322b,#14110f)]">
-      <div ref={host} className="absolute inset-0" role="img" aria-label="3D chessboard. Click a piece, then a square, to move." />
+    <div className="relative aspect-square w-full select-none overflow-hidden rounded-[6px] bg-[#5a3e2c]">
+      <div ref={host} className="absolute inset-0 touch-none" role="img" aria-label="3D chessboard. Drag a piece to a square, or click the piece and then the square." />
       {promotion && (
         <div className="absolute inset-0 grid place-items-center bg-black/40">
           <div className="flex gap-2 rounded-2xl bg-surface p-2 shadow-xl">
@@ -177,37 +202,105 @@ export function Board3D({ pieces, flipped = false, lastMove, check, input, marks
   );
 }
 
-/**
- * A grey wood-grain texture drawn on a canvas (no downloaded images). It multiplies
- * the material colour, so the board keeps the chosen theme's square colours.
- */
-function grainTexture(seed: number, rings = false) {
+/* --------------------------------------------------------------- textures */
+// All drawn on canvases: no downloaded images
+
+const seeded = (seed: number) => {
+  let n = seed * 9301 + 49297;
+  return () => (n = (n * 9301 + 49297) % 233280) / 233280;
+};
+
+const toTexture = (c: HTMLCanvasElement, repeat = 1) => {
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat, repeat);
+  tex.anisotropy = 4;
+  return tex;
+};
+
+/** Wood grain in grey, to multiply a material's colour: long wavy lines, darker where `rings`. */
+function woodCanvas(seed: number, size = 256, lines = 70, strength = 1) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, size, size);
+  const rand = seeded(seed);
+  for (let i = 0; i < lines; i++) {
+    const y = rand() * size;
+    const shade = 150 + rand() * 70;
+    g.strokeStyle = `rgba(${shade},${shade - 8},${shade - 18},${(0.1 + rand() * 0.2) * strength})`;
+    g.lineWidth = 0.6 + rand() * 2.4;
+    g.beginPath();
+    for (let x = 0; x <= size; x += 8) {
+      const yy = y + Math.sin(x / 50 + i) * 3 + Math.sin(x / 13 + i * 2) * 0.8;
+      if (x === 0) g.moveTo(x, yy);
+      else g.lineTo(x, yy);
+    }
+    g.stroke();
+  }
+  return c;
+}
+
+/** Soft marble veins in grey, for the squares. */
+function marbleTexture(seed: number) {
   const c = document.createElement("canvas");
   c.width = c.height = 256;
   const g = c.getContext("2d")!;
   g.fillStyle = "#fff";
   g.fillRect(0, 0, 256, 256);
-  let n = seed * 9301 + 49297;
-  const rand = () => ((n = (n * 9301 + 49297) % 233280) / 233280);
-  for (let i = 0; i < 70; i++) {
-    const y = rand() * 256;
-    const shade = 200 + rand() * 50;
-    g.strokeStyle = `rgba(${shade - 40},${shade - 40},${shade - 40},${0.12 + rand() * 0.18})`;
-    g.lineWidth = 0.6 + rand() * 2.2;
+  const rand = seeded(seed);
+  g.filter = "blur(1px)";
+  for (let i = 0; i < 14; i++) {
+    g.strokeStyle = `rgba(150,150,150,${0.08 + rand() * 0.16})`;
+    g.lineWidth = 0.5 + rand() * 2;
     g.beginPath();
-    for (let x = 0; x <= 256; x += 8) {
-      const wave = Math.sin(x / (rings ? 30 : 60) + i) * (rings ? 6 : 2.5);
-      if (x === 0) g.moveTo(x, y + wave);
-      else g.lineTo(x, y + wave);
+    let x = rand() * 256;
+    let y = rand() * 256;
+    g.moveTo(x, y);
+    for (let k = 0; k < 6; k++) {
+      x += (rand() - 0.3) * 90;
+      y += (rand() - 0.5) * 70;
+      g.quadraticCurveTo(x - 20 + rand() * 40, y - 20 + rand() * 40, x, y);
     }
     g.stroke();
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
-  return tex;
+  return toTexture(c);
 }
+
+/** The frame's top: maple with a dark inlay line around the squares and a–h, 1–8 facing whoever sits at the table. */
+function frameTopTexture(flipped: boolean) {
+  const size = 1024;
+  const c = woodCanvas(5, size, 160, 1.2);
+  const g = c.getContext("2d")!;
+  const sq = size / FRAME_SPAN;
+  const border = (FRAME_SPAN - 8) / 2;
+  const inner = border * sq;
+  g.strokeStyle = "rgba(60,35,20,0.85)";
+  g.lineWidth = 6;
+  g.strokeRect(inner - 8, inner - 8, 8 * sq + 16, 8 * sq + 16);
+  g.fillStyle = "rgba(70,42,25,0.8)";
+  g.font = `600 ${Math.round(sq * 0.3)}px system-ui, sans-serif`;
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  const label = (text: string, x: number, y: number) => {
+    g.save();
+    g.translate(x, y);
+    if (flipped) g.rotate(Math.PI);
+    g.fillText(text, 0, 0);
+    g.restore();
+  };
+  const near = flipped ? inner / 2 : size - inner / 2; // the border nearest the player
+  const side = flipped ? size - inner / 2 : inner / 2;
+  for (let i = 0; i < 8; i++) {
+    label(FILES[i].toUpperCase(), inner + (i + 0.5) * sq, near);
+    label(String(8 - i), side, inner + (i + 0.5) * sq);
+  }
+  return toTexture(c);
+}
+
+/* ------------------------------------------------------------------ scene */
 
 type Tints = {
   lastMove: string[];
@@ -217,53 +310,60 @@ type Tints = {
   targets: { square: string; taken: boolean }[];
 };
 
-function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+/** Width of the board with its frame, in squares. */
+const FRAME_SPAN = 9.6;
+
+function buildScene(el: HTMLDivElement, on: Handlers) {
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+  // Phones get fewer pixels and a smaller shadow map: smooth beats sharp when dragging
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, touch ? 1.5 : 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  // Filmic tone mapping keeps highlights soft instead of blown-out plastic
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 0.95;
   el.appendChild(renderer.domElement);
 
   let dirty = 10;
   const scene = new THREE.Scene();
-  // A soft studio room for reflections on the lacquered pieces and board
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, 0.04).texture;
-  scene.environmentIntensity = 0.7;
+  scene.environmentIntensity = 0.5;
   room.dispose();
   pmrem.dispose();
-  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
-  scene.add(new THREE.HemisphereLight(0xfff3e2, 0x2a2220, 0.55));
-  // Warm key light from the side, cool rim light from behind: gives the pieces shape
-  const sun = new THREE.DirectionalLight(0xffeedd, 1.25);
-  sun.position.set(-5, 11, 7);
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+
+  // A bright, warm room: sky light, a key light high on the left, a soft fill, and a back light for outlines
+  scene.add(new THREE.HemisphereLight(0xfff4e4, 0x5a4030, 0.6));
+  const sun = new THREE.DirectionalLight(0xfff0dc, 1.6);
+  sun.position.set(-6, 13, 6);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 6;
+  sun.shadow.mapSize.setScalar(touch ? 1024 : 2048);
+  sun.shadow.radius = 5;
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
-  Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
+  Object.assign(sun.shadow.camera, { left: -7, right: 7, top: 7, bottom: -7 });
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun);
-  // Fill from the other side so no piece's face goes black
-  const fill = new THREE.DirectionalLight(0xfff0e0, 0.45);
-  fill.position.set(7, 6, 6);
+  const fill = new THREE.DirectionalLight(0xffeedd, 0.45);
+  fill.position.set(8, 6, 7);
   scene.add(fill);
-  // A strong back light (always behind the board from your seat) outlines every piece, so dark pieces stand out
-  const rim = new THREE.DirectionalLight(0xdfe8ff, 1.6);
-  rim.position.set(0, 7, -10);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.9);
   scene.add(rim);
 
-  // Board: a walnut frame with a rounded edge and 64 wood squares set into it
-  const frameMat = new THREE.MeshPhysicalMaterial({ map: grainTexture(7, true), roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.35 });
+  // The table the board stands on
+  const tableMat = new THREE.MeshStandardMaterial({ map: toTexture(woodCanvas(21, 512, 120, 1.4), 3), color: 0x7a5640, roughness: 0.6 });
+  const table = new THREE.Mesh(new THREE.PlaneGeometry(60, 60).rotateX(-Math.PI / 2), tableMat);
+  table.position.y = -0.5;
+  table.receiveShadow = true;
+  scene.add(table);
+
+  // The frame: a light maple slab with rounded corners; its top carries the inlay and coordinates
+  const half = FRAME_SPAN / 2;
+  const rad = 0.25;
   const edge = new THREE.Shape();
-  const half = 4.45;
-  const rad = 0.28;
   edge.moveTo(-half + rad, -half);
   edge.lineTo(half - rad, -half);
   edge.quadraticCurveTo(half, -half, half, -half + rad);
@@ -273,26 +373,28 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
   edge.quadraticCurveTo(-half, half, -half, half - rad);
   edge.lineTo(-half, -half + rad);
   edge.quadraticCurveTo(-half, -half, -half + rad, -half);
-  const frameGeo = new THREE.ExtrudeGeometry(edge, { depth: 0.28, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 4, curveSegments: 12 });
+  const frameSideMat = new THREE.MeshStandardMaterial({ map: toTexture(woodCanvas(9), 2), color: 0xb48a60, roughness: 0.5 });
+  const frameGeo = new THREE.ExtrudeGeometry(edge, { depth: 0.5, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 3, curveSegments: 8 });
   frameGeo.rotateX(-Math.PI / 2);
-  const frame = new THREE.Mesh(frameGeo, frameMat);
-  frame.position.y = -0.36; // top edge sits just under the squares
-  frame.receiveShadow = true;
+  const frame = new THREE.Mesh(frameGeo, frameSideMat);
+  frame.position.y = -0.5;
   frame.castShadow = true;
+  frame.receiveShadow = true;
   scene.add(frame);
-  // A soft contact shadow under the whole board so it sits on something
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.28 }));
-  floor.position.y = -0.46;
-  floor.receiveShadow = true;
-  scene.add(floor);
-  // Squares stay matte so the theme's two colours keep their contrast under the studio light
-  const lightMat = new THREE.MeshStandardMaterial({ map: grainTexture(3), roughness: 0.55, envMapIntensity: 0.4 });
-  const darkMat = new THREE.MeshStandardMaterial({ map: grainTexture(11), roughness: 0.55, envMapIntensity: 0.4 });
-  const squareGeo = new THREE.BoxGeometry(1, 0.2, 1); // top at BOARD_TOP
+  const frameTopMat = new THREE.MeshStandardMaterial({ map: frameTopTexture(false), color: 0xd2a676, roughness: 0.45 });
+  const frameTop = new THREE.Mesh(new THREE.PlaneGeometry(FRAME_SPAN, FRAME_SPAN).rotateX(-Math.PI / 2), frameTopMat);
+  frameTop.position.y = 0.065;
+  frameTop.receiveShadow = true;
+  scene.add(frameTop);
+
+  // Squares: cream and charcoal marble, as far apart in brightness as wood pieces allow
+  const lightMat = new THREE.MeshStandardMaterial({ map: marbleTexture(3), color: 0xe4dccd, roughness: 0.35 });
+  const darkMat = new THREE.MeshStandardMaterial({ map: marbleTexture(11), color: 0x262322, roughness: 0.4 });
+  const squareGeo = new THREE.BoxGeometry(1, 0.1, 1);
   const overlayGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const dotGeo = new THREE.CircleGeometry(0.16, 32).rotateX(-Math.PI / 2);
   const ringGeo = new THREE.RingGeometry(0.4, 0.48, 40).rotateX(-Math.PI / 2);
-  const dotMat = new THREE.MeshBasicMaterial({ color: 0x111111, transparent: true, opacity: 0.32, depthWrite: false });
+  const dotMat = new THREE.MeshBasicMaterial({ color: 0x2a8a4a, transparent: true, opacity: 0.6, depthWrite: false });
   const squares: THREE.Mesh[] = [];
   const overlays = new Map<string, THREE.Mesh>();
   const dots = new Map<string, { dot: THREE.Mesh; ring: THREE.Mesh }>();
@@ -300,7 +402,7 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
     for (let r = 1; r <= 8; r++) {
       const sq = `${FILES[f]}${r}`;
       const mesh = new THREE.Mesh(squareGeo, (f + r) % 2 === 1 ? lightMat : darkMat);
-      mesh.position.copy(squarePos(sq)).setY(0);
+      mesh.position.copy(squarePos(sq)).setY(BOARD_TOP - 0.05);
       mesh.receiveShadow = true;
       mesh.userData.square = sq;
       scene.add(mesh);
@@ -320,16 +422,13 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
       dots.set(sq, { dot, ring });
     }
 
-  // Tournament wood whatever the 2D theme: honey maple and deep walnut, in a darker walnut frame
-  lightMat.color.set(0xb98a55);
-  darkMat.color.set(0x5e3620);
-  frameMat.color.set(0x2b190f);
-
-  // Pieces: one cached set of shapes per type, two materials
+  // Pieces: light boxwood and dark rosewood, satin-varnished, grain running up the piece
+  const pieceGrain = toTexture(woodCanvas(13, 256, 50, 0.8));
+  pieceGrain.rotation = Math.PI / 2;
+  pieceGrain.repeat.set(1, 3);
+  const whiteMat = new THREE.MeshPhysicalMaterial({ map: pieceGrain, color: 0xe2b47c, roughness: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.3 });
+  const blackMat = new THREE.MeshPhysicalMaterial({ map: pieceGrain, color: 0x5a321d, roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.25 });
   const geoCache = new Map<PieceType, Part[]>();
-  // Ivory and ebony with a lacquer coat: the coat's reflections keep black pieces readable on dark squares
-  const whiteMat = new THREE.MeshPhysicalMaterial({ color: 0xe9d7b4, roughness: 0.42, clearcoat: 0.9, clearcoatRoughness: 0.15, sheen: 0.4, sheenColor: new THREE.Color(0xfff8ee) });
-  const blackMat = new THREE.MeshPhysicalMaterial({ color: 0x1c1714, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.4 });
   const groups = new Map<string, THREE.Group>();
   const makePiece = (p: TrackedPiece) => {
     if (!geoCache.has(p.type)) geoCache.set(p.type, pieceParts(p.type));
@@ -339,26 +438,25 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
       if (part.at) m.position.set(...part.at);
       if (part.scale) m.scale.set(...part.scale);
       m.castShadow = true;
-      m.receiveShadow = true;
+      m.receiveShadow = !touch; // self-shadowing is costly and barely visible on a phone
       g.add(m);
     }
-        g.scale.setScalar(1.08);
-    // Knights turned side-on, facing the middle, so the horse's profile shows from either seat
+    g.scale.setScalar(1.14);
+    // Knights side-on, facing the middle, so the horse's profile shows from either seat
     if (p.type === "n") g.rotation.y = FILES.indexOf(p.square[0]) < 4 ? 0 : Math.PI;
     g.position.copy(squarePos(p.square));
     scene.add(g);
     return g;
   };
 
-  // A fixed seat at the table: low enough that pieces stand up, high enough to see the far rank
+  // A seat at the table, low enough that the pieces stand tall
   let theta = 0;
   const placeCamera = () => {
-    rim.position.set(-10 * Math.sin(theta), 7, -10 * Math.cos(theta));
-    const phi = 0.86; // angle from straight down
-    const radius = 17.2;
+    const phi = 0.8; // angle from straight down
+    const radius = 18.2;
     camera.position.set(radius * Math.sin(phi) * Math.sin(theta), radius * Math.cos(phi), radius * Math.sin(phi) * Math.cos(theta));
-    // Aim a little in front of the centre so the board sits in the middle of its frame
-    camera.lookAt(0.55 * Math.sin(theta), 0, 0.55 * Math.cos(theta));
+    camera.lookAt(0.6 * Math.sin(theta), 0, 0.6 * Math.cos(theta));
+    rim.position.set(-9 * Math.sin(theta), 8, -9 * Math.cos(theta));
     dirty = 2;
   };
 
@@ -372,38 +470,90 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
   const ro = new ResizeObserver(resize);
   ro.observe(el);
 
-  // Clicks pick a piece or a square
+  // Pointer input: press a piece and drag it to a square, or click a piece and then a square
   const ray = new THREE.Raycaster();
-  const onClick = (e: MouseEvent) => {
+  const boardPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -BOARD_TOP);
+  const hitPoint = new THREE.Vector3();
+  const aim = (e: PointerEvent) => {
     const r = el.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
-    const pieceHit = ray.intersectObjects([...groups.values()], true)[0];
-    if (pieceHit) {
-      let o: THREE.Object3D | null = pieceHit.object;
-      while (o && !o.userData.square) o = o.parent;
-      if (o) return onSquare(o.userData.square);
-    }
-    const sqHit = ray.intersectObjects(squares)[0];
-    onSquare(sqHit ? sqHit.object.userData.square : null);
   };
-  el.addEventListener("click", onClick);
+  const squareAt = (p: THREE.Vector3) => {
+    const f = Math.floor(p.x + 4);
+    const rank = Math.floor(4.5 - p.z + 0.5);
+    return f >= 0 && f < 8 && rank >= 1 && rank <= 8 ? `${FILES[f]}${rank}` : null;
+  };
+  // Of the pieces under the pointer, the one standing on the square under it wins: a tall piece in
+  // front shouldn't steal the press meant for a short one behind it
+  const pieceUnder = () => {
+    const owner = (o: THREE.Object3D | null) => {
+      while (o && !o.userData.square) o = o.parent;
+      return o as THREE.Group | null;
+    };
+    const hits = ray.intersectObjects([...groups.values()], true).map((h) => owner(h.object)).filter(Boolean) as THREE.Group[];
+    const sq = ray.ray.intersectPlane(boardPlane, hitPoint) ? squareAt(hitPoint) : null;
+    return hits.find((g) => g.userData.square === sq) ?? hits[0] ?? null;
+  };
+  let press: { x: number; y: number; group: THREE.Group | null; from: string | null; dragging: boolean } | null = null;
+  const onDown = (e: PointerEvent) => {
+    aim(e);
+    const group = pieceUnder();
+    const from = group ? (group.userData.square as string) : ray.ray.intersectPlane(boardPlane, hitPoint) && squareAt(hitPoint);
+    const draggable = !!group && on.grab(group.userData.square);
+    press = { x: e.clientX, y: e.clientY, group: draggable ? group : null, from: from || null, dragging: false };
+    try {
+      el.setPointerCapture(e.pointerId); // keeps the drag going if the finger leaves the board
+    } catch {}
+  };
+  const onMove = (e: PointerEvent) => {
+    if (!press?.group) return;
+    if (!press.dragging && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 5) return;
+    press.dragging = true;
+    aim(e);
+    if (!ray.ray.intersectPlane(boardPlane, hitPoint)) return;
+    // The piece follows the finger, lifted a little so it reads as picked up
+    press.group.userData.held = true;
+    press.group.position.set(Math.max(-4.3, Math.min(4.3, hitPoint.x)), BOARD_TOP + 0.35, Math.max(-4.3, Math.min(4.3, hitPoint.z)));
+    dirty = 2;
+  };
+  const onUp = (e: PointerEvent) => {
+    const p = press;
+    press = null;
+    if (!p) return;
+    if (p.dragging && p.group) {
+      aim(e);
+      const to = ray.ray.intersectPlane(boardPlane, hitPoint) ? squareAt(hitPoint) : null;
+      p.group.userData.held = false;
+      // A legal drop moves it there (the new position arrives through setPieces); anything else glides back
+      if (on.drop(p.group.userData.square, to)) p.group.position.copy(squarePos(to!));
+      dirty = 4;
+      return;
+    }
+    on.click(p.from);
+  };
+  const onCancel = () => {
+    if (press?.group) press.group.userData.held = false;
+    press = null;
+    dirty = 4;
+  };
+  el.addEventListener("pointerdown", onDown);
+  el.addEventListener("pointermove", onMove);
+  el.addEventListener("pointerup", onUp);
+  el.addEventListener("pointercancel", onCancel);
 
-
-  // Render only while something changes: pieces sliding, the camera turning, new tints
+  // Render only while something changes: a piece sliding or held, new tints, a resize
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let frameId = 0;
   const tick = () => {
     frameId = requestAnimationFrame(tick);
     let moving = false;
     for (const g of groups.values()) {
+      if (g.userData.held) continue;
       const target = g.userData.target as THREE.Vector3;
-      const d = Math.hypot(target.x - g.position.x, target.z - g.position.z);
-      if (d > 0.002 && !reduce) {
+      const d = Math.hypot(target.x - g.position.x, target.z - g.position.z) + Math.abs(target.y - g.position.y);
+      if (d > 0.003 && !reduce) {
         moving = true;
-        g.position.x += (target.x - g.position.x) * 0.22;
-        g.position.z += (target.z - g.position.z) * 0.22;
-        // A small hop while travelling
-        g.position.y = BOARD_TOP + Math.min(0.35, d * 0.25);
+        g.position.lerp(target, 0.25);
       } else g.position.copy(target);
     }
     if (moving || dirty > 0) {
@@ -419,6 +569,9 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
   return {
     setView(flipped: boolean) {
       theta = flipped ? Math.PI : 0;
+      frameTopMat.map?.dispose();
+      frameTopMat.map = frameTopTexture(flipped);
+      frameTopMat.needsUpdate = true;
       placeCamera();
     },
     setPieces(list: TrackedPiece[]) {
@@ -454,14 +607,14 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
         const { color, alpha } = cssColor(css);
         const mat = m.material as THREE.MeshBasicMaterial;
         mat.color.copy(color);
-        // Tints stay see-through so the square's colour shows under them
+        // Tints stay see-through so the square shows under them
         mat.opacity = Math.min(alpha, 0.7);
         m.visible = true;
       };
-      lastMove.forEach((sq) => tint(sq, "rgb(150 170 200 / 0.55)"));
+      lastMove.forEach((sq) => tint(sq, "rgb(230 150 40 / 0.5)"));
       marks.forEach((m) => tint(m.square, m.color));
       if (check) tint(check, "rgb(229 72 77 / 0.65)");
-      if (selected) tint(selected, "rgb(236 196 86 / 0.7)");
+      if (selected) tint(selected, "rgb(240 170 50 / 0.65)");
       for (const t of targets) {
         const d = dots.get(t.square);
         if (d) (t.taken ? d.ring : d.dot).visible = true;
@@ -471,9 +624,13 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
     dispose() {
       cancelAnimationFrame(frameId);
       scene.environment?.dispose();
-      for (const m of [frameMat, lightMat, darkMat]) m.map?.dispose();
+      for (const m of [tableMat, frameSideMat, frameTopMat, lightMat, darkMat]) m.map?.dispose();
+      pieceGrain.dispose();
       ro.disconnect();
-      el.removeEventListener("click", onClick);
+      el.removeEventListener("pointerdown", onDown);
+      el.removeEventListener("pointermove", onMove);
+      el.removeEventListener("pointerup", onUp);
+      el.removeEventListener("pointercancel", onCancel);
       const geos = new Set<THREE.BufferGeometry>();
       const mats = new Set<THREE.Material>();
       scene.traverse((o) => {

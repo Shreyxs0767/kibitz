@@ -57,7 +57,7 @@ async function run({ id, text, voice, light }: { id: number; text: string; voice
     const tts = await model;
     self.postMessage({ type: "ready" });
     // Brisker than default, like a coach talking at a normal pace; Kokoro keeps the pitch
-    const audio = await tts.generate(text, { voice: voice as Voice, speed: 1.3 });
+    const audio = await tts.generate(text, { voice: voice as Voice, speed: 1.15 });
     const samples = audio.audio as Float32Array;
     self.postMessage({ type: "audio", id, samples, rate: audio.sampling_rate }, [samples.buffer]);
   } catch (err) {

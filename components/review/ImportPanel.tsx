@@ -41,6 +41,16 @@ function loadNames(): { chesscom?: string; lichess?: string } {
     return {};
   }
 }
+/**
+ * Fills an empty username box the moment it appears (each tab mounts its own): your linked account
+ * first, else the name you used last time. You can still type over it.
+ */
+function prefill(site: "chesscom" | "lichess") {
+  return (el: HTMLInputElement | null) => {
+    if (!el || el.value) return;
+    el.value = profileStore.get()[site] || loadNames()[site] || "";
+  };
+}
 function saveName(site: "chesscom" | "lichess", name: string) {
   try {
     localStorage.setItem(STORE, JSON.stringify({ ...loadNames(), [site]: name }));
@@ -100,11 +110,7 @@ export function ImportPanel({
     memory.list = list;
   }, [tab, list]);
 
-  // Fill in the names used last time (uncontrolled inputs, so no re-render)
   useEffect(() => {
-    const saved = loadNames();
-    if (ccInput.current && saved.chesscom) ccInput.current.value = saved.chesscom;
-    if (liInput.current && saved.lichess) liInput.current.value = saved.lichess;
     // ?from=chesscom (links from the home page) opens that tab; a saved draft refills the PGN box
     const from = new URLSearchParams(location.search).get("from");
     const draft = localStorage.getItem(DRAFT_KEY);
@@ -335,7 +341,10 @@ export function ImportPanel({
               <span className="relative flex-1">
               <User size={18} className={fieldIcon} />
               <input
-                ref={ccInput}
+                ref={(el) => {
+                  ccInput.current = el;
+                  prefill("chesscom")(el);
+                }}
                 id="cc-name"
                 autoComplete="off"
                 autoCapitalize="off"
@@ -364,7 +373,10 @@ export function ImportPanel({
               <span className="relative flex-1">
               <LinkSimple size={18} className={fieldIcon} />
               <input
-                ref={liInput}
+                ref={(el) => {
+                  liInput.current = el;
+                  prefill("lichess")(el);
+                }}
                 id="li-name"
                 autoComplete="off"
                 autoCapitalize="off"
