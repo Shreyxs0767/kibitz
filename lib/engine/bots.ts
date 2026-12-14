@@ -24,12 +24,12 @@ const CURVE = [
   { rating: 400, depth: 1, lines: 6, temperature: 30, randomRate: 0.4 },
   { rating: 700, depth: 2, lines: 6, temperature: 18, randomRate: 0.22 },
   { rating: 1000, depth: 4, lines: 5, temperature: 11, randomRate: 0.12 },
-  { rating: 1300, depth: 6, lines: 4, temperature: 7, randomRate: 0.06 },
-  { rating: 1600, depth: 8, lines: 4, temperature: 4, randomRate: 0.03 },
-  { rating: 1900, depth: 11, lines: 3, temperature: 2.2, randomRate: 0.01 },
-  { rating: 2200, depth: 14, lines: 2, temperature: 1, randomRate: 0 },
-  { rating: 2600, depth: 16, lines: 2, temperature: 0.4, randomRate: 0 },
-  { rating: 3000, depth: 18, lines: 1, temperature: 0.01, randomRate: 0 },
+  { rating: 1300, depth: 8, lines: 4, temperature: 7, randomRate: 0.06 },
+  { rating: 1600, depth: 10, lines: 4, temperature: 4, randomRate: 0.03 },
+  { rating: 1900, depth: 13, lines: 3, temperature: 2.2, randomRate: 0.01 },
+  { rating: 2200, depth: 16, lines: 2, temperature: 1, randomRate: 0 },
+  { rating: 2600, depth: 18, lines: 2, temperature: 0.4, randomRate: 0 },
+  { rating: 3000, depth: 20, lines: 1, temperature: 0.01, randomRate: 0 },
 ];
 
 /** Engine settings that play at roughly this rating. */

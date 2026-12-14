@@ -113,7 +113,7 @@ describe("player lookups", () => {
 describe("bot roster", () => {
   it("keeps the original tuning at its anchor ratings", () => {
     expect(strengthFor(1000)).toEqual({ depth: 4, lines: 5, temperature: 11, randomRate: 0.12 });
-    expect(strengthFor(3000)).toEqual({ depth: 18, lines: 1, temperature: 0.01, randomRate: 0 });
+    expect(strengthFor(3000)).toEqual({ depth: 20, lines: 1, temperature: 0.01, randomRate: 0 });
   });
   it("gets stronger as the rating goes up", () => {
     for (let i = 1; i < BOTS.length; i++) {

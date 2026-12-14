@@ -45,26 +45,29 @@ export function ReviewApp() {
   const engine = useRef<StockfishEngine | null>(null);
   const abort = useRef<AbortController | null>(null);
 
-  // A game sent from another page (Home's "Analyze", Play's "Review this game")
-  const handedOff = useRef(false);
+  // A game sent from another page (Home's "Analyze", Play's "Review this game"). Next keeps this page
+  // alive in the background between visits and re-runs this on each return, so it must not run only once.
+  const sharedOpened = useRef(false);
   useEffect(() => {
-    if (handedOff.current) return;
-    handedOff.current = true;
     // A shared review link: /review#g=…
     if (location.hash.includes("g=")) {
+      if (sharedOpened.current) return;
+      sharedOpened.current = true;
       void readShareHash(location.hash).then((shared) =>
         shared ? start(shared.pgn, shared.side, { shared: true, ply: shared.ply }) : setStage({ kind: "input", error: "That share link is broken or incomplete." }),
       );
       return;
     }
+    // Taking it out of storage makes it a one-time handoff
     const raw = sessionStorage.getItem(HANDOFF_KEY);
     if (!raw) return;
     sessionStorage.removeItem(HANDOFF_KEY);
+    abort.current?.abort();
     try {
       const { pgn, side } = JSON.parse(raw) as { pgn: string; side: Color | null };
       void start(pgn, side);
     } catch {}
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once on arrival
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on each arrival
   }, []);
 
   async function start(text: string, side: Color | null, opts: { shared?: boolean; ply?: number } = {}) {

@@ -28,7 +28,6 @@ function cssColor(css: string): { color: THREE.Color; alpha: number } {
   // CSS colours are sRGB; three.js works in linear, so convert or everything looks washed out
   return { color: new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace), alpha: a / 255 };
 }
-const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 /* ------------------------------------------------------------ piece models */
 
@@ -38,59 +37,66 @@ const lathe = (pts: [number, number][]) => {
   const smooth = curve.getPoints(pts.length * 8).map((p) => new THREE.Vector2(Math.max(0, p.x), p.y));
   return new THREE.LatheGeometry(smooth, 56);
 };
+// Units are squares: a base is 0.6 wide, so every piece has air around it on its square
 const BASE: [number, number][] = [
   [0, 0],
-  [0.36, 0],
-  [0.36, 0.07],
-  [0.3, 0.12],
-  [0.24, 0.16],
+  [0.3, 0],
+  [0.31, 0.04],
+  [0.3, 0.08],
+  [0.26, 0.1],
+  [0.27, 0.13],
+  [0.22, 0.16],
 ];
 
 type Part = { geo: THREE.BufferGeometry; at?: [number, number, number]; scale?: [number, number, number] };
 const ball = (r: number, y: number, x = 0, z = 0): Part => ({ geo: new THREE.SphereGeometry(r, 32, 20), at: [x, y, z] });
+// A collar: the thin ring that sits under every head, as on a Staunton set
+const COLLAR = (y: number, r: number): [number, number][] => [[r, y], [r + 0.07, y + 0.02], [r + 0.07, y + 0.045], [r - 0.01, y + 0.07]];
 
-/** Our own simple turned shapes, built from lathe profiles (no downloaded models). */
+/** Our own turned shapes in classic proportions (no downloaded models), each taller than the last. */
 function pieceParts(type: PieceType): Part[] {
   switch (type) {
     case "p":
-      return [{ geo: lathe([...BASE, [0.2, 0.18], [0.13, 0.36], [0.2, 0.4], [0.11, 0.43], [0, 0.44]]) }, ball(0.15, 0.56)];
+      return [{ geo: lathe([...BASE, [0.16, 0.22], [0.1, 0.4], ...COLLAR(0.42, 0.11), [0, 0.5]]) }, ball(0.15, 0.62)];
     case "r": {
-      const body = lathe([...BASE, [0.24, 0.18], [0.2, 0.58], [0.28, 0.62], [0.28, 0.78], [0.18, 0.78], [0.18, 0.72], [0, 0.72]]);
+      const body = lathe([...BASE, [0.2, 0.22], [0.17, 0.58], [0.22, 0.62], [0.23, 0.82], [0.17, 0.82], [0.17, 0.76], [0, 0.76]]);
       const teeth = [0, 1, 2, 3].map((i): Part => {
         const a = (i * Math.PI) / 2 + Math.PI / 4;
-        return { geo: new THREE.BoxGeometry(0.12, 0.09, 0.12), at: [Math.cos(a) * 0.22, 0.82, Math.sin(a) * 0.22] };
+        return { geo: new THREE.BoxGeometry(0.1, 0.09, 0.1), at: [Math.cos(a) * 0.18, 0.86, Math.sin(a) * 0.18] };
       });
       return [{ geo: body }, ...teeth];
     }
     case "b":
       return [
-        { geo: lathe([...BASE, [0.22, 0.18], [0.12, 0.55], [0.21, 0.58], [0.1, 0.63], [0, 0.63]]) },
-        { geo: new THREE.SphereGeometry(0.15, 24, 16), at: [0, 0.78, 0], scale: [1, 1.45, 1] },
-        ball(0.05, 1.0),
+        { geo: lathe([...BASE, [0.19, 0.22], [0.1, 0.64], ...COLLAR(0.66, 0.1), [0, 0.74]]) },
+        { geo: new THREE.SphereGeometry(0.14, 32, 20), at: [0, 0.9, 0], scale: [1, 1.5, 1] },
+        ball(0.045, 1.13),
       ];
     case "q": {
-      const body = lathe([...BASE, [0.25, 0.18], [0.13, 0.7], [0.23, 0.74], [0.28, 0.9], [0.2, 0.9], [0, 0.86]]);
-      const spikes = Array.from({ length: 8 }, (_, i) => ball(0.045, 0.92, Math.cos((i * Math.PI) / 4) * 0.25, Math.sin((i * Math.PI) / 4) * 0.25));
-      return [{ geo: body }, ...spikes, ball(0.08, 0.97)];
+      const body = lathe([...BASE, [0.21, 0.22], [0.11, 0.78], ...COLLAR(0.8, 0.12), [0.14, 0.9], [0.23, 1.04], [0.17, 1.04], [0, 1.0]]);
+      const spikes = Array.from({ length: 8 }, (_, i) => ball(0.038, 1.06, Math.cos((i * Math.PI) / 4) * 0.2, Math.sin((i * Math.PI) / 4) * 0.2));
+      return [{ geo: body }, ...spikes, ball(0.07, 1.1)];
     }
     case "k":
       return [
-        { geo: lathe([...BASE, [0.25, 0.18], [0.14, 0.72], [0.24, 0.76], [0.27, 0.9], [0, 0.96]]) },
-        { geo: new THREE.BoxGeometry(0.07, 0.3, 0.07), at: [0, 1.1, 0] },
-        { geo: new THREE.BoxGeometry(0.22, 0.07, 0.07), at: [0, 1.13, 0] },
+        { geo: lathe([...BASE, [0.22, 0.22], [0.12, 0.84], ...COLLAR(0.86, 0.13), [0.15, 0.96], [0.23, 1.08], [0, 1.12]]) },
+        { geo: new THREE.BoxGeometry(0.06, 0.26, 0.06), at: [0, 1.25, 0] },
+        { geo: new THREE.BoxGeometry(0.2, 0.06, 0.06), at: [0, 1.28, 0] },
       ];
     case "n": {
-      // A plain horse-head silhouette, nose towards +x, cut out and given depth
+      // A horse-head silhouette, nose towards +x, cut out and given rounded depth
+      // Neck rising from the base, arched mane at the back, long muzzle at the front, two ears on top
       const pts: [number, number][] = [
-        [-0.2, 0.28], [0.18, 0.28], [0.1, 0.48], [0.24, 0.6], [0.29, 0.7], [0.24, 0.77],
-        [0.07, 0.8], [0.0, 0.93], [-0.07, 0.84], [-0.16, 0.78], [-0.22, 0.6], [-0.24, 0.42],
+        [-0.17, 0.24], [0.14, 0.24], [0.1, 0.36], [0.06, 0.48], [0.13, 0.57], [0.25, 0.66], [0.29, 0.72],
+        [0.26, 0.77], [0.15, 0.79], [0.07, 0.86], [0.04, 0.97], [-0.01, 0.9], [-0.05, 0.96], [-0.09, 0.86],
+        [-0.15, 0.79], [-0.19, 0.66], [-0.2, 0.5], [-0.19, 0.36],
       ];
       const s = new THREE.Shape();
       s.moveTo(...pts[0]);
       pts.slice(1).forEach((p) => s.lineTo(...p));
-      const head = new THREE.ExtrudeGeometry(s, { depth: 0.2, bevelEnabled: true, bevelSize: 0.045, bevelThickness: 0.05, bevelSegments: 5 });
-      head.translate(0, 0, -0.1);
-      return [{ geo: lathe([...BASE, [0.22, 0.2], [0.2, 0.3], [0, 0.32]]) }, { geo: head }];
+      const head = new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: true, bevelSize: 0.035, bevelThickness: 0.045, bevelSegments: 6, curveSegments: 4 });
+      head.translate(0, 0, -0.04);
+      return [{ geo: lathe([...BASE, [0.2, 0.22], [0.18, 0.27], [0, 0.28]]) }, { geo: head }];
     }
   }
 }
@@ -98,7 +104,7 @@ function pieceParts(type: PieceType): Part[] {
 /* ------------------------------------------------------------------ board */
 
 /**
- * A real 3D chessboard (three.js). Drag to turn the board; click a piece, then a square, to move.
+ * A real 3D chessboard (three.js), seen from a fixed seat at the table. Click a piece, then a square, to move.
  * Shows the same position and moves as the flat Board; arrows and move badges stay on the flat view.
  */
 export function Board3D({ pieces, flipped = false, lastMove, check, input, marks, promotion, fallback }: BoardProps & { fallback: ReactNode }) {
@@ -150,11 +156,8 @@ export function Board3D({ pieces, flipped = false, lastMove, check, input, marks
 
   if (failed) return <>{fallback}</>;
   return (
-    <div className="relative aspect-square w-full select-none overflow-hidden rounded-[6px] bg-[radial-gradient(120%_90%_at_50%_0%,#3a3d46,#15161a)]">
-      <div ref={host} className="absolute inset-0 touch-none" role="img" aria-label="3D chessboard. Drag to turn it; click a piece, then a square, to move." />
-      <p className="pointer-events-none absolute bottom-2 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/40 px-3 py-1 text-[11.5px] text-white/80 backdrop-blur-sm">
-        Drag to turn the board
-      </p>
+    <div className="relative aspect-square w-full select-none overflow-hidden rounded-[6px] bg-[radial-gradient(100%_75%_at_50%_30%,#3b322b,#14110f)]">
+      <div ref={host} className="absolute inset-0" role="img" aria-label="3D chessboard. Click a piece, then a square, to move." />
       {promotion && (
         <div className="absolute inset-0 grid place-items-center bg-black/40">
           <div className="flex gap-2 rounded-2xl bg-surface p-2 shadow-xl">
@@ -218,11 +221,11 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // Filmic tone mapping keeps highlights soft instead of blown-out plastic
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1;
+  renderer.toneMappingExposure = 1.0;
   el.appendChild(renderer.domElement);
 
   let dirty = 10;
@@ -231,30 +234,35 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = new RoomEnvironment();
   scene.environment = pmrem.fromScene(room, 0.04).texture;
-  scene.environmentIntensity = 0.4;
+  scene.environmentIntensity = 0.7;
   room.dispose();
   pmrem.dispose();
-  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
-  scene.add(new THREE.HemisphereLight(0xfff4e6, 0x30303a, 0.5));
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+  scene.add(new THREE.HemisphereLight(0xfff3e2, 0x2a2220, 0.55));
   // Warm key light from the side, cool rim light from behind: gives the pieces shape
-  const sun = new THREE.DirectionalLight(0xffeedd, 1.8);
-  sun.position.set(-6, 12, 5);
+  const sun = new THREE.DirectionalLight(0xffeedd, 1.25);
+  sun.position.set(-5, 11, 7);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.radius = 4;
+  sun.shadow.radius = 6;
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.02;
   Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
   sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun);
-  const rim = new THREE.DirectionalLight(0xbfd4ff, 0.8);
-  rim.position.set(6, 6, -8);
+  // Fill from the other side so no piece's face goes black
+  const fill = new THREE.DirectionalLight(0xfff0e0, 0.45);
+  fill.position.set(7, 6, 6);
+  scene.add(fill);
+  // A strong back light (always behind the board from your seat) outlines every piece, so dark pieces stand out
+  const rim = new THREE.DirectionalLight(0xdfe8ff, 1.6);
+  rim.position.set(0, 7, -10);
   scene.add(rim);
 
   // Board: a walnut frame with a rounded edge and 64 wood squares set into it
   const frameMat = new THREE.MeshPhysicalMaterial({ map: grainTexture(7, true), roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.35 });
   const edge = new THREE.Shape();
-  const half = 4.55;
+  const half = 4.45;
   const rad = 0.28;
   edge.moveTo(-half + rad, -half);
   edge.lineTo(half - rad, -half);
@@ -265,22 +273,22 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
   edge.quadraticCurveTo(-half, half, -half, half - rad);
   edge.lineTo(-half, -half + rad);
   edge.quadraticCurveTo(-half, -half, -half + rad, -half);
-  const frameGeo = new THREE.ExtrudeGeometry(edge, { depth: 0.36, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 4, curveSegments: 12 });
+  const frameGeo = new THREE.ExtrudeGeometry(edge, { depth: 0.28, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 4, curveSegments: 12 });
   frameGeo.rotateX(-Math.PI / 2);
   const frame = new THREE.Mesh(frameGeo, frameMat);
-  frame.position.y = -0.46; // top edge sits just under the squares
+  frame.position.y = -0.36; // top edge sits just under the squares
   frame.receiveShadow = true;
   frame.castShadow = true;
   scene.add(frame);
   // A soft contact shadow under the whole board so it sits on something
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.35 }));
-  floor.position.y = -0.56;
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.28 }));
+  floor.position.y = -0.46;
   floor.receiveShadow = true;
   scene.add(floor);
   // Squares stay matte so the theme's two colours keep their contrast under the studio light
-  const lightMat = new THREE.MeshStandardMaterial({ map: grainTexture(3), roughness: 0.7, envMapIntensity: 0.35 });
-  const darkMat = new THREE.MeshStandardMaterial({ map: grainTexture(11), roughness: 0.7, envMapIntensity: 0.35 });
-  const squareGeo = new THREE.BoxGeometry(1, 0.2, 1);
+  const lightMat = new THREE.MeshStandardMaterial({ map: grainTexture(3), roughness: 0.55, envMapIntensity: 0.4 });
+  const darkMat = new THREE.MeshStandardMaterial({ map: grainTexture(11), roughness: 0.55, envMapIntensity: 0.4 });
+  const squareGeo = new THREE.BoxGeometry(1, 0.2, 1); // top at BOARD_TOP
   const overlayGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const dotGeo = new THREE.CircleGeometry(0.16, 32).rotateX(-Math.PI / 2);
   const ringGeo = new THREE.RingGeometry(0.4, 0.48, 40).rotateX(-Math.PI / 2);
@@ -312,18 +320,16 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
       dots.set(sq, { dot, ring });
     }
 
-  const recolor = () => {
-    lightMat.color.copy(cssColor(cssVar("--sq-light")).color);
-    darkMat.color.copy(cssColor(cssVar("--sq-dark")).color);
-    frameMat.color.set(0x5a3a26);
-    dirty = 20;
-  };
+  // Tournament wood whatever the 2D theme: honey maple and deep walnut, in a darker walnut frame
+  lightMat.color.set(0xb98a55);
+  darkMat.color.set(0x5e3620);
+  frameMat.color.set(0x2b190f);
 
   // Pieces: one cached set of shapes per type, two materials
   const geoCache = new Map<PieceType, Part[]>();
   // Ivory and ebony with a lacquer coat: the coat's reflections keep black pieces readable on dark squares
-  const whiteMat = new THREE.MeshPhysicalMaterial({ color: 0xe6d8bd, roughness: 0.4, clearcoat: 0.8, clearcoatRoughness: 0.18, sheen: 0.3, sheenColor: new THREE.Color(0xfff6e8) });
-  const blackMat = new THREE.MeshPhysicalMaterial({ color: 0x24201f, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12 });
+  const whiteMat = new THREE.MeshPhysicalMaterial({ color: 0xe9d7b4, roughness: 0.42, clearcoat: 0.9, clearcoatRoughness: 0.15, sheen: 0.4, sheenColor: new THREE.Color(0xfff8ee) });
+  const blackMat = new THREE.MeshPhysicalMaterial({ color: 0x1c1714, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08, envMapIntensity: 1.4 });
   const groups = new Map<string, THREE.Group>();
   const makePiece = (p: TrackedPiece) => {
     if (!geoCache.has(p.type)) geoCache.set(p.type, pieceParts(p.type));
@@ -336,21 +342,23 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
       m.receiveShadow = true;
       g.add(m);
     }
-    g.scale.setScalar(1.22);
-    // Knights look at the other side
-    if (p.type === "n") g.rotation.y = p.color === "w" ? Math.PI / 2 : -Math.PI / 2;
+        g.scale.setScalar(1.08);
+    // Knights turned side-on, facing the middle, so the horse's profile shows from either seat
+    if (p.type === "n") g.rotation.y = FILES.indexOf(p.square[0]) < 4 ? 0 : Math.PI;
     g.position.copy(squarePos(p.square));
     scene.add(g);
     return g;
   };
 
-  // Camera on a sphere around the board centre; dragging turns it
+  // A fixed seat at the table: low enough that pieces stand up, high enough to see the far rank
   let theta = 0;
-  let phi = 0.72;
-  const radius = 17.5;
   const placeCamera = () => {
+    rim.position.set(-10 * Math.sin(theta), 7, -10 * Math.cos(theta));
+    const phi = 0.86; // angle from straight down
+    const radius = 17.2;
     camera.position.set(radius * Math.sin(phi) * Math.sin(theta), radius * Math.cos(phi), radius * Math.sin(phi) * Math.cos(theta));
-    camera.lookAt(0, -0.1, 0.25 * Math.cos(theta));
+    // Aim a little in front of the centre so the board sits in the middle of its frame
+    camera.lookAt(0.55 * Math.sin(theta), 0, 0.55 * Math.cos(theta));
     dirty = 2;
   };
 
@@ -364,29 +372,9 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
   const ro = new ResizeObserver(resize);
   ro.observe(el);
 
-  // Clicks pick a piece or a square; a drag (more than a few pixels) turns the board instead
+  // Clicks pick a piece or a square
   const ray = new THREE.Raycaster();
-  let down: { x: number; y: number; moved: boolean } | null = null;
-  const onDown = (e: PointerEvent) => {
-    down = { x: e.clientX, y: e.clientY, moved: false };
-    el.setPointerCapture(e.pointerId);
-  };
-  const onMove = (e: PointerEvent) => {
-    if (!down) return;
-    const dx = e.clientX - down.x;
-    const dy = e.clientY - down.y;
-    if (!down.moved && Math.hypot(dx, dy) < 6) return;
-    down.moved = true;
-    theta -= dx * 0.008;
-    phi = Math.min(1.2, Math.max(0.2, phi - dy * 0.006));
-    down.x = e.clientX;
-    down.y = e.clientY;
-    placeCamera();
-  };
-  const onUp = (e: PointerEvent) => {
-    const wasClick = down && !down.moved;
-    down = null;
-    if (!wasClick) return;
+  const onClick = (e: MouseEvent) => {
     const r = el.getBoundingClientRect();
     ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera);
     const pieceHit = ray.intersectObjects([...groups.values()], true)[0];
@@ -398,14 +386,8 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
     const sqHit = ray.intersectObjects(squares)[0];
     onSquare(sqHit ? sqHit.object.userData.square : null);
   };
-  const onCancel = () => (down = null);
-  el.addEventListener("pointerdown", onDown);
-  el.addEventListener("pointermove", onMove);
-  el.addEventListener("pointerup", onUp);
-  el.addEventListener("pointercancel", onCancel);
+  el.addEventListener("click", onClick);
 
-  const themeWatch = new MutationObserver(recolor);
-  themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
   // Render only while something changes: pieces sliding, the camera turning, new tints
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -430,7 +412,6 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
     }
   };
 
-  recolor();
   placeCamera();
   resize();
   tick();
@@ -438,7 +419,6 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
   return {
     setView(flipped: boolean) {
       theta = flipped ? Math.PI : 0;
-      phi = 0.72;
       placeCamera();
     },
     setPieces(list: TrackedPiece[]) {
@@ -493,11 +473,7 @@ function buildScene(el: HTMLDivElement, onSquare: (sq: string | null) => void) {
       scene.environment?.dispose();
       for (const m of [frameMat, lightMat, darkMat]) m.map?.dispose();
       ro.disconnect();
-      themeWatch.disconnect();
-      el.removeEventListener("pointerdown", onDown);
-      el.removeEventListener("pointermove", onMove);
-      el.removeEventListener("pointerup", onUp);
-      el.removeEventListener("pointercancel", onCancel);
+      el.removeEventListener("click", onClick);
       const geos = new Set<THREE.BufferGeometry>();
       const mats = new Set<THREE.Material>();
       scene.traverse((o) => {

@@ -509,7 +509,9 @@ function Game({
         const res = await engine.current.analyse(game.fen, bot.depth);
         const legal = game.chess.moves({ verbose: true }).map((m) => m.from + m.to + (m.promotion ?? ""));
         const uci = chooseMove(res.lines, botColor, legal, bot);
-        await new Promise((r) => setTimeout(r, Math.max(0, 450 + Math.random() * 500 - (Date.now() - t0))));
+        // Opening moves come quickly; after that the bot takes a real think, like a person would
+        const think = game.chess.history().length < 10 ? 500 + Math.random() * 700 : 1100 + Math.random() * 1900;
+        await new Promise((r) => setTimeout(r, Math.max(0, think - (Date.now() - t0))));
         if (!cancelled) game.apply(uci);
       } catch {
         // cancelled by a takeback, resign or leaving the page
