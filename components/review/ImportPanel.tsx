@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, FileUp as FileArrowUp, FileText, Link as LinkSimple, Bot as Robot, User } from "lucide-react";
+import { ArrowRight, CircleCheck as CheckCircle, FileUp as FileArrowUp, FileText, Link as LinkSimple, Bot as Robot, User } from "lucide-react";
 import { LayoutGroup, motion } from "motion/react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ComponentType } from "react";
@@ -15,7 +15,7 @@ import { checkPgn, describeGame, DRAFT_KEY, type GameFacts } from "@/lib/import/
 import { summariseFromPgn } from "@/lib/import/pgnFile";
 import { play } from "@/lib/sound";
 import { colorOf, ImportError, type GameSummary } from "@/lib/import/types";
-import { profileStore, useBotGames, type BotGame } from "@/lib/profile";
+import { profileStore, useBotGames, useProfile, type BotGame } from "@/lib/profile";
 import { GameConfirm } from "./GameConfirm";
 import { useGameFilters } from "./GameFilters";
 import { GameList, GameListSkeleton } from "./GameList";
@@ -40,16 +40,6 @@ function loadNames(): { chesscom?: string; lichess?: string } {
   } catch {
     return {};
   }
-}
-/**
- * Fills an empty username box the moment it appears (each tab mounts its own): your linked account
- * first, else the name you used last time. You can still type over it.
- */
-function prefill(site: "chesscom" | "lichess") {
-  return (el: HTMLInputElement | null) => {
-    if (!el || el.value) return;
-    el.value = profileStore.get()[site] || loadNames()[site] || "";
-  };
 }
 function saveName(site: "chesscom" | "lichess", name: string) {
   try {
@@ -92,8 +82,18 @@ export function ImportPanel({
   // A pasted or uploaded game waiting for "Analyze this game"
   const [confirm, setConfirm] = useState<{ pgn: string; facts: GameFacts } | null>(null);
   const botGames = useBotGames();
-  const ccInput = useRef<HTMLInputElement>(null);
-  const liInput = useRef<HTMLInputElement>(null);
+  // The username boxes start with your linked account (else the name you used last), and follow the
+  // profile: it can change after this page first appeared (linked on Home, or synced from your other device)
+  const profile = useProfile();
+  const [names, setNames] = useState({ chesscom: "", lichess: "" });
+  const [shownLinks, setShownLinks] = useState<{ chesscom?: string; lichess?: string }>({});
+  if (shownLinks.chesscom !== profile.chesscom || shownLinks.lichess !== profile.lichess) {
+    setShownLinks({ chesscom: profile.chesscom, lichess: profile.lichess });
+    setNames((n) => ({
+      chesscom: profile.chesscom || n.chesscom || loadNames().chesscom || "",
+      lichess: profile.lichess || n.lichess || loadNames().lichess || "",
+    }));
+  }
   const fileInput = useRef<HTMLInputElement>(null);
   const request = useRef<AbortController | null>(null);
   const results = useRef<HTMLDivElement>(null);
@@ -124,11 +124,9 @@ export function ImportPanel({
     /* eslint-enable react-hooks/set-state-in-effect */
     if (!from && !memory.list && linked) {
       if (chesscom) {
-        if (ccInput.current) ccInput.current.value = chesscom;
         loadChessCom(chesscom);
       } else if (lichess) {
         setTab("lichess");
-        if (liInput.current) liInput.current.value = lichess;
         loadLichessUser(lichess);
       }
     }
@@ -164,7 +162,7 @@ export function ImportPanel({
 
   function findChessCom(e: React.FormEvent) {
     e.preventDefault();
-    const name = ccInput.current?.value.trim() ?? "";
+    const name = names.chesscom.trim();
     if (name) loadChessCom(name);
   }
 
@@ -198,7 +196,7 @@ export function ImportPanel({
 
   function openLichess(e: React.FormEvent) {
     e.preventDefault();
-    const text = liInput.current?.value ?? "";
+    const text = names.lichess;
     const parsed = parseLichessInput(text);
     if (!parsed) {
       setError("Paste a Lichess game link (like lichess.org/AbCd1234) or type a username.");
@@ -341,10 +339,8 @@ export function ImportPanel({
               <span className="relative flex-1">
               <User size={18} className={fieldIcon} />
               <input
-                ref={(el) => {
-                  ccInput.current = el;
-                  prefill("chesscom")(el);
-                }}
+                value={names.chesscom}
+                onChange={(e) => setNames((n) => ({ ...n, chesscom: e.target.value }))}
                 id="cc-name"
                 autoComplete="off"
                 autoCapitalize="off"
@@ -361,6 +357,7 @@ export function ImportPanel({
             <p id="import-help" className="text-[13px] text-faint">
               Your recent games show up here. Pick one to review.
             </p>
+            <LinkedNote linked={profile.chesscom} value={names.chesscom} onUse={(name) => setNames((n) => ({ ...n, chesscom: name }))} />
           </form>
         )}
 
@@ -373,10 +370,8 @@ export function ImportPanel({
               <span className="relative flex-1">
               <LinkSimple size={18} className={fieldIcon} />
               <input
-                ref={(el) => {
-                  liInput.current = el;
-                  prefill("lichess")(el);
-                }}
+                value={names.lichess}
+                onChange={(e) => setNames((n) => ({ ...n, lichess: e.target.value }))}
                 id="li-name"
                 autoComplete="off"
                 autoCapitalize="off"
@@ -393,6 +388,7 @@ export function ImportPanel({
             <p id="import-help" className="text-[13px] text-faint">
               A game link opens that game. A username lists their recent games.
             </p>
+            <LinkedNote linked={profile.lichess} value={names.lichess} onUse={(name) => setNames((n) => ({ ...n, lichess: name }))} />
           </form>
         )}
 
@@ -533,5 +529,19 @@ function FilteredList({ games, username, onPick }: { games: GameSummary[]; usern
       {filters.panel}
       <GameList games={filters.shown} username={username} onPick={onPick} />
     </>
+  );
+}
+
+/** Under a username box: says the name is your linked account, or offers it back once you've typed another. */
+function LinkedNote({ linked, value, onUse }: { linked?: string; value: string; onUse: (name: string) => void }) {
+  if (!linked) return null;
+  return value.trim().toLowerCase() === linked.toLowerCase() ? (
+    <p className="flex items-center gap-1.5 text-[13px] text-muted">
+      <CheckCircle size={15} className="text-accent" aria-hidden /> Your linked account
+    </p>
+  ) : (
+    <button type="button" onClick={() => onUse(linked)} className="self-start text-[13px] font-medium text-accent hover:underline">
+      Use my account ({linked})
+    </button>
   );
 }
