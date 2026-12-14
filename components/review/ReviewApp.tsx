@@ -88,6 +88,8 @@ export function ReviewApp() {
         }),
         loadOpeningBook(),
       ]);
+      // Free the engine's memory (it restarts on the next game), so phones have room for Kibby's voice
+      engine.current.stop();
       const review = buildReview(game, analyses, book);
       setStage({ kind: "ready", game, flipped, review, shared: opts.shared, ply: opts.ply });
       play("sparkle");
@@ -163,7 +165,7 @@ export function ReviewApp() {
               How deep should Stockfish look?
             </p>
             <LayoutGroup id="depth">
-              <div className="grid grid-cols-3 gap-1 rounded-xl bg-surface-2 p-1">
+              <div className="grid grid-cols-1 gap-1 rounded-xl bg-surface-2 p-1.5 sm:grid-cols-3 sm:p-1">
                 {(Object.keys(DEPTHS) as DepthName[]).map((d) => {
                   const on = depth === d;
                   return (
@@ -172,7 +174,7 @@ export function ReviewApp() {
                       key={d}
                       onClick={() => setDepth(d)}
                       aria-pressed={on}
-                      className="pressable relative rounded-xl px-3 py-2.5 text-left"
+                      className="pressable relative rounded-xl px-4 py-3 text-left sm:px-3 sm:py-2.5"
                     >
                       {on && (
                         <motion.span

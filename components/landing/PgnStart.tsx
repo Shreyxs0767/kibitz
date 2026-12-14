@@ -16,10 +16,11 @@ import { play } from "@/lib/sound";
 import type { GameSummary } from "@/lib/import/types";
 
 type Tab = "paste" | "upload" | "import";
-const TABS: { id: Tab; label: string; icon: typeof ClipboardText }[] = [
-  { id: "import", label: "Chess.com · Lichess", icon: LinkSimple },
-  { id: "paste", label: "Paste PGN", icon: ClipboardText },
-  { id: "upload", label: "Upload PGN", icon: FileArrowUp },
+// `short` is what fits a third of a phone screen
+const TABS: { id: Tab; label: string; short: string; icon: typeof ClipboardText }[] = [
+  { id: "import", label: "Chess.com · Lichess", short: "Import", icon: LinkSimple },
+  { id: "paste", label: "Paste PGN", short: "Paste", icon: ClipboardText },
+  { id: "upload", label: "Upload PGN", short: "Upload", icon: FileArrowUp },
 ];
 const MAX_FILE = 5 * 1024 * 1024;
 
@@ -109,7 +110,7 @@ export function PgnStart({ id }: { id: string }) {
         <GameConfirm facts={confirm.facts} onAnalyze={analyze} onBack={() => setConfirm(null)} />
       ) : (
         <>
-          <div className="grid grid-cols-3 gap-1 rounded-[18px] bg-surface-2 p-1" role="tablist" aria-label="How do you want to add your game?">
+          <div className="grid grid-cols-3 gap-1.5 rounded-[18px] bg-surface-2 p-1.5" role="tablist" aria-label="How do you want to add your game?">
             {TABS.map((t) => {
               const on = tab === t.id;
               const Icon = t.icon;
@@ -127,20 +128,13 @@ export function PgnStart({ id }: { id: string }) {
                     setError(null);
                     setMany(null);
                   }}
-                  className={`pressable flex h-11 items-center justify-center gap-1.5 rounded-[14px] whitespace-nowrap text-[13px] font-semibold transition-colors duration-150 sm:text-[14px] ${
+                  className={`pressable flex h-12 items-center justify-center gap-2 rounded-[14px] whitespace-nowrap text-[13px] font-semibold transition-colors duration-150 sm:text-[14px] ${
                     on ? "bg-surface-3 text-text" : "text-muted hover:text-text"
                   }`}
                 >
-                  <Icon size={17} strokeWidth={on ? 2.5 : 2} className={`hidden min-[400px]:block ${on ? "text-muted" : ""}`} />
-                  {/* The long label doesn't fit a third of a phone screen */}
-                  {t.id === "import" ? (
-                    <>
-                      <span className="min-[440px]:hidden">Import</span>
-                      <span className="hidden min-[440px]:inline">{t.label}</span>
-                    </>
-                  ) : (
-                    t.label
-                  )}
+                  <Icon size={17} strokeWidth={on ? 2.5 : 2} className={on ? "text-muted" : ""} />
+                  <span className="sm:hidden">{t.short}</span>
+                  <span className="hidden sm:inline">{t.label}</span>
                 </button>
               );
             })}

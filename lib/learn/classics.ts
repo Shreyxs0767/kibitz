@@ -6,6 +6,9 @@ export interface Classic {
   title: string;
   white: string;
   black: string;
+  /** Rough strength (historical estimates before FIDE ratings), so "Played like" has a baseline. */
+  whiteElo: number;
+  blackElo: number;
   event: string;
   year: number;
   result: "1-0" | "0-1" | "1/2-1/2";
@@ -22,6 +25,8 @@ export const CLASSICS: Classic[] = [
     title: "The Opera Game",
     white: "Paul Morphy",
     black: "Duke Karl / Count Isouard",
+    whiteElo: 2690,
+    blackElo: 2500,
     event: "Paris Opera",
     year: 1858,
     result: "1-0",
@@ -33,6 +38,8 @@ export const CLASSICS: Classic[] = [
     title: "The Immortal Game",
     white: "Adolf Anderssen",
     black: "Lionel Kieseritzky",
+    whiteElo: 2600,
+    blackElo: 2450,
     event: "London",
     year: 1851,
     result: "1-0",
@@ -45,6 +52,8 @@ export const CLASSICS: Classic[] = [
     title: "The Evergreen Game",
     white: "Adolf Anderssen",
     black: "Jean Dufresne",
+    whiteElo: 2600,
+    blackElo: 2400,
     event: "Berlin",
     year: 1852,
     result: "1-0",
@@ -57,6 +66,8 @@ export const CLASSICS: Classic[] = [
     title: "Eleven-move knockout",
     white: "Richard Réti",
     black: "Savielly Tartakower",
+    whiteElo: 2550,
+    blackElo: 2550,
     event: "Vienna",
     year: 1910,
     result: "1-0",
@@ -69,6 +80,8 @@ export const CLASSICS: Classic[] = [
     title: "The Game of the Century",
     white: "Donald Byrne",
     black: "Bobby Fischer",
+    whiteElo: 2500,
+    blackElo: 2400,
     event: "Rosenwald Memorial, New York",
     year: 1956,
     result: "0-1",
@@ -81,6 +94,8 @@ export const CLASSICS: Classic[] = [
     title: "Fischer's masterpiece",
     white: "Bobby Fischer",
     black: "Boris Spassky",
+    whiteElo: 2785,
+    blackElo: 2660,
     event: "World Championship, Reykjavík, game 6",
     year: 1972,
     result: "1-0",
@@ -93,6 +108,8 @@ export const CLASSICS: Classic[] = [
     title: "Machine beats champion",
     white: "Deep Blue",
     black: "Garry Kasparov",
+    whiteElo: 2850,
+    blackElo: 2795,
     event: "IBM match, New York, game 6",
     year: 1997,
     result: "1-0",
@@ -105,6 +122,8 @@ export const CLASSICS: Classic[] = [
     title: "Kasparov's Immortal",
     white: "Garry Kasparov",
     black: "Veselin Topalov",
+    whiteElo: 2812,
+    blackElo: 2700,
     event: "Hoogovens, Wijk aan Zee",
     year: 1999,
     result: "1-0",
@@ -121,6 +140,8 @@ export function classicPgn(c: Classic): string {
     `[Date "${c.year}.??.??"]`,
     `[White "${c.white}"]`,
     `[Black "${c.black}"]`,
+    `[WhiteElo "${c.whiteElo}"]`,
+    `[BlackElo "${c.blackElo}"]`,
     `[Result "${c.result}"]`,
     "",
     c.moves.trim(),

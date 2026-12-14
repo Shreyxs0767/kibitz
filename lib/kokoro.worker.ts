@@ -13,8 +13,10 @@ let model: Promise<KokoroTTS> | null = null;
 // One sentence at a time; anything older than `skipBefore` was cancelled (the user moved on)
 let queue: Promise<void> = Promise.resolve();
 let skipBefore = 0;
+let waiting = 0;
 
-type Job = { id: number; text: string; voice: string } | { cancelBefore: number };
+// `light`: a phone or tablet, which must never load the 300 MB WebGPU model
+type Job = { id: number; text: string; voice: string; light?: boolean } | { cancelBefore: number };
 
 self.onmessage = (e: MessageEvent<Job>) => {
   if ("cancelBefore" in e.data) {
@@ -22,15 +24,21 @@ self.onmessage = (e: MessageEvent<Job>) => {
     return;
   }
   const job = e.data;
-  queue = queue.then(() => (job.id < skipBefore ? undefined : run(job)));
+  waiting++;
+  queue = queue
+    .then(() => (job.id < skipBefore ? undefined : run(job)))
+    .then(() => {
+      // Tells the page nothing is running, for its crash guard
+      if (--waiting === 0) self.postMessage({ type: "idle" });
+    });
 };
 
 const progress_callback = (p: { status: string; progress?: number; file?: string }) => {
   if (p.status === "progress" && p.file?.endsWith(".onnx")) self.postMessage({ type: "progress", progress: p.progress ?? 0 });
 };
 
-async function load(): Promise<KokoroTTS> {
-  const gpu = (self.navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
+async function load(light = false): Promise<KokoroTTS> {
+  const gpu = light ? undefined : (self.navigator as Navigator & { gpu?: { requestAdapter(): Promise<unknown> } }).gpu;
   if (gpu && (await gpu.requestAdapter().catch(() => null))) {
     try {
       // The library's advice: fp32 on WebGPU (smaller types sound broken there)
@@ -42,9 +50,9 @@ async function load(): Promise<KokoroTTS> {
   return KokoroTTS.from_pretrained("onnx-community/Kokoro-82M-v1.0-ONNX", { dtype: "q8", device: "wasm", progress_callback });
 }
 
-async function run({ id, text, voice }: { id: number; text: string; voice: string }) {
+async function run({ id, text, voice, light }: { id: number; text: string; voice: string; light?: boolean }) {
   try {
-    model ??= load();
+    model ??= load(light);
     const tts = await model;
     self.postMessage({ type: "ready" });
     // A touch quicker than default: natural conversational pace without changing the pitch

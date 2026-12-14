@@ -4,6 +4,8 @@ export const OPERA_GAME = `[Event "Paris Opera"]
 [Date "1858.??.??"]
 [White "Paul Morphy"]
 [Black "Duke Karl / Count Isouard"]
+[WhiteElo "2690"]
+[BlackElo "2500"]
 [Result "1-0"]
 
 1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7

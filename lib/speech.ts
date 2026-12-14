@@ -29,9 +29,29 @@ const set = (patch: Partial<typeof snap>) => {
   emit();
 };
 
-// Phones and tablets use the built-in voice: the 90–300 MB model runs them out of memory
-// (iOS Safari kills the tab with "A problem repeatedly occurred")
+// Phones and tablets get the light (~90 MB) model, never the 300 MB one that crashed iPhones.
+// Safety net: if a phone's page ever dies while the model is working (no "pagehide" fired),
+// that phone switches to the built-in voice for good, so it can crash at most once.
 const touchDevice = () => typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
+const BUSY_KEY = "kibitz-voice-busy";
+const CRASHED_KEY = "kibitz-voice-crashed";
+const store = (key: string, value: string | null) => {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, value);
+  } catch {}
+};
+let crashed = false;
+if (typeof window !== "undefined") {
+  try {
+    if (localStorage.getItem(BUSY_KEY) && touchDevice()) localStorage.setItem(CRASHED_KEY, "1");
+    crashed = localStorage.getItem(CRASHED_KEY) === "1";
+  } catch {}
+  store(BUSY_KEY, null);
+  addEventListener("pagehide", () => store(BUSY_KEY, null));
+}
+/** The natural voice can't (or mustn't) run here, so use the browser's own. */
+const basicOnly = () => failed || crashed || typeof Worker === "undefined";
 const supported = () => typeof window !== "undefined" && (typeof Worker !== "undefined" || "speechSynthesis" in window);
 
 export function voiceOn(): boolean {
@@ -85,6 +105,7 @@ function getWorker(): Worker {
   worker.onmessage = (e) => {
     const m = e.data;
     if (m.type === "progress") set({ loading: Math.min(99, Math.round(m.progress)) });
+    else if (m.type === "idle") store(BUSY_KEY, null);
     else if (m.type === "ready") {
       if (snap.loading !== null) set({ loading: null });
     } else {
@@ -96,6 +117,7 @@ function getWorker(): Worker {
   };
   worker.onerror = () => {
     failed = true;
+    store(BUSY_KEY, null); // a reported failure, not a crash
     pending.forEach((p) => p.reject(new Error("voice worker failed")));
     pending.clear();
   };
@@ -106,7 +128,8 @@ function synth(text: string): Promise<{ samples: Float32Array; rate: number }> {
   const id = nextId++;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
-    getWorker().postMessage({ id, text, voice: voiceName() });
+    if (touchDevice()) store(BUSY_KEY, "1");
+    getWorker().postMessage({ id, text, voice: voiceName(), light: touchDevice() });
   });
 }
 
@@ -148,12 +171,34 @@ async function speakNatural(sentences: string[], mine: number) {
 
 // --- Built-in browser speech: only used if the natural voice fails ---
 
+// The most human built-in voices, best first. Phones also ship joke voices (Albert,
+// Zarvox, Bad News…), so never just take the first English one.
+const FEMALE = ["Ava", "Samantha", "Zoe", "Allison", "Susan", "Nicky", "Serena", "Kate", "Martha", "Karen", "Moira", "Tessa",
+  "Google US English", "Google UK English Female", "Microsoft Aria", "Microsoft Jenny", "Microsoft Sonia", "Microsoft Zira"];
+const MALE = ["Evan", "Nathan", "Tom", "Daniel", "Aaron", "Arthur", "Alex", "Oliver",
+  "Google UK English Male", "Microsoft Guy", "Microsoft Ryan", "Microsoft David"];
+
+/** Picks the built-in voice that sounds most like a person, matching Kibby's chosen voice (a woman unless Michael). */
+export function pickVoice(voices: SpeechSynthesisVoice[], male: boolean): SpeechSynthesisVoice | null {
+  const names = male ? MALE : FEMALE;
+  const score = (v: SpeechSynthesisVoice) => {
+    const i = names.findIndex((n) => v.name.startsWith(n));
+    if (i < 0 || !v.lang.startsWith("en")) return Infinity;
+    // Downloaded high-quality versions ("Ava (Premium)") beat the standard ones
+    return i - (/premium/i.test(v.name) ? 200 : /enhanced|natural|neural|online/i.test(v.name) ? 100 : 0);
+  };
+  let best: SpeechSynthesisVoice | null = null;
+  for (const v of voices) if (score(v) < (best ? score(best) : Infinity)) best = v;
+  return best;
+}
+
 function speakBasic(text: string) {
   if (!("speechSynthesis" in window)) return;
   const u = new SpeechSynthesisUtterance(text);
-  const voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en"));
-  u.voice = voices.find((v) => /premium|enhanced|natural/i.test(v.name)) ?? voices.find((v) => v.localService) ?? null;
-  u.rate = 0.95;
+  const male = VOICES.find((v) => v.id === voiceName())?.coach === "male";
+  u.voice = pickVoice(speechSynthesis.getVoices(), male);
+  if (u.voice) u.lang = u.voice.lang;
+  u.rate = 1;
   u.onstart = () => set({ talking: true });
   u.onend = u.onerror = () => set({ talking: false });
   speechSynthesis.speak(u);
@@ -161,7 +206,7 @@ function speakBasic(text: string) {
 
 /** Loads the voice model in the background so the first comment isn't delayed. */
 export function warmVoice() {
-  if (!voiceOn() || failed || touchDevice() || typeof Worker === "undefined" || worker) return;
+  if (!voiceOn() || basicOnly() || worker) return;
   synth("Ready.").catch(() => {});
 }
 
@@ -177,7 +222,7 @@ export function speak(text: string) {
     .flatMap((s) => (s.split(" ").length > 16 ? s.split(/(?<=,)\s+/) : [s]))
     .map((s) => s.trim())
     .filter(Boolean);
-  if (failed || touchDevice() || typeof Worker === "undefined") return speakBasic(words);
+  if (basicOnly()) return speakBasic(words);
   speakNatural(sentences, mine).catch(() => {
     if (mine !== generation) return; // cancelled, not broken
     failed = true;
