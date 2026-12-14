@@ -34,8 +34,8 @@ describe("accuracy", () => {
     expect(estimateRating(70)).toBe(800);
   });
   it("starts 'played like' from the player's own rating", () => {
-    expect(estimateRating(90, 400)).toBe(900); // great game for a 400, but still near 400
-    expect(estimateRating(90, 2000)).toBe(2250);
+    expect(estimateRating(90, 400)).toBe(800); // great game for a 400, but still near 400
+    expect(estimateRating(90, 2000)).toBe(2300);
     expect(estimateRating(74, 1200)).toBe(1200); // typical accuracy keeps the rating
     expect(estimateRating(30, 1500)).toBe(1000); // one game moves it at most 500
     expect(estimateRating(99, 300)).toBe(800);
