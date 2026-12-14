@@ -585,7 +585,7 @@ function Metric({ label, value, icon: Icon, tone }: { label: string; value: numb
       <span className="icon-chip !h-8 !w-8 !rounded-lg" aria-hidden>
         <Icon size={16} />
       </span>
-      <dt className="order-last mt-1.5 truncate text-[12.5px] font-medium text-muted">{label}</dt>
+      <dt className="order-last mt-1.5 text-[12.5px] font-medium leading-snug text-muted">{label}</dt>
       <dd className="mt-3 font-mono text-[26px] font-medium leading-none tabular-nums tracking-tight">
         {value}
       </dd>
