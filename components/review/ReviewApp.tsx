@@ -13,6 +13,7 @@ import { HANDOFF_KEY } from "@/lib/handoff";
 import { profileStore, recordInsight, saveMistakes, statsStore } from "@/lib/profile";
 import { gameKey, insightFrom } from "@/lib/analysis/weakness";
 import { play } from "@/lib/sound";
+import { nextReviewVoice } from "@/lib/speech";
 import { trackPieces } from "@/lib/board/pieces";
 import { AnalysisCancelled, analyseGame, DEPTHS, StockfishEngine, type DepthName } from "@/lib/engine/engine";
 import { parsePgn, type GameRecord } from "@/lib/game/parse";
@@ -78,6 +79,7 @@ export function ReviewApp() {
     engine.current ??= new StockfishEngine();
     abort.current = new AbortController();
     const total = game.moves.length + (game.ending ? 0 : 1);
+    nextReviewVoice(); // with "mix", Kibby switches between the woman and the man each game
     setStage({ kind: "analysing", game, flipped, done: 0, total });
     try {
       const [analyses, book] = await Promise.all([

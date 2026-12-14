@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Board, type BoardInput } from "@/components/board/Board";
 import type { BoardArrow } from "@/components/board/Arrow";
-import { coachLesson, playSanLine, uciToSan } from "@/lib/analysis/explain";
+import { playSanLine, uciToSan } from "@/lib/analysis/explain";
 import { mistakesFrom } from "@/lib/analysis/mistakes";
 import { PIECE_VALUE } from "@/lib/analysis/material";
 import type { Review, ReviewMove } from "@/lib/analysis/review";
@@ -23,7 +23,7 @@ import {
 } from "@/lib/board/pieces";
 import type { GameRecord } from "@/lib/game/parse";
 import { moveSound, play } from "@/lib/sound";
-import { reaction, speak, stopSpeaking, useVoice, warmVoice } from "@/lib/speech";
+import { prepare, reaction, speak, stopSpeaking, useVoice, warmVoice } from "@/lib/speech";
 import { nullMoveFen, useLiveEngine } from "@/hooks/useLiveEngine";
 import { CoachCard, type LineKind, type LineState } from "./CoachCard";
 import { LabelBadge, labelColor } from "./LabelBadge";
@@ -331,14 +331,21 @@ export function ReviewScreen({
     );
   }, [ply, review]);
 
-  // Kibby reads each comment and lesson aloud. The short wait means
+  // Kibby reads each comment aloud. The short wait means
   // holding an arrow key doesn't make the coach babble.
   const voice = useVoice();
   useEffect(() => {
     if (!voice.on) return;
-    const m = ply > 0 ? review.moves[ply - 1] : null;
-    const lesson = m && coachLesson(m);
-    const t = setTimeout(() => speak(m ? `${reaction(m.label, m.ply)} ${m.explanation} ${lesson ?? ""}` : summary), 350);
+    // Like Chess.com's coach: a short spoken line; the longer lesson stays on screen to read
+    const line = (p: number) => {
+      const m = p > 0 ? review.moves[p - 1] : null;
+      return m ? `${reaction(m.label, m.ply)} ${m.explanation}` : summary;
+    };
+    const t = setTimeout(() => {
+      speak(line(ply));
+      // Make the next comment now, so pressing Next plays it instantly
+      if (ply < review.moves.length) prepare(line(ply + 1));
+    }, 150);
     return () => clearTimeout(t);
   }, [ply, review, summary, voice.on]);
   useEffect(() => {

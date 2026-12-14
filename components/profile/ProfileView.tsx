@@ -364,8 +364,8 @@ function VoiceSection() {
         </button>
       </div>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        {VOICES.map((v) => {
-          const active = voice.name === v.id;
+        {[{ id: "mix", name: "Mix it up", blurb: "A woman and a man take turns, one per game" } as const, ...VOICES].map((v) => {
+          const active = voice.choice === v.id;
           return (
             <button
               key={v.id}

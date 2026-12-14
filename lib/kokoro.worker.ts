@@ -12,21 +12,22 @@ type Voice = NonNullable<NonNullable<Parameters<KokoroTTS["generate"]>[1]>["voic
 let model: Promise<KokoroTTS> | null = null;
 // One sentence at a time; anything older than `skipBefore` was cancelled (the user moved on)
 let queue: Promise<void> = Promise.resolve();
-let skipBefore = 0;
+// Jobs the page no longer wants (you moved on before they started)
+const skip = new Set<number>();
 let waiting = 0;
 
 // `light`: a phone or tablet, which must never load the 300 MB WebGPU model
-type Job = { id: number; text: string; voice: string; light?: boolean } | { cancelBefore: number };
+type Job = { id: number; text: string; voice: string; light?: boolean } | { cancel: number[] };
 
 self.onmessage = (e: MessageEvent<Job>) => {
-  if ("cancelBefore" in e.data) {
-    skipBefore = e.data.cancelBefore;
+  if ("cancel" in e.data) {
+    for (const id of e.data.cancel) skip.add(id);
     return;
   }
   const job = e.data;
   waiting++;
   queue = queue
-    .then(() => (job.id < skipBefore ? undefined : run(job)))
+    .then(() => (skip.delete(job.id) ? undefined : run(job)))
     .then(() => {
       // Tells the page nothing is running, for its crash guard
       if (--waiting === 0) self.postMessage({ type: "idle" });
@@ -55,8 +56,8 @@ async function run({ id, text, voice, light }: { id: number; text: string; voice
     model ??= load(light);
     const tts = await model;
     self.postMessage({ type: "ready" });
-    // A touch quicker than default: natural conversational pace without changing the pitch
-    const audio = await tts.generate(text, { voice: voice as Voice, speed: 1.08 });
+    // Brisker than default, like a coach talking at a normal pace; Kokoro keeps the pitch
+    const audio = await tts.generate(text, { voice: voice as Voice, speed: 1.3 });
     const samples = audio.audio as Float32Array;
     self.postMessage({ type: "audio", id, samples, rate: audio.sampling_rate }, [samples.buffer]);
   } catch (err) {

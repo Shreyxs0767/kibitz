@@ -70,17 +70,42 @@ export function setVoiceOn(on: boolean) {
   emit();
 }
 
-export function voiceName(): VoiceId {
+// "mix": a woman's voice and a man's voice take turns, one per reviewed game (the default)
+export type VoiceChoice = VoiceId | "mix";
+const TURN_KEY = "kibitz-voice-turn";
+
+/** What's picked in Profile: one voice, or "mix". */
+export function voiceChoice(): VoiceChoice {
   try {
     const v = localStorage.getItem(NAME_KEY);
     if (VOICES.some((x) => x.id === v)) return v as VoiceId;
   } catch {}
+  return "mix";
+}
+
+/** The voice speaking right now (with "mix", whichever one's turn it is). */
+export function voiceName(): VoiceId {
+  const choice = voiceChoice();
+  if (choice !== "mix") return choice;
+  try {
+    if (localStorage.getItem(TURN_KEY) === "am_michael") return "am_michael";
+  } catch {}
   return "af_heart";
 }
 
-export function setVoiceName(id: VoiceId) {
+export function setVoiceName(id: VoiceChoice) {
   try {
-    localStorage.setItem(NAME_KEY, id);
+    if (id === "mix") localStorage.removeItem(NAME_KEY);
+    else localStorage.setItem(NAME_KEY, id);
+  } catch {}
+  emit();
+}
+
+/** Call once per new review: with "mix", hands Kibby over to the other voice (and face). */
+export function nextReviewVoice() {
+  if (voiceChoice() !== "mix") return;
+  try {
+    localStorage.setItem(TURN_KEY, voiceName() === "af_heart" ? "am_michael" : "af_heart");
   } catch {}
   emit();
 }
@@ -96,8 +121,16 @@ let worker: Worker | null = null;
 let failed = false;
 let nextId = 1;
 let generation = 0;
-let source: AudioBufferSourceNode | null = null;
-const pending = new Map<number, { resolve: (a: { samples: Float32Array; rate: number }) => void; reject: (e: Error) => void }>();
+let sources: AudioBufferSourceNode[] = [];
+type Clip = { samples: Float32Array; rate: number };
+const pending = new Map<number, { resolve: (c: Clip) => void; reject: (e: Error) => void }>();
+// Clips by voice + text, made or being made: the prepared next comment, or one you go back to, plays at once
+const clips = new Map<string, { id: number; clip: Promise<Clip> }>();
+const MAX_CLIPS = 120;
+// What's being said now and what's prepared next; anything else still queued gets dropped
+let speaking: string[] = [];
+let prepared: string[] = [];
+const keyOf = (part: string) => `${voiceName()}|${part}`;
 
 function getWorker(): Worker {
   if (worker) return worker;
@@ -124,49 +157,99 @@ function getWorker(): Worker {
   return worker;
 }
 
-function synth(text: string): Promise<{ samples: Float32Array; rate: number }> {
+function synth(part: string): Promise<Clip> {
+  const key = keyOf(part);
+  const hit = clips.get(key);
+  if (hit) return hit.clip;
   const id = nextId++;
-  return new Promise((resolve, reject) => {
+  const clip = new Promise<Clip>((resolve, reject) => {
     pending.set(id, { resolve, reject });
     if (touchDevice()) store(BUSY_KEY, "1");
-    getWorker().postMessage({ id, text, voice: voiceName(), light: touchDevice() });
+    getWorker().postMessage({ id, text: part, voice: voiceName(), light: touchDevice() });
   });
+  clip.catch(() => clips.get(key)?.id === id && clips.delete(key));
+  clips.set(key, { id, clip });
+  if (clips.size > MAX_CLIPS) clips.delete(clips.keys().next().value!);
+  return clip;
 }
 
-async function speakNatural(sentences: string[], mine: number) {
+/** Drops queued clips nobody needs any more, so the one you asked for isn't stuck behind them. */
+function dropUnwanted() {
+  const keep = new Set([...speaking, ...prepared]);
+  const ids: number[] = [];
+  for (const [key, c] of clips) {
+    if (keep.has(key) || !pending.has(c.id)) continue;
+    ids.push(c.id);
+    pending.get(c.id)!.reject(new Error("cancelled"));
+    pending.delete(c.id);
+    clips.delete(key);
+  }
+  if (ids.length) worker?.postMessage({ cancel: ids });
+}
+
+/** Short pieces (sentences, long ones split at commas), so the first sound is ready quickly. */
+function parts(words: string): string[] {
+  return (words.match(/[^.!?]+[.!?]*/g) ?? [words])
+    .flatMap((s) => (s.split(" ").length > 8 ? s.split(/(?<=[,;:])\s+/) : [s]))
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+/**
+ * Where the speech in a clip starts and ends. The model pads every clip with about a third
+ * of a second of silence at both ends, which made long pauses between sentences.
+ */
+export function speechRange(samples: Float32Array, rate: number): [number, number] {
+  let peak = 0;
+  for (const v of samples) peak = Math.max(peak, Math.abs(v));
+  const quiet = peak * 0.02;
+  let start = 0;
+  while (start < samples.length && Math.abs(samples[start]) <= quiet) start++;
+  let end = samples.length;
+  while (end > start && Math.abs(samples[end - 1]) <= quiet) end--;
+  // Keep a sliver either side so soft consonants aren't clipped
+  return [Math.max(0, start - Math.round(rate * 0.02)), Math.min(samples.length, end + Math.round(rate * 0.06))];
+}
+
+function toBuffer(ctx: AudioContext, { samples, rate }: Clip): AudioBuffer {
+  const [start, end] = speechRange(samples, rate);
+  let peak = 0;
+  for (let i = start; i < end; i++) peak = Math.max(peak, Math.abs(samples[i]));
+  // The model's loudness varies between clips: even them out at a relaxed level, not a shout
+  const gain = peak > 0.01 ? 0.7 / peak : 1;
+  const buffer = ctx.createBuffer(1, Math.max(1, end - start), rate);
+  const out = buffer.getChannelData(0);
+  for (let i = start; i < end; i++) out[i - start] = samples[i] * gain;
+  return buffer;
+}
+
+async function speakNatural(pieces: string[], mine: number) {
   // Shares the effects' context: it was unlocked by a click, so Safari lets it play
   const ctx = audio();
-  const jobs = sentences.map(synth);
+  const jobs = pieces.map(synth);
   jobs.forEach((j) => j.catch(() => {})); // handled in order below
+  let at = 0;
   for (const job of jobs) {
-    const { samples, rate } = await job;
+    const buffer = toBuffer(ctx, await job);
     if (mine !== generation) return;
-    // The model's loudness varies between sentences: even them out at a relaxed level, not a shout
-    let peak = 0;
-    for (const v of samples) peak = Math.max(peak, Math.abs(v));
-    if (peak > 0.01) for (let i = 0; i < samples.length; i++) samples[i] *= 0.7 / peak;
-    const buffer = ctx.createBuffer(1, samples.length, rate);
-    buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+    // Each clip starts the moment the last one ends: no gap
+    at = Math.max(at, ctx.currentTime + 0.01);
     const src = ctx.createBufferSource();
     src.buffer = buffer;
-    // Short fades so sentences don't start or stop with a click
-    const gain = ctx.createGain();
-    const t = ctx.currentTime;
-    gain.gain.setValueAtTime(0, t);
-    gain.gain.linearRampToValueAtTime(1, t + 0.02);
-    gain.gain.setValueAtTime(1, t + buffer.duration - 0.04);
-    gain.gain.linearRampToValueAtTime(0, t + buffer.duration);
-    src.connect(gain).connect(output());
-    source = src;
-    set({ talking: true });
-    src.start(t);
-    await new Promise((r) => (src.onended = r));
-    if (mine !== generation) return;
-    // A small breath between sentences, like a person
-    await new Promise((r) => setTimeout(r, 140));
-    if (mine !== generation) return;
+    // Tiny fades so clips don't start or stop with a click
+    const fade = ctx.createGain();
+    fade.gain.setValueAtTime(0, at);
+    fade.gain.linearRampToValueAtTime(1, at + 0.012);
+    fade.gain.setValueAtTime(1, at + buffer.duration - 0.025);
+    fade.gain.linearRampToValueAtTime(0, at + buffer.duration);
+    src.connect(fade).connect(output());
+    src.start(at);
+    sources.push(src);
+    at += buffer.duration;
+    if (!snap.talking) set({ talking: true });
   }
-  set({ talking: false });
+  await new Promise((r) => setTimeout(r, Math.max(0, (at - ctx.currentTime) * 1000)));
+  if (mine === generation) set({ talking: false });
 }
 
 // --- Built-in browser speech: only used if the natural voice fails ---
@@ -198,7 +281,7 @@ function speakBasic(text: string) {
   const male = VOICES.find((v) => v.id === voiceName())?.coach === "male";
   u.voice = pickVoice(speechSynthesis.getVoices(), male);
   if (u.voice) u.lang = u.voice.lang;
-  u.rate = 1;
+  u.rate = 1.1;
   u.onstart = () => set({ talking: true });
   u.onend = u.onerror = () => set({ talking: false });
   speechSynthesis.speak(u);
@@ -213,17 +296,14 @@ export function warmVoice() {
 /** Says `text`, cutting off whatever Kibby was saying before. */
 export function speak(text: string) {
   if (!supported() || !voiceOn() || !text) return;
-  stopSpeaking();
+  halt();
   const mine = generation;
   const words = spoken(text);
-  // Sentence by sentence, so the first one starts playing while the rest are still being made.
-  // Long sentences are split at a comma too, so the first sound comes sooner.
-  const sentences = (words.match(/[^.!?]+[.!?]*/g) ?? [words])
-    .flatMap((s) => (s.split(" ").length > 16 ? s.split(/(?<=,)\s+/) : [s]))
-    .map((s) => s.trim())
-    .filter(Boolean);
   if (basicOnly()) return speakBasic(words);
-  speakNatural(sentences, mine).catch(() => {
+  const pieces = parts(words);
+  speaking = pieces.map(keyOf);
+  dropUnwanted();
+  speakNatural(pieces, mine).catch(() => {
     if (mine !== generation) return; // cancelled, not broken
     failed = true;
     set({ loading: null, talking: false });
@@ -231,17 +311,34 @@ export function speak(text: string) {
   });
 }
 
-export function stopSpeaking() {
+/** Makes these lines in the background (say, the next move's comment) so they play instantly later. */
+export function prepare(...texts: string[]) {
+  if (!supported() || !voiceOn() || basicOnly()) return;
+  const pieces = texts.filter(Boolean).flatMap((t) => parts(spoken(t)));
+  prepared = pieces.map(keyOf);
+  dropUnwanted();
+  pieces.forEach((p) => synth(p).catch(() => {}));
+}
+
+/** Stops the sound now; clips still being made are kept for later. */
+function halt() {
   generation++;
-  worker?.postMessage({ cancelBefore: nextId });
-  pending.forEach((p) => p.reject(new Error("cancelled")));
-  pending.clear();
-  try {
-    source?.stop();
-  } catch {}
-  source = null;
+  for (const src of sources) {
+    try {
+      src.stop();
+    } catch {}
+  }
+  sources = [];
   if (typeof window !== "undefined" && "speechSynthesis" in window) speechSynthesis.cancel();
   if (snap.talking) set({ talking: false });
+}
+
+/** Stops talking and drops everything queued (leaving the review, turning the voice off). */
+export function stopSpeaking() {
+  halt();
+  speaking = [];
+  prepared = [];
+  dropUnwanted();
 }
 
 /** A short, human reaction before Kibby explains a move. `seed` keeps it stable for the same move. */
@@ -286,7 +383,8 @@ const SERVER = { talking: false, loading: null };
 export function useVoice() {
   const on = useSyncExternalStore(subscribe, voiceOn, () => true);
   const name = useSyncExternalStore(subscribe, voiceName, () => "am_michael" as VoiceId);
+  const choice = useSyncExternalStore(subscribe, voiceChoice, () => "mix" as VoiceChoice);
   const state = useSyncExternalStore(subscribe, () => snap, () => SERVER);
   const ok = useSyncExternalStore(subscribe, supported, () => false);
-  return { on, name, talking: state.talking, loading: state.loading, supported: ok };
+  return { on, name, choice, talking: state.talking, loading: state.loading, supported: ok };
 }
