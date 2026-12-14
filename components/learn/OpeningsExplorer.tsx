@@ -19,6 +19,11 @@ export function OpeningsExplorer() {
   const game = useChessGame();
   const [flipped, setFlipped] = useState(false);
   const [tilt, setTilt] = useState(true);
+  // Phones start flat: the 3D board is heavy and grabs the finger that's trying to scroll
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reads the device after hydration, once
+    if (matchMedia("(pointer: coarse)").matches) setTilt(false);
+  }, []);
   const key = game.ucis.join(",");
   const [data, setData] = useState<{ key: string; result: ExplorerResult } | null>(null);
   const [error, setError] = useState<{ key: string; message: string } | null>(null);

@@ -537,3 +537,17 @@ details[open].tint-open {
     animation: none;
   }
 }
+
+/* Phones and tablets */
+@media (pointer: coarse) {
+  /* iPhones zoom the whole page into any text box under 16px and stay zoomed */
+  input[class*="text-[1"],
+  textarea[class*="text-[1"] {
+    font-size: 16px;
+  }
+  /* The moving glows make every frosted panel re-blur each frame: too heavy for a phone */
+  .drift,
+  .drift-slow {
+    animation: none;
+  }
+}

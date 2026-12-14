@@ -10,9 +10,14 @@ const SHOW_BADGE: Label[] = ["brilliant", "great", "best", "book", "inaccuracy",
 export function MoveList({ moves, ply, onSelect }: { moves: ReviewMove[]; ply: number; onSelect: (ply: number) => void }) {
   const listRef = useRef<HTMLDivElement>(null);
 
-  // Keep the current move in view
+  // Keep the current move in view by scrolling only this list: scrollIntoView would
+  // scroll the whole page on phones, where the list isn't its own scroll box
   useEffect(() => {
-    listRef.current?.querySelector<HTMLElement>(`[data-ply="${ply}"]`)?.scrollIntoView({ block: "nearest" });
+    const list = listRef.current;
+    const el = list?.querySelector<HTMLElement>(`[data-ply="${ply}"]`);
+    if (!list || !el) return;
+    const d = el.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    if (d < 0 || d > list.clientHeight - el.offsetHeight) list.scrollTop += d - list.clientHeight / 2;
   }, [ply]);
 
   const rows: [ReviewMove, ReviewMove | undefined][] = [];

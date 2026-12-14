@@ -132,7 +132,15 @@ export function PgnStart({ id }: { id: string }) {
                   }`}
                 >
                   <Icon size={17} strokeWidth={on ? 2.5 : 2} className={`hidden min-[400px]:block ${on ? "text-muted" : ""}`} />
-                  {t.label}
+                  {/* The long label doesn't fit a third of a phone screen */}
+                  {t.id === "import" ? (
+                    <>
+                      <span className="min-[440px]:hidden">Import</span>
+                      <span className="hidden min-[440px]:inline">{t.label}</span>
+                    </>
+                  ) : (
+                    t.label
+                  )}
                 </button>
               );
             })}

@@ -681,8 +681,9 @@ function Game({
   for (let i = 0; i < game.history.length; i += 2) pairs.push([game.history[i].san, game.history[i + 1]?.san]);
   const listEnd = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    // braces matter: newer browsers return a Promise from scrollIntoView
-    listEnd.current?.scrollIntoView({ block: "nearest" });
+    // Scroll only the move box, never the page (scrollIntoView jumps the whole page on phones)
+    const box = listEnd.current?.parentElement;
+    if (box) box.scrollTop = box.scrollHeight;
   }, [game.history.length]);
 
   const headline = !result

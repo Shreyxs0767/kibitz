@@ -779,9 +779,6 @@ export function ReviewScreen({
         </div>
       </aside>
 
-      {/* Phones: Kibby talks above the board */}
-      <div className="md:hidden">{coach(true)}</div>
-
       <section className="mx-auto w-full md:max-w-[max(360px,calc(100dvh-7.75rem))]">
         <BoardColumn
           game={game}
@@ -806,6 +803,9 @@ export function ReviewScreen({
       <div className="sticky bottom-3 z-20 rounded-xl bg-bg/70 backdrop-blur-md md:hidden">
         {controls}
       </div>
+
+      {/* Phones: Kibby talks below the board, so the board never moves when his text changes length */}
+      <div className="md:hidden">{coach(true)}</div>
 
       <aside className="md:relative md:self-stretch">
         <div className="checker-soft relative flex flex-col gap-3.5 md:absolute md:inset-0 md:rounded-xl md:border md:border-line md:bg-surface md:p-4">

@@ -29,6 +29,9 @@ const set = (patch: Partial<typeof snap>) => {
   emit();
 };
 
+// Phones and tablets use the built-in voice: the 90–300 MB model runs them out of memory
+// (iOS Safari kills the tab with "A problem repeatedly occurred")
+const touchDevice = () => typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 const supported = () => typeof window !== "undefined" && (typeof Worker !== "undefined" || "speechSynthesis" in window);
 
 export function voiceOn(): boolean {
@@ -158,7 +161,7 @@ function speakBasic(text: string) {
 
 /** Loads the voice model in the background so the first comment isn't delayed. */
 export function warmVoice() {
-  if (!voiceOn() || failed || typeof Worker === "undefined" || worker) return;
+  if (!voiceOn() || failed || touchDevice() || typeof Worker === "undefined" || worker) return;
   synth("Ready.").catch(() => {});
 }
 
@@ -174,7 +177,7 @@ export function speak(text: string) {
     .flatMap((s) => (s.split(" ").length > 16 ? s.split(/(?<=,)\s+/) : [s]))
     .map((s) => s.trim())
     .filter(Boolean);
-  if (failed || typeof Worker === "undefined") return speakBasic(words);
+  if (failed || touchDevice() || typeof Worker === "undefined") return speakBasic(words);
   speakNatural(sentences, mine).catch(() => {
     if (mine !== generation) return; // cancelled, not broken
     failed = true;
