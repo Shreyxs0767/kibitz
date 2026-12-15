@@ -28,7 +28,7 @@ import { nullMoveFen, useLiveEngine } from "@/hooks/useLiveEngine";
 import { CoachCard, type LineKind, type LineState } from "./CoachCard";
 import { LabelBadge, labelColor } from "./LabelBadge";
 import { Controls } from "./Controls";
-import { EnginePanel } from "./EnginePanel";
+import { EnginePanel, TopMoves } from "./EnginePanel";
 import { EvalBar } from "./EvalBar";
 import { EvalGraph } from "./EvalGraph";
 import { MoveList } from "./MoveList";
@@ -241,7 +241,7 @@ export function ReviewScreen({
   const [animate, setAnimate] = useState(true);
   const [tilt, setTilt] = useState(false);
   const [depth, setDepth] = useState(16);
-  const [lines, setLines] = useState(2);
+  const [lines, setLines] = useState(3);
   const [threats, setThreats] = useState(false);
   // Both only apply to the ply they were started on, so moving on clears them
   const [retryState, setRetry] = useState<Retry | null>(null);
@@ -353,12 +353,20 @@ export function ReviewScreen({
     return stopSpeaking;
   }, []);
 
-  // Live engine for the Engine tab, and a second one for threats
-  const live = useLiveEngine(
-    tab === "engine" && !gameOver ? fen : null,
-    depth,
-    lines,
-  );
+  // The top moves box: the position you're exploring, else the one the shown move was played from
+  // (so the best moves sit next to the move actually played), else the start
+  const topFen = exploreLine ? playFen : move ? move.fenBefore : game.startFen;
+  const topOver = exploreLine ? exploreLine.over : false;
+  const pickLine = (ucis: string[]) => {
+    if (exploring) return setExplore({ ply, ucis: [...exploring.ucis, ...ucis] });
+    const from = move ? ply - 1 : 0;
+    setRetry(null);
+    if (from !== ply) step(from);
+    setExplore({ ply: from, ucis });
+  };
+  // Live engine for the top moves, and a second one for threats
+  const live = useLiveEngine(topOver ? null : topFen, depth, lines);
+  const topResult = live.result?.fen === topFen ? live.result : (move && !exploreLine ? review.positions[ply - 1] : null) ?? null;
   const threatFen =
     threats && !gameOver && !checkedKing(fen) && !retry
       ? nullMoveFen(fen)
@@ -748,7 +756,7 @@ export function ReviewScreen({
   );
 
   return (
-    <div className="grid w-full items-start gap-4 md:grid-cols-[minmax(0,1fr)_340px] md:gap-5 xl:grid-cols-[330px_minmax(0,1fr)_350px] xl:gap-5">
+    <div className="grid w-full items-start gap-4 md:grid-cols-[minmax(0,1fr)_380px] md:gap-5 xl:grid-cols-[300px_minmax(0,1fr)_400px] xl:gap-5">
       {/* Smaller screens: the way back sits above the board */}
       <button
         onClick={() => (play("click"), onNewGame())}
@@ -815,10 +823,23 @@ export function ReviewScreen({
       <div className="md:hidden">{coach(true)}</div>
 
       <aside className="md:relative md:self-stretch">
-        <div className="checker-soft relative flex flex-col gap-3.5 md:absolute md:inset-0 md:rounded-xl md:border md:border-line md:bg-surface md:p-4">
-          {/* Kibby's card gets at most about half the column and scrolls inside it, so the
-              graph and the Moves / Engine tabs always stay inside the frame */}
-          <div className="quiet-scroll hidden max-h-[52%] shrink-0 overflow-y-auto md:-mr-2 md:block md:pr-2">{coach(false)}</div>
+        <div className="checker-soft quiet-scroll relative flex flex-col gap-3.5 md:absolute md:inset-0 md:overflow-y-auto md:rounded-xl md:border md:border-line md:bg-surface md:p-4 md:pb-0">
+          {/* The column scrolls as a whole: Kibby, the top moves, the graph, then the move list with
+              room to read it; the controls stay pinned at the bottom */}
+          <div className="hidden shrink-0 md:block">{coach(false)}</div>
+          <div className="shrink-0">
+            <TopMoves
+              fen={topFen}
+              result={topResult}
+              running={live.running || (!topOver && !topResult)}
+              played={
+                move && !exploreLine
+                  ? { uci: move.uci, san: move.san, label: move.label, score: review.positions[ply]?.lines[0]?.score, badge: <LabelBadge label={move.label} size={20} /> }
+                  : null
+              }
+              onPick={pickLine}
+            />
+          </div>
           {graph}
           {nextKey !== null && (
             <div className="xl:hidden">
@@ -871,7 +892,7 @@ export function ReviewScreen({
           </LayoutGroup>
 
           <div
-            className="quiet-scroll min-h-0 flex-1 overflow-y-auto md:-mr-2 md:pr-2"
+            className="quiet-scroll flex-1 overflow-y-auto md:-mr-2 md:max-h-[340px] md:min-h-[260px] md:shrink-0 md:pr-2"
             role="tabpanel"
           >
             {tab === "overview" && report}
@@ -880,9 +901,6 @@ export function ReviewScreen({
             )}
             {tab === "engine" && (
               <EnginePanel
-                fen={fen}
-                result={live.result}
-                running={live.running}
                 depth={depth}
                 lines={lines}
                 onDepth={setDepth}
@@ -890,12 +908,11 @@ export function ReviewScreen({
                 threats={threats}
                 onThreats={setThreats}
                 threat={threat}
-                gameOver={gameOver}
               />
             )}
           </div>
 
-          <div className="hidden md:block">{controls}</div>
+          <div className="sticky bottom-0 -mx-4 hidden bg-surface px-4 pb-4 pt-2 md:block">{controls}</div>
         </div>
       </aside>
     </div>

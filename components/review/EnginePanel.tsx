@@ -1,28 +1,114 @@
 "use client";
 
 import { Chess } from "chess.js";
-import type { PositionAnalysis } from "@/lib/analysis/types";
+import type { EngineLine, Label, PositionAnalysis, Score } from "@/lib/analysis/types";
 import { formatScore } from "@/lib/analysis/winPercent";
 import { playUci } from "@/lib/analysis/material";
+import { play } from "@/lib/sound";
 
 export const DEPTH_OPTIONS = [12, 16, 20, 24];
 export const LINE_OPTIONS = [1, 2, 3];
 
-/** Engine lines as SAN, e.g. "12. Qb3 Qe7 13. Nc3". */
-function lineToSan(fen: string, pv: string[], max = 10): string {
+/** An engine line as moves you can click: each with its move number ("12.", "12…") where one belongs. */
+function lineMoves(fen: string, pv: string[], max = 10) {
   const chess = new Chess(fen);
-  const out: string[] = [];
+  const out: { num: string | null; san: string }[] = [];
   for (const uci of pv.slice(0, max)) {
     try {
       const fullmove = chess.moveNumber();
       const white = chess.turn() === "w";
       const m = playUci(chess, uci);
-      out.push(white ? `${fullmove}. ${m.san}` : out.length === 0 ? `${fullmove}… ${m.san}` : m.san);
+      out.push({ num: white ? `${fullmove}.` : out.length === 0 ? `${fullmove}…` : null, san: m.san });
     } catch {
       break;
     }
   }
-  return out.join(" ");
+  return out;
+}
+
+const whiteAhead = (s: Score) => (s.type === "mate" ? s.value > 0 : s.value >= 0);
+
+/** The score pill: light when White is better, dark when Black is. */
+function ScorePill({ score }: { score: Score }) {
+  return (
+    <span
+      className="w-[4.25rem] shrink-0 rounded-lg py-1 text-center font-mono text-[14px] font-semibold tabular-nums"
+      style={whiteAhead(score) ? { background: "var(--eval-white)", color: "#2a2e34" } : { background: "var(--eval-black)", color: "#eef0f2", boxShadow: "inset 0 0 0 1px var(--line-strong)" }}
+    >
+      {formatScore(score)}
+    </span>
+  );
+}
+
+/**
+ * The engine's three best moves in a position, big and always on screen, with the move that was
+ * actually played underneath for comparison. Tap any move in a line to play the line up to it.
+ */
+export function TopMoves({
+  fen,
+  result,
+  running,
+  played,
+  onPick,
+  onPlayed,
+}: {
+  fen: string;
+  result: PositionAnalysis | null;
+  running: boolean;
+  /** The move played in the game from this position, with its label and the score after it. */
+  played?: { uci: string; san: string; label: Label; score?: Score; badge: React.ReactNode } | null;
+  /** Play the first `ucis` of a line from `fen`. */
+  onPick: (ucis: string[]) => void;
+  onPlayed?: () => void;
+}) {
+  const lines: EngineLine[] = result?.fen === fen ? result.lines.slice(0, 3) : [];
+  // When the game move is one of the lines, show that line's score so the two never disagree
+  const playedScore = (played && lines.find((l) => l.pv[0] === played.uci)?.score) ?? played?.score;
+  return (
+    <section aria-label="Best moves" className="space-y-1.5">
+      {lines.map((l, i) => {
+        const moves = lineMoves(fen, l.pv, 8);
+        return (
+          <div key={i} className="flex items-center gap-2.5 rounded-xl bg-surface-2 px-2.5 py-2">
+            <ScorePill score={l.score} />
+            <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-0.5 font-mono text-[15px] leading-snug">
+              {moves.map((m, k) => (
+                <button
+                  key={k}
+                  onClick={() => (play("click"), onPick(l.pv.slice(0, k + 1)))}
+                  className={`shrink-0 rounded-md px-1 py-0.5 transition-colors duration-100 hover:bg-surface-3 ${k === 0 ? "font-semibold text-text" : "text-muted hover:text-text"}`}
+                  title={k === 0 ? "Play this move on the board" : "Play the line up to here"}
+                >
+                  {m.num && <span className="mr-1 text-faint">{m.num}</span>}
+                  {m.san}
+                </button>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+      {lines.length === 0 &&
+        (running ? (
+          Array.from({ length: 3 }, (_, i) => <div key={i} className="h-[46px] animate-pulse rounded-xl bg-surface-2" />)
+        ) : (
+          <p className="px-1 text-[14px] text-muted">The game is over in this position.</p>
+        ))}
+      {played && (
+        <button
+          onClick={onPlayed}
+          className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition-colors duration-100 hover:brightness-110"
+          style={{ background: `color-mix(in srgb, var(--l-${played.label}) 16%, var(--surface-2))`, boxShadow: `inset 0 0 0 1px color-mix(in srgb, var(--l-${played.label}) 40%, transparent)` }}
+        >
+          {playedScore ? <ScorePill score={playedScore} /> : <span className="w-[4.25rem] shrink-0" />}
+          <span className="flex min-w-0 items-center gap-2 text-[15px]">
+            {played.badge}
+            <span className="font-mono font-semibold">{played.san}</span>
+            <span className="truncate text-[13px] text-muted">played in the game</span>
+          </span>
+        </button>
+      )}
+    </section>
+  );
 }
 
 function Segmented<T extends number>({
@@ -61,9 +147,6 @@ function Segmented<T extends number>({
 }
 
 export function EnginePanel({
-  fen,
-  result,
-  running,
   depth,
   lines,
   onDepth,
@@ -71,11 +154,7 @@ export function EnginePanel({
   threats,
   onThreats,
   threat,
-  gameOver,
 }: {
-  fen: string;
-  result: PositionAnalysis | null;
-  running: boolean;
   depth: number;
   lines: number;
   onDepth: (d: number) => void;
@@ -83,7 +162,6 @@ export function EnginePanel({
   threats: boolean;
   onThreats: (v: boolean) => void;
   threat: { san: string } | null;
-  gameOver: boolean;
 }) {
   return (
     <div className="space-y-4">
@@ -123,35 +201,6 @@ export function EnginePanel({
         </p>
       )}
 
-      <div className="space-y-1.5">
-        {gameOver ? (
-          <p className="text-[14px] text-muted">The game is over in this position.</p>
-        ) : result ? (
-          result.lines.map((l, i) => (
-            <div key={i} className="flex gap-2.5 rounded-lg bg-surface-2 px-3 py-2">
-              <span
-                className="h-fit min-w-14 rounded-md px-1.5 py-0.5 text-center font-mono text-[12px] font-semibold tabular-nums"
-                style={
-                  (l.score.type === "mate" ? l.score.value > 0 : l.score.value >= 0)
-                    ? { background: "var(--eval-white)", color: "#2a2e34" }
-                    : { background: "var(--eval-black)", color: "#eef0f2" }
-                }
-              >
-                {formatScore(l.score)}
-              </span>
-              <span className="min-w-0 text-[13px] leading-relaxed text-muted">{lineToSan(fen, l.pv)}</span>
-            </div>
-          ))
-        ) : null}
-        {running && !gameOver && (
-          <div className="space-y-1.5" aria-label="Analysing">
-            {(result ? [] : Array.from({ length: lines })).map((_, i) => (
-              <div key={i} className="h-10 animate-pulse rounded-lg bg-surface-2" />
-            ))}
-            <p className="text-[12px] text-faint">Stockfish is thinking (depth {depth})…</p>
-          </div>
-        )}
-      </div>
     </div>
   );
 }
